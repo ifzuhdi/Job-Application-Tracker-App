@@ -1,0 +1,8 @@
+#!/bin/sh
+while read -r _ local_sha _ _; do
+  case $local_sha in *[!0]*) ;; *) continue ;; esac
+  # Check every commit that is not already on the remote.
+  commits=$(git rev-list "$local_sha" --not --remotes) || exit 1
+  [ -z "$commits" ] || sh scripts/check-private.sh commits $commits || exit 1
+done
+exit 0
