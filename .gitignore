@@ -1,0 +1,31 @@
+# Private data. Never commit any of this.
+data/
+backups/
+smoke-data/
+local/
+db.json
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.pdf
+*.doc
+*.docx
+*.csv
+*.zip
+.env*
+*.key
+*.pem
+.cache/
+.settings/
+
+# Build output
+target/
+dist/
+node_modules/
+*.exe
+*.msi
+*.log
+*.bak
+*.tmp
