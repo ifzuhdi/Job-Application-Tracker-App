@@ -4,7 +4,11 @@
 | --- | --- |
 | New app data | Kept in `%USERPROFILE%\Documents\.Job Application\Tracker Data`, separate from the program. |
 | Old app | Left untouched with its data and cache. It stays usable during testing. |
-| Migration | Copy, never move. A repeat import replaces the new app's copy after backing it up, so changes made only in the new app do not carry over. |
+| Migration | Copy, never move. A repeat import adds new records, refreshes records not edited in the new app, keeps edited ones and lists them; old-app deletions are not copied over. |
+| Backups | On each start, a dated copy of the database is saved; the last 14 are kept. |
+| Opening PDFs | Default PDF program on the PC. |
+| CSV export | Values that Excel would read as formulas are escaped. |
+| Tests | Automated tests for storage, file, CSV, date, backup and import rules, plus a manual screen checklist. |
 | Storage | SQLite, built into the app; PDFs as normal files. `db.json` is imported and never changed. |
 | Delete and replace | Old files go to the Recycle Bin. |
 | Damaged database | The app stops with a message. It never starts an empty list over it. |
