@@ -15,8 +15,6 @@ screen can judge. Tick each line, and write what went wrong under it.
       unsigned: "More info", then "Run anyway".
 - [ ] It installs without asking for an administrator password.
 - [ ] The app starts from the Start menu.
-- [ ] Run the setup file again over the top. Your records are still there.
-- [ ] Uninstall in Windows Settings. The working folder and everything in it are still there.
 
 ## First open
 
@@ -57,12 +55,25 @@ screen can judge. Tick each line, and write what went wrong under it.
 - [ ] Copy. The old folder is unchanged.
 - [ ] Move with a document open in Word. The report names what stayed, and it is still in
       the old folder. The other old files are in the Recycle Bin.
-- [ ] Start fresh.
 - [ ] A move to another drive.
 - [ ] A move of your full folder, watching that the progress bar and "Stop" behave.
+- [ ] Start fresh, last of these: it leaves you with an empty list.
 
 ## Windows
 
 - [ ] Starting the app a second time brings the open window forward, also when minimised.
 - [ ] Drag the window small and large. Nothing is cut off.
 - [ ] Light and dark mode.
+
+## When something is wrong
+
+- [ ] Close the app, rename the working folder and start it. It says the folder can't be
+      found. Rename it back and "Try again".
+- [ ] Close the app, rename `Tracker Data\tracker.db` in the test folder, put a made-up text file
+      there under that name, and start it. It says the database can't be read. "Show backups
+      folder" opens them and "Close the app" closes it. Then put your file back.
+
+## Last: install again and uninstall
+
+- [ ] Run the setup file again over the top. Your records are still there.
+- [ ] Uninstall in Windows Settings. The working folder and everything in it are still there.
