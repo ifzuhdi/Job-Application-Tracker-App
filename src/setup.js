@@ -188,8 +188,11 @@ const start = (() => {
     });
   }
 
-  return (whenReady) => {
+  const begin = (whenReady) => {
     ready = whenReady;
     return ask();
   };
+  /** Reads the records on screen again, for when the folder behind them has changed. */
+  begin.refresh = opened;
+  return begin;
 })();

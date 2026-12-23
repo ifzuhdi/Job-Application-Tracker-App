@@ -1,0 +1,141 @@
+'use strict';
+
+/* Settings: the working folder, and changing it. */
+
+(() => {
+  const dialog = $('#settings-dialog');
+  const headings = {
+    home: 'Settings', choose: 'Change folder', copying: 'Copying your folder', done: 'Folder copied',
+    fresh: 'Started fresh', found: 'Existing data opened', failed: 'Nothing was changed',
+  };
+  let view = 'home';
+  let from = '';
+  let picked = '';
+  let checking = 0;
+
+  const note = (id, text) => {
+    $(id).textContent = text || '';
+    $(id).hidden = !text;
+  };
+  const how = () => dialog.querySelector('input[name="how"]:checked').value;
+  const size = (bytes) => (bytes >= 1048576
+    ? `${Math.round(bytes / 1048576)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+  const files = (n) => `${n} file${n === 1 ? '' : 's'}`;
+
+  function show(name) {
+    view = name;
+    $('#settings-heading').textContent = headings[name];
+    dialog.querySelectorAll('[data-view]').forEach((part) => { part.hidden = part.dataset.view !== name; });
+  }
+
+  async function home() {
+    show('home');
+    from = await invoke('working_folder');
+    $('#current-folder').textContent = from;
+    const { last } = await invoke('backup_state');
+    const day = last && showDate(last.slice(0, 10));
+    $('#last-backup').textContent = `${last
+      ? `Last backup ${day === germanToday() ? 'today' : day}, ${last.slice(11)}.` : 'No backup yet.'} One is made at each start and the last 14 are kept.`;
+  }
+
+  /** Says what the change to the picked folder would do, or why it cannot be done. */
+  async function check() {
+    const asked = ++checking;
+    const start = $('#change-start');
+    start.textContent = how() === 'copy' ? 'Copy files' : 'Start fresh';
+    start.disabled = true;
+    ['#change-problem', '#change-subfolder', '#change-synced', '#change-takes'].forEach((id) => note(id, ''));
+    if (!picked) return;
+    try {
+      const preview = await invoke('check_change', { picked, how: how() });
+      if (asked !== checking) return;
+      note('#change-subfolder', preview.subfolder ? `This folder holds other things, so the app will use ${preview.working_folder}` : '');
+      note('#change-synced', preview.synced_by ? `${preview.synced_by} syncs this folder. Syncing while the app writes can damage the database.` : '');
+      if (how() === 'copy') {
+        note('#change-takes', `Everything in the folder goes along, including files you put there yourself: ${files(preview.files)}, ${size(preview.bytes)}.`);
+      }
+      start.disabled = false;
+    } catch (message) {
+      if (asked === checking) note('#change-problem', message);
+    }
+  }
+
+  function choose() {
+    picked = '';
+    $('#change-from').textContent = from;
+    $('#change-to').textContent = 'No folder chosen';
+    dialog.querySelector('input[value="copy"]').checked = true;
+    check();
+    show('choose');
+  }
+
+  /** The list behind the popup now comes from another folder. */
+  async function reread() {
+    state.selected = null;
+    state.notice = [];
+    state.problems = { id: null, texts: [] };
+    state.open.clear();
+    showEverything();
+    await start.refresh();
+  }
+
+  async function change() {
+    const mode = how();
+    $('#change-progress').value = 0;
+    $('#change-count').textContent = '';
+    $('#change-stop').disabled = false;
+    show(mode === 'copy' ? 'copying' : 'choose');
+    $('#change-start').disabled = true;
+    try {
+      const report = await invoke('change_folder', { picked, how: mode });
+      await reread();
+      dialog.querySelectorAll('[data-to]').forEach((node) => { node.textContent = report.working_folder; });
+      if (mode === 'fresh') {
+        show(report.found_existing ? 'found' : 'fresh');
+      } else {
+        $('#change-copied').textContent = `${files(report.copied)} copied and checked.`;
+        $('#change-left').hidden = !report.left.length;
+        $('#change-left').replaceChildren(...report.left.map((text) => h('li', {}, text)));
+        show('done');
+      }
+      from = report.working_folder;
+    } catch (message) {
+      await reread();
+      $('#change-failure').textContent = message;
+      $('#change-kept').textContent = from;
+      show('failed');
+    }
+  }
+
+  window.__TAURI__.event.listen('change-progress', ({ payload: [done, total] }) => {
+    $('#change-progress').max = Math.max(total, 1);
+    $('#change-progress').value = done;
+    $('#change-count').textContent = `${done} of ${files(total)}`;
+  });
+
+  $('#settings').addEventListener('click', async () => {
+    await home();
+    dialog.showModal();
+  });
+  $('#to-choose').addEventListener('click', choose);
+  dialog.querySelectorAll('[data-choose]').forEach((button) => button.addEventListener('click', choose));
+  dialog.querySelector('[data-home]').addEventListener('click', home);
+  $('#change-pick').addEventListener('click', async () => {
+    const folder = await invoke('pick_folder');
+    if (!folder) return;
+    picked = folder;
+    $('#change-to').textContent = folder;
+    check();
+  });
+  dialog.querySelectorAll('input[name="how"]').forEach((radio) => radio.addEventListener('change', check));
+  $('#change-start').addEventListener('click', change);
+  $('#change-stop').addEventListener('click', () => {
+    $('#change-stop').disabled = true;
+    invoke('stop_change');
+  });
+  // While files are being copied the popup stays, so the list is not used half way.
+  dialog.addEventListener('cancel', (event) => { if (view === 'copying') event.preventDefault(); });
+  dialog.addEventListener('close', () => {
+    queueMicrotask(() => { if (view === 'copying' && !dialog.open) dialog.showModal(); });
+  });
+})();

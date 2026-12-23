@@ -21,6 +21,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             app.manage(Mutex::new(commands::Session::new(places::find(app)?)));
+            app.manage(commands::Stop::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -44,6 +45,10 @@ pub fn run() {
             commands::export_csv,
             commands::backup_state,
             commands::import_old,
+            commands::working_folder,
+            commands::check_change,
+            commands::change_folder,
+            commands::stop_change,
             commands::show_backups,
             commands::quit,
             commands::save_copy,
