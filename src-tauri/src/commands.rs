@@ -6,7 +6,7 @@ use tauri::State;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tracker_store::{
-    Application, Changed, Fields, FolderPreview, Found, Opened, Outside, Places, Query, Store, KINDS, LIMITS,
+    Application, BackupState, Changed, Fields, FolderPreview, Found, Opened, Outside, Places, Query, Store, KINDS, LIMITS,
     SORTS, STATUSES,
 };
 
@@ -14,11 +14,13 @@ pub struct Session {
     places: Places,
     /// Open once a working folder is in place.
     store: Option<Store>,
+    /// Where to look when the database could not be read.
+    damaged: Option<(PathBuf, PathBuf)>,
 }
 
 impl Session {
     pub fn new(places: Places) -> Self {
-        Session { places, store: None }
+        Session { places, store: None, damaged: None }
     }
 }
 
@@ -50,6 +52,7 @@ fn with<T>(state: &Shared, f: impl FnOnce(&mut Store) -> tracker_store::Result<T
 pub enum Startup {
     ChooseFolder { suggested: PathBuf },
     Missing { folder: PathBuf, suggested: PathBuf },
+    Damaged { folder: PathBuf, last_backup: Option<String> },
     Ready,
 }
 
@@ -64,6 +67,10 @@ pub fn startup(state: Shared) -> Result<Startup, String> {
         Opened::Ready(store) => {
             session.store = Some(store);
             Startup::Ready
+        }
+        Opened::Damaged { folder, backups, last_backup } => {
+            session.damaged = Some((folder.clone(), backups));
+            Startup::Damaged { folder, last_backup }
         }
     })
 }
@@ -138,6 +145,27 @@ pub async fn export_csv(window: tauri::Window, state: Shared<'_>) -> Result<bool
         return Ok(false);
     };
     with(&state, |s| s.export_csv(&destination)).map(|()| true)
+}
+
+/// What happened to this start's backup.
+#[tauri::command]
+pub fn backup_state(state: Shared) -> Result<BackupState, String> {
+    with(&state, |s| Ok(s.backup_state()))
+}
+
+/// Opens the backups of a database that could not be read, in Explorer.
+#[tauri::command]
+pub fn show_backups(app: tauri::AppHandle, state: Shared) -> Result<(), String> {
+    let (folder, backups) = lock(&state)?.damaged.clone().ok_or("There is no damaged database")?;
+    let shown = if backups.is_dir() { backups } else { folder };
+    app.opener()
+        .open_path(shown.to_string_lossy(), None::<&str>)
+        .map_err(|e| format!("The folder could not be opened: {e}"))
+}
+
+#[tauri::command]
+pub fn quit(app: tauri::AppHandle) {
+    app.exit(0);
 }
 
 /// Which applications to show, in what order, and the counters.

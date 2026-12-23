@@ -9,6 +9,14 @@ use tauri::Manager;
 
 pub fn run() {
     tauri::Builder::default()
+        // First, so a second launch stops here and two copies never write at once.
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
@@ -34,6 +42,9 @@ pub fn run() {
             commands::pick_pdfs,
             commands::find,
             commands::export_csv,
+            commands::backup_state,
+            commands::show_backups,
+            commands::quit,
             commands::save_copy,
         ])
         .run(tauri::generate_context!())
