@@ -12,7 +12,7 @@ tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"' EXIT
 
 {
-  [ -d "$jobs_dir" ] && find "$jobs_dir" -mindepth 1 -maxdepth 2 -type d |
+  [ -d "$jobs_dir" ] && find "$jobs_dir" -mindepth 1 -maxdepth 3 -type d |
     sed 's|.*/||; s/^\[[^]]*\] *//'
   [ -f "$dbs" ] && grep -oE '"(company|job_name)": *"[^"]+"' "$dbs" |
     sed 's/^"[a-z_]*": *"//; s/"$//'
