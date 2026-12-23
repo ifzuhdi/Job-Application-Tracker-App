@@ -161,3 +161,28 @@ fn the_last_change_is_dated_in_german_time() {
 
     assert_eq!(found.last_changed.as_deref(), Some("2026-03-06"));
 }
+
+#[test]
+fn picking_the_records_folder_itself_means_the_folder_around_it() {
+    let pc = tempdir().unwrap();
+    let places = places(&pc);
+    let folder = pc.path().join("Work");
+    places.choose(&folder, clock()).unwrap().create(titled("Optics Engineer")).unwrap();
+
+    let preview = places.preview(&folder.join("Tracker Data")).unwrap();
+
+    assert_eq!(preview.working_folder, folder);
+    assert_eq!(places.choose(&folder.join("Tracker Data"), clock()).unwrap().list().unwrap().len(), 1);
+    assert_eq!(fs::read_dir(folder.join("Tracker Data")).unwrap().count(), 1);
+}
+
+#[test]
+fn an_emptied_database_is_not_opened_as_an_empty_list() {
+    let pc = tempdir().unwrap();
+    let places = places(&pc);
+    let folder = pc.path().join("Work");
+    places.choose(&folder, clock()).unwrap();
+    fs::write(folder.join("Tracker Data/tracker.db"), "").unwrap();
+
+    assert!(matches!(places.open(clock()).unwrap(), Opened::Missing(_)));
+}

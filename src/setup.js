@@ -47,6 +47,7 @@ const start = (() => {
       use.textContent = preview.synced_by ? 'Use it anyway' : 'Use this folder';
       use.disabled = false;
     } catch (message) {
+      if (picked !== folder) return;
       problem.textContent = message;
       problem.hidden = false;
     }

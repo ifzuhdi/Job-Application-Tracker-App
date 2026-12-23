@@ -63,7 +63,9 @@ impl Places {
         let Some(folder) = self.remembered() else {
             return Ok(Opened::ChooseFolder);
         };
-        if !folder.join(DATA).join(crate::DATABASE_FILE).is_file() {
+        // SQLite would take an emptied file for a new database and show an empty list.
+        let database = fs::metadata(folder.join(DATA).join(crate::DATABASE_FILE));
+        if !database.is_ok_and(|file| file.is_file() && file.len() > 0) {
             return Ok(Opened::Missing(folder));
         }
         Ok(Opened::Ready(Store::open(&folder.join(DATA), clock)?))
@@ -73,6 +75,15 @@ impl Places {
         if self.is_in_job_folder(picked) {
             return Err(Error::refused("Job holds your job folders. Choose the folder that contains it."));
         }
+        // The records folder itself stands for the working folder around it.
+        let picked = match (picked.file_name(), picked.parent()) {
+            (Some(name), Some(parent))
+                if name.eq_ignore_ascii_case(DATA) && picked.join(crate::DATABASE_FILE).is_file() =>
+            {
+                parent
+            }
+            _ => picked,
+        };
         let subfolder = !self.holds_only_ours(picked)?;
         let working_folder = if subfolder { picked.join(OWN_SUBFOLDER) } else { picked.to_path_buf() };
         let database = working_folder.join(DATA).join(crate::DATABASE_FILE);

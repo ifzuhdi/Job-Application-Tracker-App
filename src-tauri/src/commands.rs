@@ -74,8 +74,8 @@ pub fn choose_folder(state: Shared, picked: PathBuf) -> Result<(), String> {
 
 /// The Windows folder picker. `async` so it does not block the window's own thread.
 #[tauri::command]
-pub async fn pick_folder(app: tauri::AppHandle) -> Option<PathBuf> {
-    app.dialog().file().blocking_pick_folder()?.into_path().ok()
+pub async fn pick_folder(window: tauri::Window) -> Option<PathBuf> {
+    window.dialog().file().set_parent(&window).blocking_pick_folder()?.into_path().ok()
 }
 
 #[tauri::command]
