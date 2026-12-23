@@ -142,7 +142,7 @@ impl Store {
     fn events(&self, id: Option<&str>) -> Result<HashMap<String, Vec<Event>>> {
         let mut query = self
             .db
-            .prepare("SELECT * FROM events WHERE ?1 IS NULL OR application_id = ?1 ORDER BY rowid")?;
+            .prepare("SELECT * FROM events WHERE ?1 IS NULL OR application_id = ?1 ORDER BY date, rowid")?;
         let mut rows = query.query(params![id])?;
         let mut events: HashMap<String, Vec<Event>> = HashMap::new();
         while let Some(row) = rows.next()? {
