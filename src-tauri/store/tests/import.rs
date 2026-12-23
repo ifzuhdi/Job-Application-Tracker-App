@@ -261,3 +261,123 @@ fn nothing_is_changed_on_the_way_in_without_saying_so() {
     let app = store.list().unwrap().into_iter().find(|a| a.id == "app-1").unwrap();
     assert_eq!(app.salary, Some(62000.0));
 }
+
+fn event(id: &str, status: &str, date: &str) -> Value {
+    json!({ "id": id, "status": status, "date": date, "note": "", "created_at": format!("{date}T09:00:00.000Z") })
+}
+
+fn by_id(store: &Store, id: &str) -> tracker_store::Application {
+    store.list().unwrap().into_iter().find(|a| a.id == id).unwrap_or_else(|| panic!("no {id}"))
+}
+
+fn documents(app: &tracker_store::Application) -> Vec<(&str, &str)> {
+    app.documents.iter().map(|d| (d.kind.as_str(), d.name.as_str())).collect()
+}
+
+#[test]
+fn a_repeat_import_adds_new_records_and_refreshes_unedited_ones() {
+    let dir = tempdir().unwrap();
+    let mut first = record("app-1", "Buyer", vec![file("f-1", "resume", "Resume.pdf")]);
+    first["events"] = json!([event("ev-1", "interview_1", "2026-01-20")]);
+    let old = old_app(&dir, vec![first.clone()], &[]);
+    let bin = Bin::default();
+    let mut store = Store::open(&dir.path().join("Tracker Data"), outside_with(at(2026, 3, 5, 10, 0), &bin)).unwrap();
+    store.import(&old).unwrap();
+
+    first["company"] = json!("Zander GmbH");
+    first["status"] = json!("accepted");
+    first["updated_at"] = json!("2026-02-01T09:00:00.000Z");
+    first["events"] = json!([event("ev-1", "interview_1", "2026-01-20"), event("ev-2", "accepted", "2026-02-01")]);
+    first["files"] = json!([file("f-9", "resume", "Resume v2.pdf"), file("f-2", "other", "Degree.pdf")]);
+    fs::remove_dir_all(&old).unwrap();
+    let old = old_app(&dir, vec![first, record("app-2", "Driver", vec![])], &[]);
+
+    let report = store.import(&old).unwrap();
+
+    assert_eq!((report.applications, report.refreshed, report.pdfs), (1, 1, 2));
+    assert!(report.to_check.is_empty(), "{:?}", reasons(&report));
+    let app = by_id(&store, "app-1");
+    assert_eq!((app.company.as_str(), app.status.as_str()), ("Zander GmbH", "accepted"));
+    assert_eq!(app.events.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(), ["ev-1", "ev-2"]);
+    assert_eq!(documents(&app), [("resume", "Resume v2.pdf"), ("certificate", "Degree.pdf")]);
+    // The replaced resume goes to the Recycle Bin, not away for good.
+    assert_eq!(*bin.taken.lock().unwrap(), ["Resume.pdf"]);
+
+    // Nothing new: nothing changes, and nothing is doubled.
+    let again = store.import(&old).unwrap();
+    assert_eq!((again.applications, again.refreshed, again.pdfs), (0, 0, 0));
+    assert_eq!(by_id(&store, "app-1").events.len(), 2);
+    assert_eq!(by_id(&store, "app-1").documents.len(), 2);
+}
+
+#[test]
+fn records_edited_here_keep_their_fields_and_documents_and_are_listed() {
+    let dir = tempdir().unwrap();
+    let records = vec![
+        record("typed", "Buyer", vec![]),
+        record("moved-on", "Driver", vec![]),
+        record("attached", "Planner", vec![file("f-1", "resume", "Resume.pdf")]),
+    ];
+    let old = old_app(&dir, records.clone(), &[]);
+    let mut store = new_store(&dir);
+    store.import(&old).unwrap();
+    store.update("typed", titled("Senior Buyer")).unwrap();
+    store.set_status("moved-on", "rejected", "", "").unwrap();
+    store.add_document("attached", "resume", &pdf(&dir, "Mine.pdf")).unwrap();
+
+    let changed = records
+        .into_iter()
+        .map(|mut record| {
+            record["company"] = json!("Zander GmbH");
+            record["updated_at"] = json!("2026-02-01T09:00:00.000Z");
+            record
+        })
+        .collect();
+    fs::remove_dir_all(&old).unwrap();
+    let old = old_app(&dir, changed, &[]);
+    let report = store.import(&old).unwrap();
+
+    assert_eq!((report.applications, report.refreshed, report.pdfs), (0, 0, 0));
+    let kept = "Edited here, so your version was kept";
+    assert_eq!(reasons(&report), [("Senior Buyer", kept), ("Driver", kept), ("Planner", kept)]);
+    assert_eq!(by_id(&store, "typed").job_title, "Senior Buyer");
+    assert_eq!(by_id(&store, "moved-on").status, "rejected");
+    assert_eq!(by_id(&store, "moved-on").company, "Northwind Robotics");
+    assert_eq!(documents(&by_id(&store, "attached")), [("resume", "Mine.pdf")]);
+}
+
+#[test]
+fn deletions_in_the_old_app_are_not_copied_over() {
+    let dir = tempdir().unwrap();
+    let mut first = record("app-1", "Buyer", vec![file("f-1", "resume", "Resume.pdf")]);
+    first["events"] = json!([event("ev-1", "interview_1", "2026-01-20")]);
+    let old = old_app(&dir, vec![first.clone(), record("app-2", "Driver", vec![])], &[]);
+    let mut store = new_store(&dir);
+    store.import(&old).unwrap();
+
+    first["events"] = json!([]);
+    first["files"] = json!([]);
+    first["updated_at"] = json!("2026-02-01T09:00:00.000Z");
+    fs::remove_dir_all(&old).unwrap();
+    let old = old_app(&dir, vec![first], &[]);
+    store.import(&old).unwrap();
+
+    assert_eq!(store.list().unwrap().len(), 2);
+    assert_eq!(by_id(&store, "app-1").events.len(), 1);
+    assert_eq!(documents(&by_id(&store, "app-1")), [("resume", "Resume.pdf")]);
+}
+
+#[test]
+fn a_record_deleted_here_is_not_brought_back() {
+    let dir = tempdir().unwrap();
+    let old = old_app(&dir, vec![record("app-1", "Buyer", vec![])], &[]);
+    let mut store = new_store(&dir);
+    store.import(&old).unwrap();
+    store.remove("app-1").unwrap();
+
+    let report = store.import(&old).unwrap();
+
+    assert_eq!(report.applications, 0);
+    assert_eq!(reasons(&report), [("Buyer", "Deleted here, so it was not brought back")]);
+    assert!(store.list().unwrap().is_empty());
+}
