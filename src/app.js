@@ -2,17 +2,85 @@
 
 /* The list on the left and the chosen application on the right. */
 
-const state = { apps: [], selected: null };
+const state = { apps: [], selected: null, pending: null };
 
 function renderList() {
   $('#list').replaceChildren(...state.apps.map((app) => h('button', {
     type: 'button', class: 'row', 'aria-current': String(app.id === state.selected),
-    onclick: () => { state.selected = app.id; render(); },
+    onclick: () => { state.selected = app.id; state.pending = null; render(); },
   },
   h('span', { class: 'row-top' },
     h('span', { class: 'row-title' }, app.job_title),
     h('span', { class: 'row-date' }, showDate(app.applied_date).slice(0, 6))),
-  h('span', { class: 'row-sub' }, [app.company, app.city].filter(Boolean).join(' · ')))));
+  h('span', { class: 'row-sub' }, [app.company, app.city].filter(Boolean).join(' · ')),
+  h('span', { class: 'row-status', style: `color: ${statusColor(app.status)}` }, statusName(app.status)))));
+}
+
+/** Replaces one application with what the store returned. */
+function replace(app) {
+  state.apps = state.apps.map((other) => (other.id === app.id ? app : other));
+  render();
+}
+
+function statusSection(app) {
+  const shown = state.pending ?? app.status;
+  const section = h('section', { 'aria-label': 'Status' },
+    h('div', { class: 'statuses' }, rules.statuses.map(([key, name]) => h('button', {
+      type: 'button', 'aria-pressed': String(key === shown), style: key === shown ? `color: ${statusColor(key)}` : null,
+      onclick: () => {
+        state.pending = key === app.status ? null : key;
+        render();
+        $('.pending input')?.focus();
+      },
+    }, name))));
+  if (!state.pending) return section;
+
+  const date = h('input', { 'aria-label': 'Date of this status', value: germanToday(), class: 'date' });
+  const note = h('input', { 'aria-label': 'Note', placeholder: 'Add a note (optional)', class: 'note-input' });
+  const problem = h('p', { class: 'problem', role: 'alert', hidden: true });
+  section.append(h('form', {
+    class: 'pending',
+    onsubmit: async (event) => {
+      event.preventDefault();
+      try {
+        const changed = await invoke('set_status', { id: app.id, status: state.pending, date: date.value, note: note.value });
+        state.pending = null;
+        replace(changed);
+      } catch (message) {
+        problem.textContent = message;
+        problem.hidden = false;
+      }
+    },
+  },
+  date, note,
+  h('button', { type: 'submit', class: 'strong' }, 'Save status'),
+  h('button', { type: 'button', class: 'quiet', onclick: () => { state.pending = null; render(); } }, 'Cancel')), problem);
+  return section;
+}
+
+function timelineSection(app) {
+  const entries = app.events.map((e) => ({
+    id: e.id, date: e.date, color: statusColor(e.status), text: [statusName(e.status), e.note].filter(Boolean).join(' · '),
+  }));
+  if (app.applied_date) entries.unshift({ date: app.applied_date, color: 'var(--sub)', text: 'Applied' });
+  entries.sort((a, b) => a.date.localeCompare(b.date));
+
+  return h('section', { 'aria-label': 'Timeline' },
+    h('h3', {}, 'Timeline'),
+    entries.length ? entries.map((entry) => h('div', { class: 'entry' },
+      h('span', { class: 'dot', style: `background: ${entry.color}`, 'aria-hidden': 'true' }),
+      h('span', { class: 'when' }, showDate(entry.date)),
+      h('span', { class: 'what' }, entry.text),
+      entry.id && h('button', {
+        type: 'button', class: 'quiet del more', 'aria-label': `Remove ${entry.text} on ${showDate(entry.date)}`,
+        onclick: async () => {
+          try {
+            replace(await invoke('remove_event', { id: app.id, event: entry.id }));
+          } catch (message) {
+            showUnreadable(message);
+          }
+        },
+      }, 'Remove'))) : h('p', { class: 'sub' }, 'No dates recorded yet.'));
 }
 
 function renderDetail() {
@@ -26,6 +94,7 @@ function renderDetail() {
   }
   const meta = [
     app.applied_date && `Applied ${showDate(app.applied_date)}`,
+    app.waiting_days !== null && `waiting ${app.waiting_days} day${app.waiting_days === 1 ? '' : 's'}`,
     showMoney(app.salary, app.currency),
     app.offer_date && `Offer issued ${showDate(app.offer_date)}`,
   ].filter(Boolean).join(' · ');
@@ -39,9 +108,12 @@ function renderDetail() {
           h('button', { type: 'button', class: 'quiet del', onclick: () => askDelete(app) }, 'Delete'))),
       h('h2', {}, app.job_title),
       h('span', { class: 'sub' }, meta)),
-    h('section', { 'aria-label': 'Notes' },
-      h('h3', {}, 'Notes'),
-      h('p', { class: app.notes ? 'text' : 'sub' }, app.notes || 'No notes yet.'))));
+    statusSection(app),
+    h('div', { class: 'columns' },
+      timelineSection(app),
+      h('section', { 'aria-label': 'Notes' },
+        h('h3', {}, 'Notes'),
+        h('p', { class: app.notes ? 'text' : 'sub' }, app.notes || 'No notes yet.')))));
 }
 
 function render() {

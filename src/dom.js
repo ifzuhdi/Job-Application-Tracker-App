@@ -16,6 +16,14 @@ function h(tag, props = {}, ...children) {
   return node;
 }
 
+/** Limits and statuses as the store defines them; filled once at start. */
+const rules = { limits: {}, statuses: [] };
+const statusName = (key) => rules.statuses.find(([k]) => k === key)?.[1] ?? key;
+const statusColor = (key) => ({ rejected: 'var(--no)', accepted: 'var(--yes)', no_answer: 'var(--sub)' }[key] ?? 'var(--talk)');
+
+/** Today in German time as DD.MM.YYYY. */
+const germanToday = () => new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
+
 /** `YYYY-MM-DD` as DD.MM.YYYY. */
 const showDate = (iso) => (iso ? iso.split('-').reverse().join('.') : '');
 

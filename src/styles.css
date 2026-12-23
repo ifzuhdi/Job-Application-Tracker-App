@@ -127,3 +127,25 @@ details[open] summary svg { transform: rotate(90deg); }
 summary b { flex: 1; font-weight: 600; }
 summary span { font-size: 12px; color: var(--sub); }
 details > .grid { padding: 4px 0; }
+
+.row-status { font-size: 12px; }
+.statuses { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 6px; background: var(--card); }
+@media (max-width: 1000px) { .statuses { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.statuses button { padding: 0 8px; background: transparent; color: var(--sub); white-space: nowrap; }
+.statuses button[aria-pressed="true"] { background: var(--raise); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.pending { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pending .date { width: 110px; }
+.pending .note-input { flex: 1 1 180px; }
+button.strong { background: var(--text); color: var(--bg); font-weight: 600; padding: 0 20px; }
+.columns { display: flex; flex-wrap: wrap; gap: 32px; }
+.columns > section { flex: 1 1 260px; min-width: 0; }
+.entry { display: flex; gap: 12px; align-items: baseline; }
+.entry .dot { flex: none; width: 8px; height: 8px; border-radius: 4px; }
+.entry .when { flex: 0 0 80px; font-size: 12px; color: var(--sub); }
+.entry .what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.entry button { height: 24px; font-size: 12px; }
+/* Secondary actions appear on hover or keyboard focus, and always on touch screens. */
+@media (hover: hover) {
+  .more { opacity: 0; }
+  .entry:hover .more, .entry:focus-within .more { opacity: 1; }
+}
