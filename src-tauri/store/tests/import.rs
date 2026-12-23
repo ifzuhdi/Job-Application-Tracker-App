@@ -156,7 +156,7 @@ fn the_report_says_what_did_not_arrive_and_what_to_look_at() {
         ("Optics Engineer", "Max CV 2026.pdf is under certificates, but looks like a resume"),
         ("Buyer", "Anschreiben.pdf is under certificates, but looks like a cover letter"),
         ("", "Has no title"),
-        ("", "A record in db.json could not be read"),
+        ("", "Could not be read from db.json, so it was not copied"),
     ]);
     assert_eq!(report.to_check[0].id.as_deref(), Some("app-1"));
 }
@@ -237,4 +237,27 @@ fn repeated_identifiers_and_leftovers_lose_nothing() {
         let kept = store.document_path(&app.documents[0].id).unwrap();
         assert_eq!(fs::read_to_string(kept).unwrap(), "%PDF-1.4 made up f-1");
     }
+}
+
+#[test]
+fn nothing_is_changed_on_the_way_in_without_saying_so() {
+    let dir = tempdir().unwrap();
+    let mut typed = record("app-1", "Optics Engineer", vec![file("f-1", "resume", "A.pdf"), file("f-2", "resume", "B.pdf")]);
+    typed["salary"] = json!("62.000 €");
+    let mut unreadable = record("app-2", "Buyer", vec![]);
+    unreadable["salary"] = json!("about 60k");
+    let mut broken = record("app-3", "Driver", vec![]);
+    broken["events"] = json!(null);
+    let old = old_app(&dir, vec![typed, unreadable, broken], &[]);
+    let mut store = new_store(&dir);
+
+    let report = store.import(&old).unwrap();
+
+    assert_eq!(reasons(&report), [
+        ("Optics Engineer", "B.pdf is a second resume, so it is under certificates"),
+        ("Buyer", "Salary “about 60k” could not be read and was left empty"),
+        ("Driver", "Could not be read from db.json, so it was not copied"),
+    ]);
+    let app = store.list().unwrap().into_iter().find(|a| a.id == "app-1").unwrap();
+    assert_eq!(app.salary, Some(62000.0));
 }

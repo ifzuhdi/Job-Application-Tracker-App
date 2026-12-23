@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use crate::documents::safe_name;
 use crate::record::Application;
-use crate::{backups, dates, store, Error, Result, Store, STATUSES};
+use crate::{backups, checks, dates, store, Error, Result, Store, STATUSES};
 
 /// What arrived, and what the user should look at.
 #[derive(Debug, Default, Serialize)]
@@ -90,10 +90,15 @@ impl Store {
         let mut report = ImportReport::default();
         let mut seen = HashSet::new();
         for record in records {
+            // Named in the report even when the rest of it cannot be read.
+            let named = record.get("job_name").and_then(Value::as_str).unwrap_or_default().to_string();
             match serde_json::from_value::<OldApplication>(record) {
                 Ok(old) if old.id.as_ref().is_some_and(|id| !id.is_empty()) => {
                     if seen.insert(old.id.clone()) {
-                        self.add(&data, old, &mut report)?;
+                        // One record that cannot be saved does not take the report with it.
+                        if let Err(error) = self.add(&data, old, &mut report) {
+                            report.to_check.push(ToCheck { id: None, title: named, reason: format!("Could not be saved: {error}") });
+                        }
                     } else {
                         report.to_check.push(ToCheck {
                             id: old.id,
@@ -104,8 +109,8 @@ impl Store {
                 }
                 _ => report.to_check.push(ToCheck {
                     id: None,
-                    title: String::new(),
-                    reason: "A record in db.json could not be read".into(),
+                    title: named,
+                    reason: "Could not be read from db.json, so it was not copied".into(),
                 }),
             }
         }
@@ -151,12 +156,16 @@ impl Store {
                 _ => "certificate",
             };
             // These hold one file each; a second one is kept with the certificates.
-            let kind = if kind != "certificate" && copied.iter().any(|c: &Copied| c.kind == kind) { "certificate" } else { kind };
+            let second = kind != "certificate" && copied.iter().any(|c: &Copied| c.kind == kind);
+            let (kind, second_of) = if second { ("certificate", Some(kind)) } else { (kind, None) };
             // A folder of its own, so nothing already there is in the way.
             let path = format!("files/{}/{}", uuid::Uuid::new_v4(), safe_name(&name));
             match self.keep(&source, &path) {
                 Ok(size) => {
-                    if kind == "certificate" {
+                    if let Some(first) = second_of {
+                        let what = first.replace('_', " ");
+                        note(report, format!("{name} is a second {what}, so it is under certificates"));
+                    } else if kind == "certificate" {
                         if let Some(looks) = looks_like(&name) {
                             note(report, format!("{name} is under certificates, but looks like a {looks}"));
                         }
@@ -174,6 +183,18 @@ impl Store {
         if status.is_none() && old.status.as_deref().is_some_and(|s| !s.is_empty()) {
             note(report, "Has an unknown status, so it shows as No answer".into());
         }
+        // The old app wrote numbers; a figure typed into db.json by hand may be text.
+        let salary = match &old.salary {
+            None | Some(Value::Null) => None,
+            Some(Value::Number(number)) => number.as_f64(),
+            Some(other) => {
+                let typed = other.as_str().map_or_else(|| other.to_string(), str::to_string);
+                checks::salary(&typed).unwrap_or_else(|_| {
+                    note(report, format!("Salary “{typed}” could not be read and was left empty"));
+                    None
+                })
+            }
+        };
         let stamp = store::stamp(now);
         let created_at = old.created_at.unwrap_or_else(|| stamp.clone());
         let app = Application {
@@ -187,7 +208,7 @@ impl Store {
             waiting_days: None,
             events: Vec::new(),
             documents: Vec::new(),
-            salary: old.salary.as_ref().and_then(Value::as_f64),
+            salary,
             currency: old.currency.unwrap_or_default(),
             applied_date: old.applied_date,
             offer_date: old.issued_date,
