@@ -52,14 +52,7 @@ impl Store {
         let target = self.dir.join(&relative);
         // The file is complete on disk before any record points at it.
         let folder = self.dir.join(FILES).join(&id);
-        fs::create_dir_all(&folder)?;
-        // Only the contents are copied, so a read-only mark does not come along.
-        let size = fs::File::open(source).and_then(|mut from| {
-            let mut to = fs::File::create_new(&target)?;
-            let size = io::copy(&mut from, &mut to)?;
-            to.sync_all()?;
-            Ok(size)
-        });
+        let size = self.keep(source, &relative);
         let saved = size.map_err(Error::from).and_then(|size| {
             let now = (self.outside.clock)();
             let change = self.db.transaction()?;
@@ -91,6 +84,23 @@ impl Store {
                 Err(error)
             }
         }
+    }
+
+    /// Copies `source` to `relative` inside the data folder and returns its size.
+    pub(crate) fn keep(&self, source: &Path, relative: &str) -> io::Result<u64> {
+        let target = self.dir.join(relative);
+        if let Some(folder) = target.parent() {
+            fs::create_dir_all(folder)?;
+        }
+        // Only the contents are copied, so a read-only mark does not come along.
+        let mut from = fs::File::open(source)?;
+        let mut to = fs::File::create_new(&target)?;
+        let written = io::copy(&mut from, &mut to).and_then(|size| to.sync_all().map(|()| size));
+        if written.is_err() {
+            drop(to);
+            let _ = fs::remove_file(&target);
+        }
+        written
     }
 
     pub fn remove_document(&mut self, document: &str) -> Result<Changed> {
