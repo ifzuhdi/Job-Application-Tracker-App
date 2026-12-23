@@ -4,9 +4,9 @@
 
 const state = { apps: [], selected: null, pending: null, open: new Set(), problems: { id: null, texts: [] }, notice: [] };
 
-function renderList() {
-  $('#list').replaceChildren(...state.apps.map((app) => h('button', {
-    type: 'button', class: 'row', 'aria-current': String(app.id === state.selected),
+function applicationRow(app) {
+  return h('button', {
+    type: 'button', class: 'row', 'data-id': app.id, 'aria-current': String(app.id === state.selected),
     onclick: () => { state.selected = app.id; state.pending = null; state.problems = { id: null, texts: [] }; state.notice = []; render(); },
   },
   h('span', { class: 'row-top' },
@@ -15,7 +15,7 @@ function renderList() {
   h('span', { class: 'row-sub' }, [app.company, app.city].filter(Boolean).join(' · ')),
   h('span', { class: 'row-bottom' },
     h('span', { style: `color: ${statusColor(app.status)}` }, statusName(app.status)),
-    h('span', { class: 'row-docs' }, marks(app))))));
+    h('span', { class: 'row-docs' }, marks(app))));
 }
 
 /** Which documents exist, as the list shows them. */
@@ -192,7 +192,7 @@ function renderApplication() {
 
 function render() {
   if (!state.apps.some((a) => a.id === state.selected)) state.selected = state.apps[0]?.id ?? null;
-  renderList();
+  renderList().catch(showUnreadable);
   renderDetail();
 }
 
