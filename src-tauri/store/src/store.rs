@@ -4,7 +4,9 @@ use std::path::{Path, PathBuf};
 use chrono::{DateTime, SecondsFormat, Utc};
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
-use crate::{checks, dates, documents, schema, Application, Document, Error, Event, Fields, Result};
+use crate::{
+    backups, checks, dates, documents, schema, Application, BackupState, Document, Error, Event, Fields, Result,
+};
 
 /// The current time, handed in from outside so tests can set it.
 pub type Clock = Box<dyn Fn() -> DateTime<Utc> + Send>;
@@ -31,6 +33,7 @@ pub struct Store {
     /// The `Tracker Data` folder.
     pub(crate) dir: PathBuf,
     pub(crate) outside: Outside,
+    backup: BackupState,
 }
 
 impl Store {
@@ -38,9 +41,29 @@ impl Store {
     pub fn open(data_dir: &Path, outside: Outside) -> Result<Store> {
         std::fs::create_dir_all(data_dir)?;
         let db = Connection::open(data_dir.join(DATABASE_FILE))?;
-        schema::migrate(&db)?;
+        // Nothing is written until the file is known to be sound.
+        let version = schema::check(&db)?;
+        // A new database has nothing to copy yet.
+        let taken = match version {
+            0 => Ok(()),
+            _ => backups::take(&db, data_dir, (outside.clock)()),
+        };
+        if let Err(error) = &taken {
+            if version < schema::VERSION {
+                return Err(Error::refused(format!(
+                    "Your records need updating, but a backup could not be written first. {error}"
+                )));
+            }
+        }
+        schema::migrate(&db, version)?;
         db.pragma_update(None, "foreign_keys", true)?;
-        Ok(Store { db, dir: data_dir.to_path_buf(), outside })
+        let backup = BackupState { last: backups::last(data_dir), failed: taken.is_err() };
+        Ok(Store { db, dir: data_dir.to_path_buf(), outside, backup })
+    }
+
+    /// What happened to this start's backup.
+    pub fn backup_state(&self) -> BackupState {
+        self.backup.clone()
     }
 
     /// All applications, newest applied first.

@@ -172,7 +172,7 @@ fn picking_the_records_folder_itself_means_the_folder_around_it() {
 
     assert_eq!(preview.working_folder, folder);
     assert_eq!(places.choose(&folder.join("Tracker Data"), clock()).unwrap().list().unwrap().len(), 1);
-    assert_eq!(fs::read_dir(folder.join("Tracker Data")).unwrap().count(), 1);
+    assert!(!folder.join("Tracker Data").join("Tracker Data").exists());
 }
 
 #[test]
