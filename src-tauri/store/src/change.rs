@@ -2,6 +2,7 @@
 //! everything in place; then its files go to the Recycle Bin.
 
 use std::fs;
+use std::os::windows::fs::FileTimesExt;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -305,6 +306,13 @@ fn recycle(
             recycled += 1;
         }
     }
+    progress(Step { done: copied.len(), total: copied.len(), recycling: true });
+    // Saved there after the copy: nothing else would say it is still in the old folder.
+    for (file, ..) in list(old).map(|now| now.files).unwrap_or_default() {
+        if !contents.files.iter().any(|(known, ..)| *known == file) {
+            left.push(format!("{} was added after the copy, so it was left where it was", file.display()));
+        }
+    }
     // `remove_dir` only takes empty folders. A working folder that is itself a link stays.
     let folders = contents.folders.iter().rev().map(|folder| old.join(folder));
     for folder in folders.chain([old.to_path_buf()]) {
@@ -320,9 +328,15 @@ fn copy_file(source: &Path, target: &Path, changed: Option<SystemTime>, made: &m
     let mut to = fs::File::create_new(target)?;
     made.files.push(target.to_path_buf());
     io::copy(&mut from, &mut to)?;
-    if let Some(changed) = changed {
-        to.set_modified(changed)?;
+    // A document keeps the dates it had, not the day it was copied.
+    let mut times = fs::FileTimes::new();
+    if let Ok(created) = from.metadata()?.created() {
+        times = times.set_created(created);
     }
+    if let Some(changed) = changed {
+        times = times.set_modified(changed);
+    }
+    to.set_times(times)?;
     to.sync_all()?;
     drop(to);
     if !same_contents(source, target)? {
