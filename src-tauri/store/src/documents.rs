@@ -117,11 +117,17 @@ impl Store {
 
     pub fn save_copy(&self, document: &str, destination: &Path) -> Result<()> {
         let source = self.document_path(document)?;
+        self.refuse_inside_data(destination)?;
+        fs::copy(source, destination)?;
+        Ok(())
+    }
+
+    /// The app's own folder is never a place to write a copy or an export to.
+    pub(crate) fn refuse_inside_data(&self, destination: &Path) -> Result<()> {
         let folder = destination.parent().map(fs::canonicalize).transpose()?;
         if folder.is_some_and(|folder| folder.starts_with(fs::canonicalize(&self.dir).unwrap_or_default())) {
             return Err(Error::refused("Choose a folder outside Tracker Data"));
         }
-        fs::copy(source, destination)?;
         Ok(())
     }
 
