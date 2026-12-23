@@ -8,6 +8,7 @@ const start = (() => {
   const setup = get('setup-dialog');
   const missing = get('missing-dialog');
   const damaged = get('damaged-dialog');
+  const bring = get('bring-dialog');
   const problem = get('setup-problem');
   const use = get('use-folder');
   let ready = () => {};
@@ -111,7 +112,9 @@ const start = (() => {
       await invoke('choose_folder', { picked });
       settled = true;
       setup.close();
-      await opened();
+      // An empty folder is offered the old app's records.
+      if ((await invoke('list')).length) await opened();
+      else bring.showModal();
     } catch (message) {
       problem.textContent = message;
       problem.hidden = false;
@@ -128,6 +131,39 @@ const start = (() => {
   get('missing-retry').addEventListener('click', () => ask().catch((message) => {
     get('missing-path').textContent = message;
   }));
+
+  get('bring-back').addEventListener('click', () => {
+    bring.close();
+    settled = false;
+    chooseFolder();
+  });
+  get('bring-skip').addEventListener('click', () => {
+    bring.close();
+    opened().catch(showUnreadable);
+  });
+  get('bring-choose').addEventListener('click', async () => {
+    const folder = await invoke('pick_folder');
+    if (!folder) return;
+    const buttons = bring.querySelectorAll('button');
+    buttons.forEach((button) => { button.disabled = true; });
+    get('bring-problem').hidden = true;
+    try {
+      const report = await invoke('import_old', { folder });
+      bring.close();
+      await opened();
+      showReport(report);
+    } catch (message) {
+      get('bring-problem').textContent = message;
+      get('bring-problem').hidden = false;
+    } finally {
+      buttons.forEach((button) => { button.disabled = false; });
+    }
+  });
+  // Leaving is by one of the three buttons.
+  bring.addEventListener('cancel', (event) => event.preventDefault());
+  bring.addEventListener('close', () => {
+    queueMicrotask(() => { if (!settled && !bring.open && !setup.open) bring.showModal(); });
+  });
 
   get('damaged-close').addEventListener('click', () => invoke('quit'));
   get('damaged-show').addEventListener('click', () => invoke('show_backups').catch((message) => {

@@ -141,6 +141,29 @@
   <div class="dialog-buttons"><button type="button" id="use-folder" class="primary">Use this folder</button></div>
 </dialog>
 
+<dialog id="bring-dialog" aria-labelledby="bring-heading">
+  <h2 id="bring-heading">Bring your applications</h2>
+  <div class="dialog-body">
+    <p class="sub">Choose the data folder of your old tracker. Everything is copied, and the old app and its files stay as they are.</p>
+    <p id="bring-problem" role="alert" class="problem" hidden></p>
+  </div>
+  <div class="dialog-buttons">
+    <button type="button" id="bring-back" class="first">Back</button>
+    <button type="button" id="bring-skip">Start with an empty list</button>
+    <button type="button" id="bring-choose" class="primary">Choose old data folder</button>
+  </div>
+</dialog>
+
+<dialog id="report-dialog" aria-labelledby="report-heading">
+  <h2 id="report-heading">Import finished</h2>
+  <div class="dialog-body">
+    <p id="report-summary" class="sub"></p>
+    <h3 id="report-count"></h3>
+    <ul id="report-list" class="report"></ul>
+  </div>
+  <div class="dialog-buttons"><button type="button" class="primary" data-close>Done</button></div>
+</dialog>
+
 <dialog id="damaged-dialog" role="alertdialog" aria-labelledby="damaged-heading">
   <h2 id="damaged-heading">The database can’t be read</h2>
   <div class="dialog-body">
@@ -166,6 +189,7 @@
 </dialog>
 
 <script src="dom.js"></script>
+<script src="import.js"></script>
 <script src="setup.js"></script>
 <script src="form.js"></script>
 <script src="documents.js"></script>
