@@ -23,37 +23,45 @@ function replace(app) {
 }
 
 function statusSection(app) {
-  const shown = state.pending ?? app.status;
+  // A choice not yet saved belongs to one application only.
+  const pending = state.pending?.id === app.id ? state.pending : null;
+  const shown = pending?.status ?? app.status;
   const section = h('section', { 'aria-label': 'Status' },
     h('div', { class: 'statuses' }, rules.statuses.map(([key, name]) => h('button', {
       type: 'button', 'aria-pressed': String(key === shown), style: key === shown ? `color: ${statusColor(key)}` : null,
       onclick: () => {
-        state.pending = key === app.status ? null : key;
+        state.pending = key === app.status
+          ? null
+          : { id: app.id, status: key, date: pending?.date ?? germanToday(), note: pending?.note ?? '' };
         render();
         $('.pending input')?.focus();
       },
     }, name))));
-  if (!state.pending) return section;
+  if (!pending) return section;
 
-  const date = h('input', { 'aria-label': 'Date of this status', value: germanToday(), class: 'date' });
-  const note = h('input', { 'aria-label': 'Note', placeholder: 'Add a note (optional)', class: 'note-input' });
+  const date = h('input', { 'aria-label': 'Date of this status', value: pending.date, class: 'date', oninput: () => { pending.date = date.value; } });
+  const note = h('input', { 'aria-label': 'Note', value: pending.note, placeholder: 'Add a note (optional)', class: 'note-input', oninput: () => { pending.note = note.value; } });
+  const save = h('button', { type: 'submit', class: 'strong' }, 'Save status');
   const problem = h('p', { class: 'problem', role: 'alert', hidden: true });
   section.append(h('form', {
     class: 'pending',
     onsubmit: async (event) => {
       event.preventDefault();
+      if (save.disabled) return;
+      save.disabled = true;
       try {
-        const changed = await invoke('set_status', { id: app.id, status: state.pending, date: date.value, note: note.value });
+        const changed = await invoke('set_status', { id: app.id, status: pending.status, date: date.value, note: note.value });
         state.pending = null;
         replace(changed);
       } catch (message) {
         problem.textContent = message;
         problem.hidden = false;
+        save.disabled = false;
       }
     },
   },
   date, note,
-  h('button', { type: 'submit', class: 'strong' }, 'Save status'),
+  save,
   h('button', { type: 'button', class: 'quiet', onclick: () => { state.pending = null; render(); } }, 'Cancel')), problem);
   return section;
 }
