@@ -68,7 +68,7 @@ function statusSection(app) {
 
 /** The posting's content, kept apart from the user's own documents. */
 function postingSection(app) {
-  const lines = (text) => text.split('\n').map((line) => line.replace(/^\s*[•·*–-]\s*/, '').trim()).filter(Boolean);
+  const lines = (text) => text.split('\n').map((line) => line.replace(/^\s*(?:[•·]|[*–-](?=\s))\s*/, '').trim()).filter(Boolean);
   const sections = [
     ['profile', 'Company profile', app.profile.split(/\n\s*\n/).filter(Boolean)],
     ['tasks', 'Tasks', lines(app.tasks)],
@@ -94,7 +94,7 @@ function postingSection(app) {
       const open = state.open.has(key);
       const hint = !items.length ? 'Empty' : key === 'profile' ? '' : `${items.length} point${items.length === 1 ? '' : 's'}`;
       let body = null;
-      if (open && !items.length) body = h('button', { type: 'button', class: 'link', onclick: () => form.open(app) }, 'Add the text from the posting');
+      if (open && !items.length) body = h('button', { type: 'button', class: 'link', onclick: () => form.open(app, key) }, 'Add the text from the posting');
       else if (open && key === 'profile') body = items.map((paragraph) => h('p', { class: 'text' }, paragraph));
       else if (open) body = h('ul', {}, items.map((item) => h('li', {}, item)));
       return h('div', { class: 'fold' },
