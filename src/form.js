@@ -76,6 +76,11 @@ const form = (() => {
     trackingHint();
   });
 
+  // A new status happened today until the user says otherwise, never on the old status's date.
+  element.elements.status.addEventListener('change', () => {
+    element.elements.status_date.value = element.elements.status.value === 'no_answer' ? '' : germanToday();
+  });
+
   element.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (save.disabled) return;
