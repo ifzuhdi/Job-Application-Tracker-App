@@ -203,6 +203,8 @@ function showUnreadable(message) {
 async function reload() {
   try {
     state.apps = await invoke('list');
+    // With nothing chosen, the first application shown is.
+    if (!state.apps.some((a) => a.id === state.selected)) state.selected = (await invoke('find', { query })).ids[0] ?? null;
     render();
   } catch (message) {
     showUnreadable(message);
@@ -248,6 +250,8 @@ document.addEventListener('keydown', (event) => {
 });
 
 form.setUp(async (app) => {
+  // A new application must not be hidden by what was being searched for.
+  if (!state.apps.some((a) => a.id === app.id)) showEverything();
   state.selected = app.id;
   await reload();
 })

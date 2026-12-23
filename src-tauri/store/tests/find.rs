@@ -106,3 +106,14 @@ fn recently_updated_comes_first_when_sorting_by_update() {
 
     assert_eq!(titles(&later, "", "", "updated_desc")[0], "Data Analyst");
 }
+
+#[test]
+fn accented_names_sort_with_their_letter() {
+    let dir = tempdir().unwrap();
+    let mut store = open(&dir, at(2026, 3, 5, 10, 0));
+    for company in ["Zeta", "Østberg", "Èra", "Łuna", "Çelik"] {
+        add(&mut store, company, company, "", "", "", "", "");
+    }
+
+    assert_eq!(titles(&store, "", "", "company_asc"), ["Çelik", "Èra", "Łuna", "Østberg", "Zeta"]);
+}
