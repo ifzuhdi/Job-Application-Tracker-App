@@ -1,0 +1,340 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-22T21:50:00Z"
+ },
+ "title": "Job Application Tracker mockups",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 850,
+   "title": "Main window (click around in Play)",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "NewApplication.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 850,
+   "title": "New application: paste a link (try it in Play)",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "FirstRun.dc.html": {
+   "x": 0,
+   "y": 1240,
+   "w": 1280,
+   "h": 850,
+   "title": "First open: choose the folder (Choose… shows the other cases)",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "ImportReport.dc.html": {
+   "x": 1360,
+   "y": 1240,
+   "w": 1280,
+   "h": 850,
+   "title": "Import report",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "Dark.dc.html": {
+   "x": 0,
+   "y": 2480,
+   "w": 1280,
+   "h": 850,
+   "title": "Dark mode",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "Small.dc.html": {
+   "x": 1360,
+   "y": 2480,
+   "w": 800,
+   "h": 550,
+   "title": "Smallest window, 800 x 550",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "NewFilled.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 1280,
+   "h": 850,
+   "title": "New application: link worked",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "NewLinkFailed.dc.html": {
+   "x": 4080,
+   "y": 0,
+   "w": 1280,
+   "h": 850,
+   "title": "New application: link could not be read",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "NewByHand.dc.html": {
+   "x": 5440,
+   "y": 0,
+   "w": 1280,
+   "h": 850,
+   "title": "New application: by hand",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "EditApplication.dc.html": {
+   "x": 6800,
+   "y": 0,
+   "w": 1280,
+   "h": 850,
+   "title": "Edit application",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "FirstSubfolder.dc.html": {
+   "x": 2720,
+   "y": 1240,
+   "w": 1280,
+   "h": 850,
+   "title": "First open: a folder with other things",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "FirstSynced.dc.html": {
+   "x": 4080,
+   "y": 1240,
+   "w": 1280,
+   "h": 850,
+   "title": "First open: a synced folder",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "FirstExisting.dc.html": {
+   "x": 5440,
+   "y": 1240,
+   "w": 1280,
+   "h": 850,
+   "title": "First open: data already there",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "Settings.dc.html": {
+   "x": 0,
+   "y": 3640,
+   "w": 1280,
+   "h": 850,
+   "title": "Settings (click through in Play)",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "FolderChange.dc.html": {
+   "x": 1360,
+   "y": 3640,
+   "w": 1280,
+   "h": 850,
+   "title": "Change folder: move, copy or start fresh",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "FolderCopying.dc.html": {
+   "x": 2720,
+   "y": 3640,
+   "w": 1280,
+   "h": 850,
+   "title": "Copying, with progress",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "FolderMoved.dc.html": {
+   "x": 4080,
+   "y": 3640,
+   "w": 1280,
+   "h": 850,
+   "title": "Report after a move",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "FolderFailed.dc.html": {
+   "x": 0,
+   "y": 4610,
+   "w": 1280,
+   "h": 850,
+   "title": "A failed move keeps the old folder",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "FolderRefused.dc.html": {
+   "x": 1360,
+   "y": 4610,
+   "w": 1280,
+   "h": 850,
+   "title": "A destination that would mix data",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "FolderFound.dc.html": {
+   "x": 2720,
+   "y": 4610,
+   "w": 1280,
+   "h": 850,
+   "title": "Start fresh finds existing data",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "StartProblem.dc.html": {
+   "x": 0,
+   "y": 5980,
+   "w": 1280,
+   "h": 850,
+   "title": "Working folder is missing",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "Damaged.dc.html": {
+   "x": 1360,
+   "y": 5980,
+   "w": 1280,
+   "h": 850,
+   "title": "Database cannot be read",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "DeleteConfirm.dc.html": {
+   "x": 2720,
+   "y": 5980,
+   "w": 1280,
+   "h": 850,
+   "title": "Confirm before deleting",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "Problems.dc.html": {
+   "x": 4080,
+   "y": 5980,
+   "w": 1280,
+   "h": 850,
+   "title": "Backup and file messages",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "EmptyList.dc.html": {
+   "x": 0,
+   "y": 6950,
+   "w": 1280,
+   "h": 850,
+   "title": "Empty list",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "TooLong.dc.html": {
+   "x": 1360,
+   "y": 6950,
+   "w": 1280,
+   "h": 850,
+   "title": "A value that is too long",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "NewApplication.dc.html",
+  "FirstRun.dc.html",
+  "ImportReport.dc.html",
+  "Dark.dc.html",
+  "Small.dc.html",
+  "NewFilled.dc.html",
+  "NewLinkFailed.dc.html",
+  "NewByHand.dc.html",
+  "EditApplication.dc.html",
+  "FirstSubfolder.dc.html",
+  "FirstSynced.dc.html",
+  "FirstExisting.dc.html",
+  "Settings.dc.html",
+  "FolderChange.dc.html",
+  "FolderCopying.dc.html",
+  "FolderMoved.dc.html",
+  "FolderFailed.dc.html",
+  "FolderRefused.dc.html",
+  "FolderFound.dc.html",
+  "StartProblem.dc.html",
+  "Damaged.dc.html",
+  "DeleteConfirm.dc.html",
+  "Problems.dc.html",
+  "EmptyList.dc.html",
+  "TooLong.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "Everyday use",
+   "kind": "title1",
+   "maxW": 2640
+  },
+  "t2": {
+   "x": 0,
+   "y": 980,
+   "text": "First open and moving over from the old app",
+   "kind": "title1",
+   "maxW": 6800
+  },
+  "t3": {
+   "x": 0,
+   "y": 2220,
+   "text": "Dark mode and small window",
+   "kind": "title1",
+   "maxW": 2640
+  },
+  "t4": {
+   "x": 0,
+   "y": 3360,
+   "text": "Changing the working folder",
+   "kind": "title1",
+   "maxW": 5440
+  },
+  "t5": {
+   "x": 0,
+   "y": 5700,
+   "text": "When something needs you",
+   "kind": "title1",
+   "maxW": 5440
+  }
+ },
+ "designSystems": []
+}

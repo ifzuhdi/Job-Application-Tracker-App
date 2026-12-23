@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Main window</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.t-light{--bg:#ffffff;--side:#f5f5f7;--card:#f5f5f7;--raise:#ffffff;--line:#e3e3e8;--text:#1d1d1f;--sub:#636368;--accent:#0066cc;--onaccent:#ffffff;--sel:#e3eefb;--veil:rgba(60,60,67,0.12);--wait:#5c5c61;--talk:#8a5300;--yes:#1a7038;--no:#b4232a}
+.t-dark{--bg:#1c1c1e;--side:#161618;--card:#272729;--raise:#323234;--line:#3a3a3d;--text:#f5f5f7;--sub:#a8a8ae;--accent:#4aa3ff;--onaccent:#07121f;--sel:#22344a;--veil:rgba(0,0,0,0.4);--wait:#b4b4ba;--talk:#f0b04d;--yes:#5fd08a;--no:#ff8a8f}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.status{grid-template-columns:repeat(6,minmax(0,1fr))}@media (max-width:1000px){.status{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.act{border:0;border-radius:4px;padding:4px 8px;background:none;color:var(--sub)}.act:hover{color:var(--text)}.del:hover{color:var(--no)}
+@media (hover:hover){.more{opacity:0}.doc:hover .more,.doc:focus-within .more{opacity:1}}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+button{cursor:default}
+button,.btn{transition:box-shadow 120ms cubic-bezier(0.22,1,0.36,1),background-color 120ms cubic-bezier(0.22,1,0.36,1),color 120ms cubic-bezier(0.22,1,0.36,1)}
+button:hover,.btn:hover{box-shadow:inset 0 0 0 100px rgba(127,127,127,0.10)}
+button:active,.btn:active{box-shadow:inset 0 0 0 100px rgba(127,127,127,0.20)}
+.btn,.btn:hover{text-decoration:none;cursor:default}
+button[aria-disabled="true"]{opacity:0.4;box-shadow:none}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="position: relative; display: flex; width: 100%; height: 100vh; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums">
+
+<div style="display: flex; flex: 1; min-width: 0; height: 100%; filter: {{behindFilter}}; transform: {{behindTransform}}">
+<nav aria-label="Applications" style="display: flex; flex-direction: column; flex: 0 0 {{sideWidth}}; min-width: 0; background: var(--side); border-right: 1px solid var(--line)">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 20px 16px 12px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<h1 style="margin: 0; font-size: 16px; font-weight: 600;">Applications</h1>
+<a href="NewApplication.dc.html" class="btn" title="New application (Ctrl+N)" style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 6px; background: var(--accent); color: var(--onaccent); font-weight: 600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New</a>
+</div>
+<div style="display: flex; justify-content: space-between; gap: 2px">
+<sc-for list="{{counters}}" as="c" hint-placeholder-count="5">
+<button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="display: flex; flex-direction: column; align-items: center; flex: 1 0 auto; padding: 4px 2px; border: 0; border-radius: 6px; background: {{c.bg}}">
+<span style="font-size: 16px; font-weight: 600; color: {{c.color}}">{{c.n}}</span>
+<span style="font-size: 12px; color: var(--sub)">{{c.label}}</span>
+</button>
+</sc-for>
+</div>
+<span style="position: relative; display: flex"><input type="search" aria-label="Search applications" placeholder="Search" value="{{q}}" onChange="{{search}}" style="flex: 1; min-width: 0; height: 32px; box-sizing: border-box; padding: 0 36px 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--raise)"><kbd aria-hidden="true" style="position: absolute; right: 8px; top: 6px; width: 20px; height: 20px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 4px; font: 12px/18px inherit; font-family: inherit; text-align: center; color: var(--sub)">/</kbd></span>
+<div style="display: flex; gap: 8px">
+<select aria-label="Filter by status" value="{{statusFilter}}" onChange="{{pickStatusFilter}}" style="flex: 1; min-width: 0; height: 32px; border: 0; background: transparent; color: var(--sub)">
+<option value="">All statuses</option><option value="wait">No answer</option><option value="rej">Rejected</option><option value="i1">Interview 1</option><option value="i2">Interview 2</option><option value="i3">Interview 3</option><option value="acc">Accepted</option>
+</select>
+<select aria-label="Sort" value="{{sort}}" onChange="{{pickSort}}" style="flex: 1; min-width: 0; height: 32px; border: 0; background: transparent; color: var(--sub)">
+<option value="new">Newest applied</option><option value="old">Oldest applied</option><option value="upd">Recently updated</option><option value="company">Company A–Z</option><option value="title">Title A–Z</option><option value="progress">Status progress</option><option value="salary">Salary</option>
+</select>
+</div>
+</div>
+
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<button onClick="{{r.pick}}" aria-current="{{r.on}}" style="display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; padding: 8px 12px; border: 0; border-radius: 6px; background: {{r.bg}}">
+<span style="display: flex; justify-content: space-between; gap: 12px">
+<span style="font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.title}}</span>
+<span style="flex: none; font-size: 12px; color: var(--sub)">{{r.short}}</span>
+</span>
+<span style="color: var(--sub); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.company}} · {{r.city}}</span>
+<span style="display: flex; justify-content: space-between; gap: 8px; font-size: 12px">
+<span style="color: {{r.color}}">{{r.statusLabel}}</span>
+<span style="color: var(--sub)">{{r.docs}}</span>
+</span>
+</button>
+</sc-for>
+<sc-if value="{{noRows}}" hint-placeholder-val="{{false}}"><p style="padding: 24px 12px; text-align: center; color: var(--sub)">No application matches.</p></sc-if>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); font-size: 12px; color: var(--sub)">
+<span>{{shown}}</span>
+<span style="display: flex; gap: 16px"><button class="act">Export CSV</button><a href="Settings.dc.html" class="act">Settings</a></span>
+</div>
+</nav>
+
+<main style="flex: 1; min-width: 0; overflow-y: auto">
+<sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; height: 100%; padding: 24px; box-sizing: border-box; text-align: center">
+<h2 style="margin: 0; font-size: 20px; font-weight: 600;">No applications yet</h2>
+<p style="margin: 0; color: var(--sub)">Add your first one from a link or by hand.</p>
+<a href="NewApplication.dc.html" class="btn" style="display: flex; align-items: center; height: 32px; padding: 0 16px; border-radius: 6px; background: var(--accent); color: var(--onaccent); font-weight: 600">New application</a>
+</div>
+</sc-if>
+<sc-if value="{{hasApp}}" hint-placeholder-val="{{true}}">
+<sc-if value="{{backupWarning}}" hint-placeholder-val="{{false}}">
+<div role="alert" style="display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 32px; border-bottom: 1px solid var(--line); background: var(--side)"><span style="font-weight: 600; color: var(--talk)">Today’s backup could not be written</span><span style="color: var(--sub)">Your changes are saved. The last backup is from yesterday.</span></div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 32px; max-width: 760px; margin: 0 auto; padding: 24px 32px 48px">
+
+
+<header style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<span style="color: var(--sub)">{{a.company}} · {{a.city}}</span>
+<span style="display: flex; gap: 4px; margin-right: -8px">
+<a href="EditApplication.dc.html" class="act btn">Edit</a>
+<button class="act del" onClick="{{askDelete}}">Delete</button>
+</span>
+</div>
+<h2 style="margin: 0; font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; font-size: 28px; line-height: 1.15; font-weight: 600; text-wrap: balance">{{a.title}}</h2>
+<span style="color: var(--sub)">{{a.meta}}</span>
+</header>
+
+<section aria-label="Status" style="display: flex; flex-direction: column; gap: 12px">
+<div class="status" style="display: grid; gap: 2px; padding: 2px; border-radius: 6px; background: var(--card)">
+<sc-for list="{{statusOptions}}" as="s" hint-placeholder-count="6">
+<button onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: {{s.bg}}; color: {{s.color}}; font-weight: {{s.weight}}; box-shadow: {{s.shadow}}">{{s.label}}</button>
+</sc-for>
+</div>
+<sc-if value="{{pending}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<input aria-label="Date of this status" value="22.12.2026" style="width: 110px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--raise)">
+<input aria-label="Note" placeholder="Add a note (optional)" style="flex: 1 1 180px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--raise)">
+<button onClick="{{saveStatus}}" style="height: 32px; padding: 0 20px; border: 0; border-radius: 6px; background: var(--text); color: var(--bg); font-weight: 600">Save status</button>
+<button onClick="{{cancelStatus}}" style="height: 32px; border: 0; background: none; color: var(--sub)">Cancel</button>
+</div>
+</sc-if>
+</section>
+
+<section aria-label="Job posting" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px">
+<h3 style="margin: 0; font-size: 16px; font-weight: 600">The posting</h3>
+<span style="display: flex; align-items: center; gap: 16px">
+<sc-if value="{{a.hasPosting}}" hint-placeholder-val="{{true}}"><button class="act">Saved PDF</button></sc-if>
+<a href="https://example.com/jobs" style="display: flex; align-items: center; gap: 8px; color: var(--sub)">Open link<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg></a>
+</span>
+</div>
+<div style="border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)">
+<sc-for list="{{sections}}" as="s" hint-placeholder-count="3">
+<div style="border-bottom: {{s.line}}">
+<button onClick="{{s.toggle}}" aria-expanded="{{s.open}}" style="display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0; border: 0; border-radius: 4px; background: none; text-align: left"><span style="display: flex; color: var(--sub); transform: {{s.turn}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span><span style="flex: 1">{{s.label}}</span><span style="color: var(--sub); font-size: 12px">{{s.hint}}</span></button>
+<sc-if value="{{s.open}}" hint-placeholder-val="{{false}}">
+<div style="padding: 0 0 16px 24px; max-width: 64ch">
+<sc-for list="{{s.paragraphs}}" as="p" hint-placeholder-count="1"><p style="margin: 0 0 12px">{{p}}</p></sc-for>
+<sc-if value="{{s.hasBullets}}" hint-placeholder-val="{{true}}">
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{s.bullets}}" as="b" hint-placeholder-count="4"><li>{{b}}</li></sc-for>
+</ul>
+</sc-if>
+<sc-if value="{{s.empty}}" hint-placeholder-val="{{false}}"><a href="EditApplication.dc.html">Add the text from the posting</a></sc-if>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section aria-label="My documents" style="display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-size: 16px; font-weight: 600">What you sent</h3>
+<sc-if value="{{fileProblems}}" hint-placeholder-val="{{false}}">
+<div role="alert" style="display: flex; flex-direction: column; gap: 4px; color: var(--no)"><span>Photo.png was not attached. Only PDF files up to 30 MB can be added.</span><span>Resume_Northwind.pdf is open in another program, so it was kept.</span></div>
+</sc-if>
+<div style="display: flex; flex-direction: column; border-top: 1px solid var(--line)">
+<sc-for list="{{documents}}" as="d" hint-placeholder-count="4">
+<div class="doc" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 56px; box-sizing: border-box; padding: 8px 0; border-bottom: 1px solid var(--line)">
+<span style="flex: 0 0 96px; font-size: 12px; color: var(--sub)">{{d.kind}}</span>
+<span style="display: flex; flex-direction: column; flex: 1 1 200px; min-width: 0">
+<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: {{d.nameColor}}">{{d.name}}</span>
+<span style="font-size: 12px; color: var(--sub)">{{d.info}}</span>
+</span>
+<sc-if value="{{d.has}}" hint-placeholder-val="{{true}}">
+<span style="display: flex; gap: 4px; font-size: 12px; margin-right: -8px">
+<button class="act more">Save copy</button>
+<button class="act more">Replace</button>
+<button class="act del more">Remove</button>
+<button class="act" style="color: var(--accent)">Open</button>
+</span>
+</sc-if>
+<sc-if value="{{d.missing}}" hint-placeholder-val="{{false}}"><button style="height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--raise); color: var(--text)">Attach PDF</button></sc-if>
+</div>
+</sc-for>
+<button class="act" style="align-self: flex-start; display: flex; align-items: center; gap: 8px; height: 32px; margin: 4px 0 0 -8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add certificate</button>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 32px">
+<section aria-label="Timeline" style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-size: 16px; font-weight: 600">Timeline</h3>
+<sc-for list="{{timeline}}" as="e" hint-placeholder-count="2">
+<div style="display: flex; gap: 12px; align-items: baseline">
+<span aria-hidden="true" style="flex: none; width: 8px; height: 8px; border-radius: 4px; background: {{e.color}}"></span>
+<span style="flex: 0 0 80px; color: var(--sub); font-size: 12px">{{e.date}}</span>
+<span>{{e.text}}</span>
+</div>
+</sc-for>
+</section>
+<section aria-label="Notes" style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-size: 16px; font-weight: 600">Notes</h3>
+<p style="margin: 0; color: var(--sub)">{{a.notes}}</p>
+</section>
+</div>
+</div>
+</sc-if>
+</main>
+</div>
+<sc-if value="{{confirming}}" hint-placeholder-val="{{false}}">
+<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--veil)">
+<div role="alertdialog" aria-modal="true" aria-label="Delete this application?" style="display: flex; flex-direction: column; gap: 12px; width: 420px; max-width: 100%; padding: 24px; border-radius: 10px; background: var(--raise); box-shadow: 0 24px 60px rgba(0,0,0,0.24)">
+<h2 style="margin: 0; font-size: 20px; font-weight: 600">Delete this application?</h2>
+<p style="margin: 0; color: var(--sub)">{{a.title}} at {{a.company}}. Its documents go to the Recycle Bin.</p>
+<div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px">
+<button onClick="{{cancelDelete}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--card)">Cancel</button>
+<button onClick="{{cancelDelete}}" style="height: 32px; padding: 0 20px; border: 0; border-radius: 6px; background: var(--no); color: var(--bg); font-weight: 600">Delete</button>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"sideWidth":{"editor":null},"state":{"editor":"enum","options":["normal","delete","problems","empty"],"default":"normal"},"$preview":{"width":1280,"height":850}}'>
+const LABEL = { wait: 'No answer', rej: 'Rejected', i1: 'Interview 1', i2: 'Interview 2', i3: 'Interview 3', acc: 'Accepted' };
+const COLOR = { wait: 'var(--wait)', rej: 'var(--no)', i1: 'var(--talk)', i2: 'var(--talk)', i3: 'var(--talk)', acc: 'var(--yes)' };
+const RANK = { rej: 0, wait: 1, i1: 2, i2: 3, i3: 4, acc: 5 };
+const APPS = [
+ { id: 1, title: 'Optics Engineer (m/w/d)', company: 'Northwind Robotics', city: 'Berlin', status: 'i2', date: '2026-11-24', salary: '62.000 €', r: 1, l: 1, c: 2, p: 1 },
+ { id: 2, title: 'Systemingenieur Sensorik (m/w/d)', company: 'Vektor Systems', city: 'Hamburg', status: 'wait', date: '2026-12-14', salary: '55.000 €', r: 1, l: 1, c: 1, p: 1 },
+ { id: 3, title: 'Research Engineer, Simulation', company: 'Helix Diagnostics', city: 'Leipzig', status: 'wait', date: '2026-12-12', salary: '60.000 €', r: 1, l: 0, c: 2, p: 1 },
+ { id: 4, title: 'Machine Learning Engineer', company: 'Corvus Labs', city: 'Remote', status: 'i1', date: '2026-11-27', salary: '70.000 €', r: 1, l: 0, c: 1, p: 1 },
+ { id: 5, title: 'Junior Acoustics Analyst', company: 'Blue Harbor Analytics', city: 'Berlin', status: 'wait', date: '2026-12-09', salary: '', r: 1, l: 0, c: 0, p: 0 },
+ { id: 6, title: 'Full Stack Developer', company: 'Pine & Quill', city: 'Remote', status: 'wait', date: '2026-12-06', salary: '', r: 1, l: 1, c: 0, p: 0 },
+ { id: 7, title: 'Software Engineer, Platform', company: 'Meridian Energy', city: 'Köln', status: 'acc', date: '2026-11-10', salary: '68.000 €', r: 1, l: 1, c: 2, p: 1 },
+ { id: 8, title: 'Backend Developer (m/f/d)', company: 'Lumen Aerospace', city: 'München', status: 'rej', date: '2026-11-14', salary: '58.000 €', r: 1, l: 1, c: 1, p: 0 },
+ { id: 9, title: 'Prüfplaner Antriebstechnik', company: 'Atlas Mobility', city: 'Stuttgart', status: 'rej', date: '2026-11-05', salary: '52.000 €', r: 1, l: 0, c: 0, p: 1 }
+];
+const de = (iso) => iso.split('-').reverse().join('.');
+class Component extends DCLogic {
+ state = { id: 1, q: '', filter: '', sort: 'new', open: { tasks: true }, pending: null, saved: {}, confirm: null };
+ renderVals() {
+  const st = this.state;
+  const mode = this.props.state || 'normal';
+  const apps = (mode === 'empty' ? [] : APPS).map((a) => ({ ...a, status: st.saved[a.id] || a.status }));
+  const inGroup = (a, f) => !f || (f === 'talk' ? a.status[0] === 'i' : a.status === f);
+  const q = st.q.toLowerCase();
+  const sorters = {
+   new: (x, y) => y.date.localeCompare(x.date), old: (x, y) => x.date.localeCompare(y.date), upd: (x, y) => x.id - y.id,
+   company: (x, y) => x.company.localeCompare(y.company), title: (x, y) => x.title.localeCompare(y.title),
+   progress: (x, y) => RANK[y.status] - RANK[x.status], salary: (x, y) => y.salary.localeCompare(x.salary)
+  };
+  const list = apps.filter((a) => inGroup(a, st.filter) && (a.title + a.company + a.city).toLowerCase().includes(q)).sort(sorters[st.sort]);
+  const a = apps.find((x) => x.id === st.id) || { ...APPS[0] };
+  const count = (f) => apps.filter((x) => inGroup(x, f)).length;
+  const counters = [['', 'Total', 'var(--text)'], ['wait', 'Waiting', 'var(--text)'], ['talk', 'Interviews', 'var(--talk)'], ['acc', 'Accepted', 'var(--yes)'], ['rej', 'Rejected', 'var(--text)']]
+   .map(([f, label, color]) => ({ label, color, n: count(f), on: st.filter === f, bg: st.filter === f ? 'var(--raise)' : 'transparent', pick: () => this.setState({ filter: f }) }));
+  const rows = list.map((x) => ({ ...x, short: de(x.date).slice(0, 6), statusLabel: LABEL[x.status], color: x.status === 'wait' ? 'var(--sub)' : COLOR[x.status],
+   docs: [x.r ? 'Resume' : '', x.l ? 'Letter' : '', x.c ? 'Cert. ' + x.c : ''].filter(Boolean).join(' · '),
+   on: x.id === st.id, bg: x.id === st.id ? 'var(--sel)' : 'transparent', pick: () => this.setState({ id: x.id, pending: null }) }));
+  const shownStatus = st.pending || a.status;
+  const statusOptions = Object.keys(LABEL).map((k) => ({ label: LABEL[k], on: shownStatus === k,
+   bg: shownStatus === k ? 'var(--raise)' : 'transparent', color: shownStatus === k ? COLOR[k] : 'var(--sub)',
+   weight: shownStatus === k ? 600 : 400, shadow: shownStatus === k ? '0 1px 2px rgba(0,0,0,0.12)' : '',
+   pick: () => this.setState({ pending: k === a.status ? null : k }) }));
+  const full = a.id === 1 || a.id === 2;
+  const content = {
+   profile: full ? ['Northwind Robotics entwickelt autonome Transportsysteme für Lager und Produktion. Rund 180 Mitarbeitende arbeiten an zwei Standorten in Deutschland.', 'Das Datenteam baut die Plattform, auf der Flottendaten gesammelt, geprüft und für die Entwicklung bereitgestellt werden.'] : [],
+   tasks: full ? ['Datenpipelines für Flotten- und Sensordaten entwerfen und betreiben', 'Datenqualität überwachen und Fehlerquellen mit den Entwicklungsteams beheben', 'Das gemeinsame Datenmodell pflegen und dokumentieren', 'Dashboards für Betrieb und Produktmanagement bereitstellen'] : [],
+   quals: full ? ['Abgeschlossenes Studium in Informatik oder einem vergleichbaren Fach', 'Sehr gute Kenntnisse in Python und SQL', 'Erfahrung mit Orchestrierung und Containern', 'Deutsch B2 und gutes Englisch'] : []
+  };
+  const sections = [['profile', 'Company profile'], ['tasks', 'Tasks'], ['quals', 'Qualifications']].map(([key, label], i) => {
+   const items = content[key], open = !!st.open[key], prose = key === 'profile';
+   return { label, open, line: i < 2 ? '1px solid var(--line)' : '0', turn: open ? 'rotate(90deg)' : 'none',
+    hint: items.length ? (prose ? '' : items.length + ' points') : 'Empty',
+    paragraphs: prose ? items : [], bullets: prose ? [] : items, hasBullets: !prose && items.length > 0, empty: items.length === 0,
+    toggle: () => this.setState({ open: { ...st.open, [key]: !open } }) };
+  });
+  const slug = a.company.split(' ')[0];
+  const doc = (kind, name, has, size) => ({ kind, has: !!has, missing: !has, name: has ? name : 'Not attached',
+   info: has ? size + ' · added ' + de(a.date) : 'Drop a PDF here or choose one',
+   border: has ? '1px solid var(--line)' : '1px dashed var(--line)', bg: has ? 'var(--raise)' : 'transparent', nameColor: has ? 'var(--text)' : 'var(--sub)' });
+  const documents = [doc('Resume', 'Resume_' + slug + '.pdf', a.r, '182 KB'), doc('Cover letter', 'Cover_letter_' + slug + '.pdf', a.l, '96 KB'), doc('Certificates', 'Grade_transcript.pdf', a.c > 0, '1,2 MB')];
+  if (a.c > 1) documents.push(doc('', 'Interim_certificate.pdf', true, '310 KB'));
+  const timeline = [{ date: de(a.date), text: 'Applied', color: 'var(--wait)' }];
+  if (a.status !== 'wait') timeline.push({ date: '10.12.2026', text: LABEL[a.status], color: COLOR[a.status] });
+  const days = Math.round((Date.UTC(2026, 11, 22) - Date.parse(a.date)) / 86400000);
+  return {
+   themeClass: this.props.theme === 'dark' ? 't-dark' : 't-light', sideWidth: this.props.sideWidth || '320px',
+   empty: mode === 'empty', hasApp: mode !== 'empty',
+   backupWarning: mode === 'problems', fileProblems: mode === 'problems',
+   confirming: st.confirm === null ? mode === 'delete' : st.confirm,
+   behindFilter: (st.confirm === null ? mode === 'delete' : st.confirm) ? 'blur(14px)' : 'none',
+   behindTransform: (st.confirm === null ? mode === 'delete' : st.confirm) ? 'scale(1.06)' : 'none',
+   askDelete: () => this.setState({ confirm: true }), cancelDelete: () => this.setState({ confirm: false }),
+   counters, rows, noRows: rows.length === 0 && mode !== 'empty', shown: rows.length + ' of ' + apps.length + ' shown',
+   q: st.q, search: (e) => this.setState({ q: e.target.value }),
+   statusFilter: st.filter === 'talk' ? '' : st.filter, pickStatusFilter: (e) => this.setState({ filter: e.target.value }),
+   sort: st.sort, pickSort: (e) => this.setState({ sort: e.target.value }),
+   a: { ...a, hasPosting: !!a.p,
+    meta: 'Applied ' + de(a.date) + (a.status === 'wait' ? ' · waiting ' + days + ' days' : '') + (a.salary ? ' · ' + a.salary : ''),
+    notes: a.id === 1 ? 'Second round with the team lead. Prepare one pipeline example and questions about on-call.' : 'No notes yet.' },
+   statusOptions, pending: !!st.pending,
+   saveStatus: () => this.setState({ saved: { ...st.saved, [a.id]: st.pending }, pending: null }),
+   cancelStatus: () => this.setState({ pending: null }),
+   sections, documents, timeline
+  };
+ }
+}
+</script>
+</body>
+</html>
