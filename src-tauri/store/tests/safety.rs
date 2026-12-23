@@ -12,7 +12,7 @@ fn a_database_from_a_newer_app_is_left_alone() {
         .execute_batch("PRAGMA user_version = 99")
         .unwrap();
 
-    let refused = Store::open(dir.path(), Box::new(|| at(2026, 3, 5, 10, 0))).err().unwrap();
+    let refused = Store::open(dir.path(), outside(at(2026, 3, 5, 10, 0))).err().unwrap();
 
     assert_eq!(refused.to_string(), "These records were saved by a newer version of the app. Install that version to open them.");
 }

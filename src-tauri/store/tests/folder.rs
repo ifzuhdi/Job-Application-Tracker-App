@@ -13,8 +13,8 @@ fn places(pc: &TempDir) -> Places {
     }
 }
 
-fn clock() -> tracker_store::Clock {
-    Box::new(|| at(2026, 3, 5, 10, 0))
+fn clock() -> tracker_store::Outside {
+    outside(at(2026, 3, 5, 10, 0))
 }
 
 fn ready(places: &Places) -> Store {
@@ -153,7 +153,7 @@ fn the_last_change_is_dated_in_german_time() {
     let places = places(&pc);
     let folder = pc.path().join("Work");
     // 23:30 UTC on 5 March is already 6 March in Berlin.
-    let late: tracker_store::Clock = Box::new(|| at(2026, 3, 5, 23, 30));
+    let late = outside(at(2026, 3, 5, 23, 30));
     places.choose(&folder, late).unwrap().create(titled("Optics Engineer")).unwrap();
 
     let found = places.preview(&folder).unwrap().existing.unwrap();

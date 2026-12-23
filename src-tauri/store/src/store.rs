@@ -1,13 +1,22 @@
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, SecondsFormat, Utc};
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
-use crate::{checks, dates, schema, Application, Error, Event, Fields, Result};
+use crate::{checks, dates, documents, schema, Application, Document, Error, Event, Fields, Result};
 
 /// The current time, handed in from outside so tests can set it.
 pub type Clock = Box<dyn Fn() -> DateTime<Utc> + Send>;
+
+/// Moves one file to the Recycle Bin, or fails leaving it where it is.
+pub type Recycler = Box<dyn Fn(&Path) -> std::io::Result<()> + Send>;
+
+/// What the store is given from outside, so tests can stand in for it.
+pub struct Outside {
+    pub clock: Clock,
+    pub recycle: Recycler,
+}
 
 pub const DATABASE_FILE: &str = "tracker.db";
 
@@ -18,18 +27,20 @@ impl std::fmt::Debug for Store {
 }
 
 pub struct Store {
-    db: Connection,
-    clock: Clock,
+    pub(crate) db: Connection,
+    /// The `Tracker Data` folder.
+    pub(crate) dir: PathBuf,
+    pub(crate) outside: Outside,
 }
 
 impl Store {
     /// Opens the data in `data_dir`, creating it on first use.
-    pub fn open(data_dir: &Path, clock: Clock) -> Result<Store> {
+    pub fn open(data_dir: &Path, outside: Outside) -> Result<Store> {
         std::fs::create_dir_all(data_dir)?;
         let db = Connection::open(data_dir.join(DATABASE_FILE))?;
         schema::migrate(&db)?;
         db.pragma_update(None, "foreign_keys", true)?;
-        Ok(Store { db, clock })
+        Ok(Store { db, dir: data_dir.to_path_buf(), outside })
     }
 
     /// All applications, newest applied first.
@@ -40,7 +51,9 @@ impl Store {
         let rows = query.query_map([], application)?;
         let mut apps: Vec<Application> = rows.collect::<rusqlite::Result<_>>()?;
         let mut events = self.events(None)?;
+        let mut documents = self.documents(None)?;
         for app in &mut apps {
+            app.documents = documents.remove(&app.id).unwrap_or_default();
             app.events = events.remove(&app.id).unwrap_or_default();
             self.count_waiting(app);
         }
@@ -48,7 +61,7 @@ impl Store {
     }
 
     pub fn create(&mut self, fields: Fields) -> Result<Application> {
-        let now = (self.clock)();
+        let now = (self.outside.clock)();
         let stamp = stamp(now);
         let mut app = Application {
             id: uuid::Uuid::new_v4().to_string(),
@@ -67,7 +80,7 @@ impl Store {
         )?;
         write(&change, &app)?;
         if app.status != "no_answer" {
-            add_event(&change, &app.id, &app.status, app.status_date.as_deref(), "", (self.clock)())?;
+            add_event(&change, &app.id, &app.status, app.status_date.as_deref(), "", (self.outside.clock)())?;
         }
         change.commit()?;
         self.get(&app.id)
@@ -78,7 +91,7 @@ impl Store {
         let mut app = self.get(id)?;
         let before = app.status.clone();
         apply(&mut app, fields)?;
-        let now = (self.clock)();
+        let now = (self.outside.clock)();
         app.updated_at = stamp(now);
         let change = self.db.transaction()?;
         write(&change, &app)?;
@@ -95,7 +108,7 @@ impl Store {
         let date = checks::date("status date", date)?;
         let note = checks::text("note", "note", note)?;
         let mut app = self.get(id)?;
-        let now = (self.clock)();
+        let now = (self.outside.clock)();
         let date = date.unwrap_or_else(|| dates::today(now));
         // Choosing "No answer" again is not a change.
         let records = status != "no_answer" || app.status != "no_answer";
@@ -112,7 +125,7 @@ impl Store {
     }
 
     pub fn remove_event(&mut self, id: &str, event: &str) -> Result<Application> {
-        let now = stamp((self.clock)());
+        let now = stamp((self.outside.clock)());
         let change = self.db.transaction()?;
         change.execute("DELETE FROM events WHERE id = ?1 AND application_id = ?2", params![event, id])?;
         change.execute("UPDATE applications SET updated_at = ?2 WHERE id = ?1", params![id, now])?;
@@ -125,20 +138,23 @@ impl Store {
         checks::web_link(&self.get(id)?.link)
     }
 
-    pub fn remove(&mut self, id: &str) -> Result<()> {
+    /// Deletes an application and recycles its documents. Returns what had to be kept.
+    pub fn remove(&mut self, id: &str) -> Result<Vec<String>> {
+        let files = documents::paths(&self.db, "application_id = ?1", params![id])?;
         match self.db.execute("DELETE FROM applications WHERE id = ?1", params![id])? {
             0 => Err(gone()),
-            _ => Ok(()),
+            _ => Ok(self.recycle(files)),
         }
     }
 
-    fn get(&self, id: &str) -> Result<Application> {
+    pub(crate) fn get(&self, id: &str) -> Result<Application> {
         let mut app = self
             .db
             .query_row("SELECT * FROM applications WHERE id = ?1", params![id], application)
             .optional()?
             .ok_or_else(gone)?;
         app.events = self.events(Some(id))?.remove(id).unwrap_or_default();
+        app.documents = self.documents(Some(id))?.remove(id).unwrap_or_default();
         self.count_waiting(&mut app);
         Ok(app)
     }
@@ -161,12 +177,31 @@ impl Store {
         Ok(events)
     }
 
+    /// Documents by application, for one application or all of them.
+    fn documents(&self, id: Option<&str>) -> Result<HashMap<String, Vec<Document>>> {
+        let mut query = self
+            .db
+            .prepare("SELECT * FROM documents WHERE ?1 IS NULL OR application_id = ?1 ORDER BY rowid")?;
+        let mut rows = query.query(params![id])?;
+        let mut documents: HashMap<String, Vec<Document>> = HashMap::new();
+        while let Some(row) = rows.next()? {
+            documents.entry(row.get("application_id")?).or_default().push(Document {
+                id: row.get("id")?,
+                kind: row.get("kind")?,
+                name: row.get("name")?,
+                size: row.get::<_, i64>("size")? as u64,
+                added: row.get("added")?,
+            });
+        }
+        Ok(documents)
+    }
+
     fn count_waiting(&self, app: &mut Application) {
         app.waiting_days = app
             .applied_date
             .as_deref()
             .filter(|_| app.status == "no_answer")
-            .and_then(|applied| dates::days_between(applied, &dates::today((self.clock)())));
+            .and_then(|applied| dates::days_between(applied, &dates::today((self.outside.clock)())));
     }
 }
 
@@ -191,7 +226,7 @@ fn gone() -> Error {
     Error::refused("That application no longer exists")
 }
 
-fn stamp(now: DateTime<Utc>) -> String {
+pub(crate) fn stamp(now: DateTime<Utc>) -> String {
     now.to_rfc3339_opts(SecondsFormat::Millis, true)
 }
 
@@ -258,6 +293,7 @@ fn application(row: &Row) -> rusqlite::Result<Application> {
         status_date: row.get("status_date")?,
         waiting_days: None,
         events: Vec::new(),
+        documents: Vec::new(),
         notes: row.get("notes")?,
         profile: row.get("profile")?,
         tasks: row.get("tasks")?,

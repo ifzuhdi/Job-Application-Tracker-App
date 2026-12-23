@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Clock, Error, Result, Store};
+use crate::{Error, Outside, Result, Store};
 
 const DATA: &str = "Tracker Data";
 const JOB: &str = "Job";
@@ -59,7 +59,7 @@ struct Settings {
 }
 
 impl Places {
-    pub fn open(&self, clock: Clock) -> Result<Opened> {
+    pub fn open(&self, outside: Outside) -> Result<Opened> {
         let Some(folder) = self.remembered() else {
             return Ok(Opened::ChooseFolder);
         };
@@ -68,7 +68,7 @@ impl Places {
         if !database.is_ok_and(|file| file.is_file() && file.len() > 0) {
             return Ok(Opened::Missing(folder));
         }
-        Ok(Opened::Ready(Store::open(&folder.join(DATA), clock)?))
+        Ok(Opened::Ready(Store::open(&folder.join(DATA), outside)?))
     }
 
     pub fn preview(&self, picked: &Path) -> Result<FolderPreview> {
@@ -123,9 +123,9 @@ impl Places {
     }
 
     /// Makes `picked` the working folder and opens it.
-    pub fn choose(&self, picked: &Path, clock: Clock) -> Result<Store> {
+    pub fn choose(&self, picked: &Path, outside: Outside) -> Result<Store> {
         let folder = self.preview(picked)?.working_folder;
-        let store = Store::open(&folder.join(DATA), clock)?;
+        let store = Store::open(&folder.join(DATA), outside)?;
         fs::create_dir_all(folder.join(JOB))?;
         self.remember(&folder)?;
         Ok(store)
