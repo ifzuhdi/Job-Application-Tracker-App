@@ -23,7 +23,7 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Error::Refused(message) => f.write_str(message),
-            Error::Damaged => f.write_str("The database can’t be read. The app stopped and changed nothing."),
+            Error::Damaged => f.write_str("The database can’t be read. Nothing was changed."),
             Error::Database(e) => write!(f, "The database could not be used: {e}"),
             Error::Io(e) => write!(f, "A file could not be used: {e}"),
         }

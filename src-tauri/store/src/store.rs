@@ -43,6 +43,7 @@ impl Store {
         let db = Connection::open(data_dir.join(DATABASE_FILE))?;
         // Nothing is written until the file is known to be sound.
         let version = schema::check(&db)?;
+        schema::known(version)?;
         // A new database has nothing to copy yet.
         let taken = match version {
             0 => Ok(()),

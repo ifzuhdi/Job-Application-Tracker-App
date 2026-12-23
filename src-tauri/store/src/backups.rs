@@ -8,7 +8,7 @@ use chrono_tz::Europe::Berlin;
 use rusqlite::{params, Connection};
 use serde::Serialize;
 
-use crate::Result;
+use crate::{Error, Result};
 
 /// The folder inside `Tracker Data` that holds them.
 pub(crate) const FOLDER: &str = "backups";
@@ -36,10 +36,22 @@ pub(crate) fn take(db: &Connection, data_dir: &Path, now: DateTime<Utc>) -> Resu
         }
         target = folder.join(format!("{stem}-{again}.db"));
     }
-    // A consistent copy, whatever state the file's journal is in.
-    db.execute("VACUUM INTO ?1", params![target.to_string_lossy()])?;
+    // A consistent copy, whatever state the file's journal is in. It gets its real
+    // name only when it is complete, so a half-written one never counts.
+    let unfinished = target.with_extension("db.part");
+    let _ = fs::remove_file(&unfinished);
+    let copied = db
+        .execute("VACUUM INTO ?1", params![unfinished.to_string_lossy()])
+        .map_err(Error::from)
+        .and_then(|_| Ok(fs::rename(&unfinished, &target)?));
+    if let Err(error) = copied {
+        let _ = fs::remove_file(&unfinished);
+        return Err(error);
+    }
+    // The one just taken stays, whatever the clock says of the others.
     // A copy that cannot be removed now is removed at a later start.
-    for (_, old) in taken(data_dir).into_iter().rev().skip(KEPT) {
+    let others = taken(data_dir).into_iter().rev().filter(|(_, old)| *old != target);
+    for (_, old) in others.skip(KEPT - 1) {
         let _ = fs::remove_file(old);
     }
     Ok(())
