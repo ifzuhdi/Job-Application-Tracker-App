@@ -1,0 +1,76 @@
+'use strict';
+
+/* The sidebar: counters, search, filter, sort and the list they produce. */
+
+const query = { search: '', status: '', sort: '' };
+let newestFind = 0;
+
+const COUNTERS = [
+  ['', 'total', 'Total'],
+  ['no_answer', 'waiting', 'Waiting'],
+  ['interviews', 'interviews', 'Interviews', 'var(--talk)'],
+  ['accepted', 'accepted', 'Accepted', 'var(--yes)'],
+  ['rejected', 'rejected', 'Rejected'],
+];
+
+/** Asks the store which applications to show and draws the sidebar. */
+async function renderList() {
+  const asked = ++newestFind;
+  const found = await invoke('find', { query });
+  // A later keystroke has already asked again.
+  if (asked !== newestFind) return;
+
+  $('#counters').replaceChildren(...COUNTERS.map(([status, count, label, color]) => h('button', {
+    type: 'button', class: 'counter', 'aria-pressed': String(query.status === status), 'data-status': status,
+    onclick: () => showStatus(status),
+  },
+  h('span', { class: 'counter-number', style: `color: ${color ?? 'var(--text)'}` }, String(found.counts[count])),
+  h('span', { class: 'counter-label' }, label))));
+
+  const byId = new Map(state.apps.map((app) => [app.id, app]));
+  const rows = found.ids.map((id) => byId.get(id)).filter(Boolean).map(applicationRow);
+  const none = !rows.length && found.counts.total > 0 && h('p', { class: 'none' }, 'No application matches.');
+  // Redrawing must not take the keyboard away from the row that has it.
+  const focused = document.activeElement?.closest?.('#list .row')?.dataset.id;
+  $('#list').replaceChildren(...(none ? [none] : rows));
+  if (focused) $(`#list [data-id="${focused}"]`)?.focus();
+
+  $('#shown').textContent = `${found.ids.length} of ${found.counts.total} shown`;
+}
+
+function showStatus(status) {
+  const focused = document.activeElement?.dataset?.status;
+  query.status = status;
+  // The list has no entry for "any interview", which only its counter chooses.
+  $('#status-filter').value = status === 'interviews' ? '' : status;
+  renderList()
+    .then(() => focused !== undefined && $(`[data-status="${status}"]`)?.focus())
+    .catch(showUnreadable);
+}
+
+/** Fills the two pickers once the rules are known. */
+function setUpFind() {
+  $('#status-filter').replaceChildren(
+    h('option', { value: '' }, 'All statuses'),
+    ...rules.statuses.map(([key, name]) => h('option', { value: key }, name)),
+  );
+  $('#sort').replaceChildren(...rules.sorts.map(([key, name]) => h('option', { value: key }, name)));
+  query.sort = $('#sort').value;
+}
+
+$('#search').addEventListener('input', (event) => {
+  query.search = event.target.value;
+  renderList().catch(showUnreadable);
+});
+$('#status-filter').addEventListener('change', (event) => showStatus(event.target.value));
+$('#sort').addEventListener('change', (event) => {
+  query.sort = event.target.value;
+  renderList().catch(showUnreadable);
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== '/' || event.ctrlKey || event.altKey || document.querySelector('dialog[open]')) return;
+  if (event.target.closest?.('input, textarea, select')) return;
+  event.preventDefault();
+  $('#search').focus();
+});

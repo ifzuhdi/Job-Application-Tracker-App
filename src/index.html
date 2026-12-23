@@ -16,8 +16,20 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New
         </button>
       </div>
+      <div id="counters" class="counters"></div>
+      <span class="search">
+        <input type="search" id="search" aria-label="Search applications" placeholder="Search">
+        <kbd aria-hidden="true">/</kbd>
+      </span>
+      <div class="pickers">
+        <select id="status-filter" aria-label="Filter by status"></select>
+        <select id="sort" aria-label="Sort"></select>
+      </div>
     </div>
     <div id="list"></div>
+    <div class="side-foot">
+      <span id="shown"></span>
+    </div>
   </nav>
   <main id="detail"></main>
 </div>
@@ -138,6 +150,7 @@
 <script src="setup.js"></script>
 <script src="form.js"></script>
 <script src="documents.js"></script>
+<script src="find.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
