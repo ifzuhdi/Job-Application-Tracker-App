@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Error, Outside, Result, Store};
+use crate::{backups, Error, Outside, Result, Store};
 
 const DATA: &str = "Tracker Data";
 const JOB: &str = "Job";
@@ -31,6 +31,8 @@ pub enum Opened {
     /// The chosen folder, or the records in it, are not there. Nothing was created.
     Missing(PathBuf),
     Ready(Store),
+    /// The records are there but cannot be read; `folder` is `Tracker Data`.
+    Damaged { folder: PathBuf, backups: PathBuf, last_backup: Option<String> },
 }
 
 /// What choosing a folder would do, shown before the user confirms.
@@ -68,7 +70,16 @@ impl Places {
         if !database.is_ok_and(|file| file.is_file() && file.len() > 0) {
             return Ok(Opened::Missing(folder));
         }
-        Ok(Opened::Ready(Store::open(&folder.join(DATA), outside)?))
+        let data = folder.join(DATA);
+        match Store::open(&data, outside) {
+            Ok(store) => Ok(Opened::Ready(store)),
+            Err(Error::Damaged) => Ok(Opened::Damaged {
+                backups: data.join(backups::FOLDER),
+                last_backup: backups::last(&data),
+                folder: data,
+            }),
+            Err(error) => Err(error),
+        }
     }
 
     pub fn preview(&self, picked: &Path) -> Result<FolderPreview> {
