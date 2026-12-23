@@ -167,10 +167,17 @@ impl Store {
     /// Deletes an application and recycles its documents. Returns what had to be kept.
     pub fn remove(&mut self, id: &str) -> Result<Vec<String>> {
         let files = documents::paths(&self.db, "application_id = ?1", params![id])?;
-        match self.db.execute("DELETE FROM applications WHERE id = ?1", params![id])? {
-            0 => Err(gone()),
-            _ => Ok(self.recycle(files)),
+        let change = self.db.transaction()?;
+        // Remembered, so importing again does not bring it back.
+        change.execute(
+            "INSERT OR IGNORE INTO removed (id) SELECT id FROM applications WHERE id = ?1 AND imported_stamp IS NOT NULL",
+            params![id],
+        )?;
+        if change.execute("DELETE FROM applications WHERE id = ?1", params![id])? == 0 {
+            return Err(gone());
         }
+        change.commit()?;
+        Ok(self.recycle(files))
     }
 
     pub(crate) fn get(&self, id: &str) -> Result<Application> {
@@ -302,7 +309,7 @@ pub(crate) fn insert(db: &Connection, app: &Application) -> Result<()> {
     write(db, app)
 }
 
-fn write(db: &Connection, app: &Application) -> Result<()> {
+pub(crate) fn write(db: &Connection, app: &Application) -> Result<()> {
     db.execute(
         "UPDATE applications SET job_title = ?2, company = ?3, city = ?4, link = ?5, status = ?6, salary = ?7,
              currency = ?8, applied_date = ?9, offer_date = ?10, notes = ?11, updated_at = ?12, status_date = ?13, profile = ?14, tasks = ?15, quals = ?16
