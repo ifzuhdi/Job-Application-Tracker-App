@@ -4,7 +4,6 @@
    `start(ready)` asks the store what it found and calls `ready` once records are open. */
 
 const start = (() => {
-  const { invoke } = window.__TAURI__.core;
   const get = (id) => document.getElementById(id);
   const setup = get('setup-dialog');
   const missing = get('missing-dialog');
