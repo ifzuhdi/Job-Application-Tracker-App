@@ -3,7 +3,7 @@ use std::path::Path;
 use chrono::{DateTime, SecondsFormat, Utc};
 use rusqlite::{params, Connection, Row};
 
-use crate::{dates, schema, Application, NewApplication, Result};
+use crate::{dates, schema, Application, Error, NewApplication, Result};
 
 /// The current time, handed in from outside so tests can set it.
 pub type Clock = Box<dyn Fn() -> DateTime<Utc> + Send>;
@@ -34,11 +34,15 @@ impl Store {
     }
 
     pub fn create(&mut self, new: NewApplication) -> Result<Application> {
+        let job_title = new.job_title.trim().to_string();
+        if job_title.is_empty() {
+            return Err(Error::refused("Add a job title to save"));
+        }
         let now = (self.clock)();
         let stamp = now.to_rfc3339_opts(SecondsFormat::Millis, true);
         let app = Application {
             id: uuid::Uuid::new_v4().to_string(),
-            job_title: new.job_title,
+            job_title,
             status: "no_answer".into(),
             applied_date: Some(dates::today(now)),
             currency: "EUR".into(),
