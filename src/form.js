@@ -48,6 +48,7 @@ const form = (() => {
       currency: app.currency,
       status: app.status,
       status_date: showDate(app.status_date),
+      profile: app.profile, tasks: app.tasks, quals: app.quals,
       applied_date: showDate(app.applied_date),
       offer_date: showDate(app.offer_date),
     };

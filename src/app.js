@@ -2,7 +2,7 @@
 
 /* The list on the left and the chosen application on the right. */
 
-const state = { apps: [], selected: null, pending: null };
+const state = { apps: [], selected: null, pending: null, open: new Set() };
 
 function renderList() {
   $('#list').replaceChildren(...state.apps.map((app) => h('button', {
@@ -66,6 +66,50 @@ function statusSection(app) {
   return section;
 }
 
+/** The posting's content, kept apart from the user's own documents. */
+function postingSection(app) {
+  const lines = (text) => text.split('\n').map((line) => line.replace(/^\s*[•·*–-]\s*/, '').trim()).filter(Boolean);
+  const sections = [
+    ['profile', 'Company profile', app.profile.split(/\n\s*\n/).filter(Boolean)],
+    ['tasks', 'Tasks', lines(app.tasks)],
+    ['quals', 'Qualifications', lines(app.quals)],
+  ];
+
+  const openLink = app.link && h('button', {
+    type: 'button', class: 'quiet',
+    onclick: async () => {
+      try {
+        await invoke('open_link', { id: app.id });
+      } catch (message) {
+        $('#posting-problem').textContent = message;
+        $('#posting-problem').hidden = false;
+      }
+    },
+  }, 'Open link', icon('M14 4h6v6M20 4l-9 9M18 14v6H4V6h6'));
+
+  return h('section', { 'aria-label': 'Job posting' },
+    h('div', { class: 'section-head' }, h('h3', {}, 'The posting'), openLink),
+    h('p', { class: 'problem', id: 'posting-problem', role: 'alert', hidden: true }),
+    h('div', { class: 'folds' }, sections.map(([key, label, items]) => {
+      const open = state.open.has(key);
+      const hint = !items.length ? 'Empty' : key === 'profile' ? '' : `${items.length} point${items.length === 1 ? '' : 's'}`;
+      let body = null;
+      if (open && !items.length) body = h('button', { type: 'button', class: 'link', onclick: () => form.open(app) }, 'Add the text from the posting');
+      else if (open && key === 'profile') body = items.map((paragraph) => h('p', { class: 'text' }, paragraph));
+      else if (open) body = h('ul', {}, items.map((item) => h('li', {}, item)));
+      return h('div', { class: 'fold' },
+        h('button', {
+          type: 'button', class: 'fold-head', 'aria-expanded': String(open), 'data-fold': key,
+          onclick: () => {
+            if (!state.open.delete(key)) state.open.add(key);
+            render();
+            $(`[data-fold="${key}"]`).focus();
+          },
+        }, icon('m9 6 6 6-6 6'), h('span', { class: 'fold-label' }, label), h('span', { class: 'fold-hint' }, hint)),
+        body && h('div', { class: 'fold-body' }, body));
+    })));
+}
+
 function timelineSection(app) {
   const entries = app.events.map((e) => ({
     id: e.id, date: e.date, color: statusColor(e.status), text: [statusName(e.status), e.note].filter(Boolean).join(' · '),
@@ -117,6 +161,7 @@ function renderDetail() {
       h('h2', {}, app.job_title),
       h('span', { class: 'sub' }, meta)),
     statusSection(app),
+    postingSection(app),
     h('div', { class: 'columns' },
       timelineSection(app),
       h('section', { 'aria-label': 'Notes' },
