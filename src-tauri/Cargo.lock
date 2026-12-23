@@ -3365,6 +3365,7 @@ dependencies = [
  "chrono-tz",
  "rusqlite",
  "serde",
+ "serde_json",
  "tempfile",
  "uuid",
 ]
