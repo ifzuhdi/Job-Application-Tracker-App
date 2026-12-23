@@ -134,7 +134,7 @@ fn a_damaged_database_is_left_exactly_as_it_is() {
         let backups = backups_in(&data);
 
         let refused = Store::open(&data, outside(at(2026, 3, 3, 8, 0))).unwrap_err().to_string();
-        assert_eq!(refused, "The database can’t be read. The app stopped and changed nothing.");
+        assert_eq!(refused, "The database can’t be read. Nothing was changed.");
 
         // At the next start of the app, the screen is told where to look.
         let places = Places { settings_file: dir.path().join("settings.json"), suggested: dir.path().to_path_buf(), sync_folders: vec![] };
@@ -163,4 +163,41 @@ fn spoil_a_page(database: &Path) {
     assert!(bytes.len() > 3 * 4096);
     bytes[4096..2 * 4096].fill(0xAB);
     fs::write(database, bytes).unwrap();
+}
+
+#[test]
+fn what_is_left_of_an_unfinished_backup_is_never_taken_for_one() {
+    let (_dir, data) = with_one();
+    fs::create_dir_all(data.join("backups")).unwrap();
+    fs::write(data.join("backups").join("tracker-2026-03-05_090000.db.part"), "half").unwrap();
+
+    let store = Store::open(&data, outside(at(2026, 3, 5, 8, 0))).unwrap();
+
+    assert_eq!(backups_in(&data), ["tracker-2026-03-05_090000.db"]);
+    assert_eq!(store.backup_state().last.as_deref(), Some("2026-03-05T09:00"));
+}
+
+#[test]
+fn records_from_a_newer_version_are_not_copied() {
+    let (_dir, data) = with_one();
+    rusqlite::Connection::open(data.join("tracker.db")).unwrap().execute_batch("PRAGMA user_version = 99").unwrap();
+
+    let refused = Store::open(&data, outside(at(2026, 3, 5, 8, 0))).unwrap_err().to_string();
+
+    assert!(refused.contains("newer version"), "{refused}");
+    assert!(backups_in(&data).is_empty());
+}
+
+#[test]
+fn the_backup_just_taken_is_kept_even_if_the_clock_was_set_back() {
+    let (_dir, data) = with_one();
+    for day in 2..=15 {
+        Store::open(&data, outside(at(2026, 3, day, 8, 0))).unwrap();
+    }
+
+    Store::open(&data, outside(at(2026, 1, 1, 8, 0))).unwrap();
+
+    let names = backups_in(&data);
+    assert_eq!(names.len(), 14);
+    assert!(names.contains(&"tracker-2026-01-01_090000.db".to_string()));
 }

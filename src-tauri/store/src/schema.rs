@@ -20,12 +20,17 @@ pub(crate) fn check(db: &Connection) -> Result<i64> {
     }
 }
 
-pub(crate) fn migrate(db: &Connection, found: i64) -> Result<()> {
+/// Refuses a layout this version does not know.
+pub(crate) fn known(found: i64) -> Result<()> {
     if found > VERSION {
         return Err(Error::refused(
             "These records were saved by a newer version of the app. Install that version to open them.",
         ));
     }
+    Ok(())
+}
+
+pub(crate) fn migrate(db: &Connection, found: i64) -> Result<()> {
     if found < 1 {
         db.execute_batch(
             "BEGIN;
