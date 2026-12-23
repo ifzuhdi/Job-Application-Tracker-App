@@ -4,6 +4,7 @@ use std::sync::{Mutex, MutexGuard};
 use serde::Serialize;
 use tauri::State;
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
 use tracker_store::{Application, Fields, FolderPreview, Opened, Places, Store, LIMITS, STATUSES};
 
 pub struct Session {
@@ -106,6 +107,13 @@ pub fn set_status(state: Shared, id: String, status: String, date: String, note:
 #[tauri::command]
 pub fn remove_event(state: Shared, id: String, event: String) -> Result<Application, String> {
     with(&state, |s| s.remove_event(&id, &event))
+}
+
+/// Opens the posting link in the usual browser.
+#[tauri::command]
+pub fn open_link(app: tauri::AppHandle, state: Shared, id: String) -> Result<(), String> {
+    let link = with(&state, |s| s.web_link(&id))?;
+    app.opener().open_url(link, None::<&str>).map_err(|e| format!("The browser could not be opened: {e}"))
 }
 
 /// What the screen needs to know of the store's rules, so they are written once.
