@@ -5,8 +5,9 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 use tempfile::{tempdir, TempDir};
-use tracker_store::{How, Opened, Outside, Places, Store};
+use tracker_store::{How, Opened, Outside, Places, Step, Store};
 
 fn clock() -> Outside {
     outside(at(2026, 3, 5, 10, 0))
@@ -63,7 +64,7 @@ fn everything(folder: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
 }
 
 fn go(places: &Places, to: &Path, how: How) -> Result<tracker_store::ChangeReport, String> {
-    places.change(to, how, clock(), &mut |_, _| true).map_err(|e| e.to_string())
+    places.change(to, how, clock(), &mut |_| true).map_err(|e| e.to_string())
 }
 
 #[test]
@@ -75,7 +76,7 @@ fn copying_takes_everything_and_leaves_the_old_folder_as_it_was() {
     let preview = places.check_change(&new, How::Copy).unwrap();
     let mut seen = Vec::new();
 
-    let report = places.change(&new, How::Copy, clock(), &mut |done, total| {
+    let report = places.change(&new, How::Copy, clock(), &mut |Step { done, total, .. }| {
         seen.push((done, total));
         true
     });
@@ -150,7 +151,7 @@ fn stopping_keeps_the_old_folder_and_clears_away_the_copies() {
     // A folder that was already there stays.
     fs::create_dir_all(&new).unwrap();
 
-    let stopped = places.change(&new, How::Copy, clock(), &mut |done, _| done < 2);
+    let stopped = places.change(&new, How::Copy, clock(), &mut |Step { done, .. }| done < 2);
 
     assert_eq!(stopped.unwrap_err().to_string(), "Stopped. Your current folder is still in use.");
     assert!(everything(&new).is_empty());
@@ -164,7 +165,7 @@ fn a_change_to_the_originals_during_the_copy_is_noticed() {
     let (places, old) = in_use(&pc);
     let new = pc.path().join("Elsewhere");
 
-    let result = places.change(&new, How::Copy, clock(), &mut |done, total| {
+    let result = places.change(&new, How::Copy, clock(), &mut |Step { done, total, .. }| {
         if done == total {
             fs::write(old.join("Job/late.txt"), "added while copying").unwrap();
         }
@@ -252,7 +253,7 @@ fn stopping_at_the_last_moment_still_keeps_the_old_folder() {
     let mut all_done = 0;
 
     // Stop is pressed after the last file, while the old folder is being looked over.
-    let stopped = places.change(&new, How::Copy, clock(), &mut |done, total| {
+    let stopped = places.change(&new, How::Copy, clock(), &mut |Step { done, total, .. }| {
         all_done += usize::from(done == total);
         all_done < 2
     });
@@ -290,4 +291,122 @@ fn only_the_files_actually_copied_are_counted() {
 
     assert_eq!(report.copied, files - 1);
     assert_eq!(fs::read_to_string(new.join("desktop.ini")).unwrap(), "theirs");
+}
+
+/// A Recycle Bin that cannot take files with `stubborn` in their name. It notes which
+/// working folder was remembered each time it was used.
+fn bin(places: &Places, stubborn: &'static str) -> (Outside, Arc<Mutex<Vec<(String, PathBuf)>>>) {
+    let taken = Arc::new(Mutex::new(Vec::new()));
+    let (seen, places) = (taken.clone(), places.clone());
+    let outside = Outside {
+        clock: Box::new(|| at(2026, 3, 5, 10, 0)),
+        recycle: Box::new(move |file: &Path| {
+            let name = file.file_name().unwrap().to_string_lossy().into_owned();
+            if !stubborn.is_empty() && name.contains(stubborn) {
+                return Err(std::io::Error::other("in use"));
+            }
+            seen.lock().unwrap().push((name, places.working_folder().unwrap()));
+            fs::remove_file(file)
+        }),
+    };
+    (outside, taken)
+}
+
+#[test]
+fn moving_recycles_the_old_files_once_everything_is_in_the_new_folder() {
+    let pc = tempdir().unwrap();
+    let (places, old) = in_use(&pc);
+    let before = everything(&old);
+    let files = before.keys().filter(|p| old.join(p).is_file()).count();
+    let new = pc.path().join("Elsewhere");
+    let (outside, taken) = bin(&places, "");
+
+    let report = places.change(&new, How::Move, outside, &mut |_| true).unwrap();
+
+    assert_eq!(everything(&new), before);
+    assert_eq!((report.copied, report.recycled), (files, files));
+    assert!(report.left.is_empty());
+    assert!(!old.exists(), "nothing is left of the old folder");
+    let taken = taken.lock().unwrap();
+    assert_eq!(taken.len(), files);
+    // Not before the new folder was saved as the one in use.
+    assert!(taken.iter().all(|(_, remembered)| *remembered == new));
+    assert_eq!(records(&places), (new, vec!["Optics Engineer".to_string()]));
+}
+
+#[test]
+fn a_file_the_recycle_bin_cannot_take_stays_and_is_reported() {
+    let pc = tempdir().unwrap();
+    let (places, old) = in_use(&pc);
+    let new = pc.path().join("Elsewhere");
+    let (outside, _) = bin(&places, "notes");
+
+    let report = places.change(&new, How::Move, outside, &mut |_| true).unwrap();
+
+    let kept = old.join("Job/Northwind/[Berlin] Buyer/notes.docx");
+    assert_eq!(fs::read_to_string(&kept).unwrap(), "my own notes");
+    assert_eq!(report.recycled, report.copied - 1);
+    assert_eq!(report.left, ["Job\\Northwind\\[Berlin] Buyer\\notes.docx could not be moved to the Recycle Bin, so it was left where it was"]);
+    // Only the folders down to that file remain.
+    let remaining: Vec<_> = everything(&old).into_keys().filter(|p| old.join(p).is_file()).collect();
+    assert_eq!(remaining.len(), 1);
+    assert_eq!(places.working_folder(), Some(new));
+}
+
+#[test]
+fn a_failed_move_recycles_nothing() {
+    let pc = tempdir().unwrap();
+    let (places, old) = in_use(&pc);
+    let before = everything(&old);
+    let (outside, taken) = bin(&places, "");
+
+    let stopped = places.change(&pc.path().join("Elsewhere"), How::Move, outside, &mut |Step { done, .. }| done < 2);
+
+    assert!(stopped.is_err());
+    assert!(taken.lock().unwrap().is_empty());
+    assert_eq!(everything(&old), before);
+    assert_eq!(places.working_folder(), Some(old));
+}
+
+#[test]
+fn a_file_changed_after_it_was_copied_stays() {
+    let pc = tempdir().unwrap();
+    let (places, old) = in_use(&pc);
+    let notes = old.join("Job/Northwind/[Berlin] Buyer/notes.docx");
+    let (outside, _) = bin(&places, "");
+
+    let report = places
+        .change(&pc.path().join("Elsewhere"), How::Move, outside, &mut |step| {
+            // Saved again in Word, just after the switch.
+            if step.recycling && step.done == 0 {
+                fs::write(&notes, "my own notes, and one more line").unwrap();
+            }
+            true
+        })
+        .unwrap();
+
+    assert_eq!(fs::read_to_string(&notes).unwrap(), "my own notes, and one more line");
+    assert_eq!(report.left, ["Job\\Northwind\\[Berlin] Buyer\\notes.docx changed after it was copied, so it was left where it was"]);
+}
+
+#[test]
+fn moving_leaves_links_and_what_they_point_at() {
+    let pc = tempdir().unwrap();
+    let (places, old) = in_use(&pc);
+    let photos = pc.path().join("Photos");
+    fs::create_dir_all(&photos).unwrap();
+    fs::write(photos.join("holiday.jpg"), "not ours").unwrap();
+    let made = std::process::Command::new("cmd")
+        .args(["/C", "mklink", "/J"])
+        .arg(old.join("Job").join("shortcut"))
+        .arg(&photos)
+        .output()
+        .unwrap();
+    assert!(made.status.success());
+    let (outside, _) = bin(&places, "");
+
+    places.change(&pc.path().join("Elsewhere"), How::Move, outside, &mut |_| true).unwrap();
+
+    assert_eq!(fs::read_to_string(photos.join("holiday.jpg")).unwrap(), "not ours");
+    assert!(old.join("Job/shortcut").exists());
 }
