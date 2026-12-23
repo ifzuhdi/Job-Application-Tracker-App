@@ -32,9 +32,11 @@ fn only_a_web_address_is_offered_to_the_browser() {
     let program = with_link("C:\\Windows\\System32\\calc.exe");
     let file = with_link("file:///C:/notes.txt");
     let none = with_link("");
+    let port = with_link("jobs.example.com:8443/ad");
 
     assert_eq!(store.web_link(&web).unwrap(), "https://example.com/jobs/1");
     assert_eq!(store.web_link(&bare).unwrap(), "https://example.com/jobs/2");
+    assert_eq!(store.web_link(&port).unwrap(), "https://jobs.example.com:8443/ad");
     for id in [program, file, none] {
         assert_eq!(store.web_link(&id).unwrap_err().to_string(), "The posting link is not a web address");
     }

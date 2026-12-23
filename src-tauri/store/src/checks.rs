@@ -36,7 +36,13 @@ pub(crate) fn web_link(link: &str) -> Result<String> {
         return Ok(link.to_string());
     }
     let host = link.split('/').next().unwrap_or_default();
-    let looks_like_a_site = host.contains('.') && !host.contains([':', '\\', ' ']) && !host.starts_with('.');
+    // A colon may only introduce a port number.
+    let (name, port) = host.split_once(':').unwrap_or((host, "0"));
+    let looks_like_a_site = name.contains('.')
+        && !name.contains(['\\', ' '])
+        && !name.starts_with('.')
+        && !port.is_empty()
+        && port.bytes().all(|b| b.is_ascii_digit());
     if looks_like_a_site {
         Ok(format!("https://{link}"))
     } else {
