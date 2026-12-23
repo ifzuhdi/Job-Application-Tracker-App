@@ -381,3 +381,55 @@ fn a_record_deleted_here_is_not_brought_back() {
     assert_eq!(reasons(&report), [("Buyer", "Deleted here, so it was not brought back")]);
     assert!(store.list().unwrap().is_empty());
 }
+
+#[test]
+fn two_timeline_entries_with_one_identifier_both_arrive() {
+    let dir = tempdir().unwrap();
+    let mut typed = record("app-1", "Buyer", vec![]);
+    typed["events"] = json!([event("e1", "interview_1", "2026-01-20"), event("e1", "rejected", "2026-01-25")]);
+    let old = old_app(&dir, vec![typed], &[]);
+    let mut store = new_store(&dir);
+
+    store.import(&old).unwrap();
+    store.import(&old).unwrap();
+
+    assert_eq!(by_id(&store, "app-1").events.len(), 2);
+}
+
+#[test]
+fn an_older_copy_of_the_old_data_rolls_nothing_back() {
+    let dir = tempdir().unwrap();
+    let mut newer = record("app-1", "Buyer", vec![]);
+    newer["company"] = json!("Zander GmbH");
+    newer["updated_at"] = json!("2026-02-01T09:00:00.000Z");
+    let old = old_app(&dir, vec![newer], &[]);
+    let mut store = new_store(&dir);
+    store.import(&old).unwrap();
+
+    fs::remove_dir_all(&old).unwrap();
+    let old = old_app(&dir, vec![record("app-1", "Buyer", vec![])], &[]);
+    let report = store.import(&old).unwrap();
+
+    assert_eq!(report.refreshed, 0);
+    assert_eq!(reasons(&report), [("Buyer", "The old app holds an older version, so this one was kept")]);
+    assert_eq!(by_id(&store, "app-1").company, "Zander GmbH");
+}
+
+#[test]
+fn the_same_file_added_under_another_kind_arrives() {
+    let dir = tempdir().unwrap();
+    let mut first = record("app-1", "Buyer", vec![file("f-1", "resume", "Resume.pdf")]);
+    let old = old_app(&dir, vec![first.clone()], &[]);
+    let mut store = new_store(&dir);
+    store.import(&old).unwrap();
+
+    first["files"] = json!([file("f-1", "resume", "Resume.pdf"), file("f-2", "other", "Resume.pdf")]);
+    first["updated_at"] = json!("2026-02-01T09:00:00.000Z");
+    fs::remove_dir_all(&old).unwrap();
+    let old = old_app(&dir, vec![first], &[]);
+    fs::write(old.join("data/files/app-1/f-2.pdf"), "%PDF-1.4 made up f-1").unwrap();
+    let report = store.import(&old).unwrap();
+
+    assert_eq!(report.pdfs, 1);
+    assert_eq!(documents(&by_id(&store, "app-1")), [("resume", "Resume.pdf"), ("certificate", "Resume.pdf")]);
+}

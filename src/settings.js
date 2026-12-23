@@ -127,6 +127,7 @@
     if (!folder) return;
     note('#import-problem', '');
     setBusy(true);
+    $('#import-busy').hidden = false;
     let report;
     try {
       report = await invoke('import_old', { folder });
@@ -135,6 +136,7 @@
       return;
     } finally {
       setBusy(false);
+      $('#import-busy').hidden = true;
     }
     dialog.close();
     await reread();
