@@ -1,0 +1,57 @@
+//! Reads what was typed, and refuses what cannot be kept whole.
+
+use chrono::NaiveDate;
+
+use crate::{Error, Result};
+
+/// Longest value each field takes, in characters.
+pub const LIMITS: [(&str, usize); 5] =
+    [("job_title", 500), ("company", 500), ("city", 500), ("link", 1000), ("notes", 5000)];
+
+/// The trimmed text, unless it is over the limit of `field`. Nothing is ever cut.
+pub(crate) fn text(field: &str, name: &str, typed: &str) -> Result<String> {
+    let value = typed.trim();
+    let limit = LIMITS.iter().find(|(f, _)| *f == field).map_or(usize::MAX, |(_, n)| *n);
+    let length = value.chars().count();
+    if length > limit {
+        return Err(Error::refused(format!("Shorten the {name} to save: {length} of {limit} characters")));
+    }
+    Ok(value.to_string())
+}
+
+/// A date as `YYYY-MM-DD`, or nothing for an empty field.
+pub(crate) fn date(name: &str, typed: &str) -> Result<Option<String>> {
+    let value = typed.trim();
+    if value.is_empty() {
+        return Ok(None);
+    }
+    NaiveDate::parse_from_str(value, "%d.%m.%Y")
+        .or_else(|_| NaiveDate::parse_from_str(value, "%Y-%m-%d"))
+        .ok()
+        .filter(|date| (1900..=2999).contains(&chrono::Datelike::year(date)))
+        .map(|date| Some(date.format("%Y-%m-%d").to_string()))
+        .ok_or_else(|| Error::refused(format!("Enter the {name} as DD.MM.YYYY")))
+}
+
+/// A salary typed as `62000`, `62.000 €` or `2.500,50`.
+pub(crate) fn salary(typed: &str) -> Result<Option<f64>> {
+    let mut value: String = typed.chars().filter(|c| !c.is_whitespace() && *c != '€').collect();
+    if value.is_empty() {
+        return Ok(None);
+    }
+    let mut groups = value.split('.');
+    let thousands = groups.next().is_some_and(|first| !first.is_empty() && first.len() <= 3)
+        && value.contains('.')
+        && groups.all(|group| group.len() == 3);
+    if value.contains(',') {
+        value = value.replace('.', "").replace(',', ".");
+    } else if thousands {
+        value = value.replace('.', "");
+    }
+    value
+        .parse::<f64>()
+        .ok()
+        .filter(|n| n.is_finite() && *n >= 0.0)
+        .map(Some)
+        .ok_or_else(|| Error::refused("Enter the salary as a number, such as 62000"))
+}
