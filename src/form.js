@@ -10,6 +10,7 @@ const form = (() => {
   let limits = {};
   let editing = null;
   let saved = async () => {};
+  let busy = false;
 
   const inputs = () => [...element.elements].filter((input) => input.name);
 
@@ -33,7 +34,7 @@ const form = (() => {
         note?.remove();
       }
     }
-    save.disabled = over;
+    save.disabled = over || busy;
   }
 
   function trackingHint() {
@@ -79,6 +80,7 @@ const form = (() => {
   element.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (save.disabled) return;
+    busy = true;
     save.disabled = true;
     const fields = Object.fromEntries(new FormData(element));
     try {
@@ -90,6 +92,7 @@ const form = (() => {
       problem.hidden = false;
       problem.scrollIntoView({ block: 'nearest' });
     } finally {
+      busy = false;
       checkLengths();
     }
   });

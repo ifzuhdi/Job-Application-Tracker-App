@@ -51,11 +51,14 @@ impl Store {
         };
         apply(&mut app, fields)?;
         app.applied_date.get_or_insert_with(|| dates::today(now));
-        self.db.execute(
+        // One transaction, so a failure never leaves a half-made record.
+        let change = self.db.transaction()?;
+        change.execute(
             "INSERT INTO applications (id, status, created_at, updated_at, job_title, currency) VALUES (?1, ?2, ?3, ?3, '', '')",
             params![app.id, app.status, app.created_at],
         )?;
-        write(&self.db, &app)?;
+        write(&change, &app)?;
+        change.commit()?;
         Ok(app)
     }
 
