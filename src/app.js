@@ -75,7 +75,7 @@ form.addEventListener('submit', async (event) => {
     const created = await invoke('create', { fields: Object.fromEntries(new FormData(form)) });
     state.selected = created.id;
     dialog.close();
-    await reload();
+    await reload().catch(showUnreadable);
   } catch (message) {
     problem.textContent = message;
     problem.hidden = false;
@@ -95,6 +95,8 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-reload().catch((message) => {
+function showUnreadable(message) {
   $('#detail').replaceChildren(h('div', { class: 'empty' }, h('h2', {}, 'Your applications could not be read'), h('p', {}, String(message))));
-});
+}
+
+reload().catch(showUnreadable);
