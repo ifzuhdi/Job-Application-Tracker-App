@@ -3,7 +3,7 @@ use rusqlite::Connection;
 use crate::{Error, Result};
 
 /// Version of the database layout, kept in SQLite's `user_version`.
-pub(crate) const VERSION: i64 = 1;
+pub(crate) const VERSION: i64 = 2;
 
 pub(crate) fn migrate(db: &Connection) -> Result<()> {
     let found: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
@@ -25,6 +25,19 @@ pub(crate) fn migrate(db: &Connection) -> Result<()> {
                  updated_at   TEXT NOT NULL
              );
              PRAGMA user_version = 1;
+             COMMIT;",
+        )?;
+    }
+    if found < 2 {
+        db.execute_batch(
+            "BEGIN;
+             ALTER TABLE applications ADD COLUMN company TEXT NOT NULL DEFAULT '';
+             ALTER TABLE applications ADD COLUMN city TEXT NOT NULL DEFAULT '';
+             ALTER TABLE applications ADD COLUMN link TEXT NOT NULL DEFAULT '';
+             ALTER TABLE applications ADD COLUMN salary REAL;
+             ALTER TABLE applications ADD COLUMN offer_date TEXT;
+             ALTER TABLE applications ADD COLUMN notes TEXT NOT NULL DEFAULT '';
+             PRAGMA user_version = 2;
              COMMIT;",
         )?;
     }
