@@ -9,4 +9,4 @@ mod store;
 
 pub use error::{Error, Result};
 pub use record::{Application, NewApplication};
-pub use store::{Clock, Store};
+pub use store::{Clock, Store, DATABASE_FILE};

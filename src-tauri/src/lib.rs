@@ -22,7 +22,9 @@ fn app_root(app: &tauri::App) -> tauri::Result<PathBuf> {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            let store = Store::open(&app_root(app)?.join("dev"), Box::new(chrono::Utc::now))?;
+            // A store that cannot be opened is kept as its message, so the screen can say why.
+            let store = Store::open(&app_root(app)?.join("dev"), Box::new(chrono::Utc::now))
+                .map_err(|e| e.to_string());
             app.manage(Mutex::new(store));
             Ok(())
         })
