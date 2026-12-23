@@ -99,6 +99,17 @@ fn salaries_can_be_typed_the_german_way() {
 }
 
 #[test]
+fn an_english_thousands_comma_is_refused_rather_than_read_as_a_decimal() {
+    let dir = tempdir().unwrap();
+    let mut store = open(&dir, at(2026, 3, 5, 10, 0));
+
+    let refused = store.create(Fields { salary: "62,000".into(), ..everything() }).unwrap_err();
+
+    assert_eq!(refused.to_string(), "Enter the salary as a number, such as 62000");
+    assert!(store.list().unwrap().is_empty());
+}
+
+#[test]
 fn a_removed_application_is_gone_and_the_others_stay() {
     let dir = tempdir().unwrap();
     let mut store = open(&dir, at(2026, 3, 5, 10, 0));

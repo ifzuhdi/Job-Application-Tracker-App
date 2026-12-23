@@ -43,6 +43,10 @@ pub(crate) fn salary(typed: &str) -> Result<Option<f64>> {
     let thousands = groups.next().is_some_and(|first| !first.is_empty() && first.len() <= 3)
         && value.contains('.')
         && groups.all(|group| group.len() == 3);
+    // "62,000" is an English sixty-two thousand, not a German 62. Ask instead of guessing.
+    if value.split_once(',').is_some_and(|(whole, rest)| whole.len() <= 3 && rest.len() == 3) {
+        return Err(salary_unreadable());
+    }
     if value.contains(',') {
         value = value.replace('.', "").replace(',', ".");
     } else if thousands {
@@ -53,5 +57,9 @@ pub(crate) fn salary(typed: &str) -> Result<Option<f64>> {
         .ok()
         .filter(|n| n.is_finite() && *n >= 0.0)
         .map(Some)
-        .ok_or_else(|| Error::refused("Enter the salary as a number, such as 62000"))
+        .ok_or_else(salary_unreadable)
+}
+
+fn salary_unreadable() -> Error {
+    Error::refused("Enter the salary as a number, such as 62000")
 }
