@@ -2,18 +2,27 @@
 
 /* The list on the left and the chosen application on the right. */
 
-const state = { apps: [], selected: null, pending: null, open: new Set() };
+const state = { apps: [], selected: null, pending: null, open: new Set(), problems: [] };
 
 function renderList() {
   $('#list').replaceChildren(...state.apps.map((app) => h('button', {
     type: 'button', class: 'row', 'aria-current': String(app.id === state.selected),
-    onclick: () => { state.selected = app.id; state.pending = null; render(); },
+    onclick: () => { state.selected = app.id; state.pending = null; state.problems = []; render(); },
   },
   h('span', { class: 'row-top' },
     h('span', { class: 'row-title' }, app.job_title),
     h('span', { class: 'row-date' }, showDate(app.applied_date).slice(0, 6))),
   h('span', { class: 'row-sub' }, [app.company, app.city].filter(Boolean).join(' · ')),
-  h('span', { class: 'row-status', style: `color: ${statusColor(app.status)}` }, statusName(app.status)))));
+  h('span', { class: 'row-bottom' },
+    h('span', { style: `color: ${statusColor(app.status)}` }, statusName(app.status)),
+    h('span', { class: 'row-docs' }, marks(app))))));
+}
+
+/** Which documents exist, as the list shows them. */
+function marks(app) {
+  const count = (kind) => app.documents.filter((d) => d.kind === kind).length;
+  const certificates = count('certificate');
+  return [count('resume') && 'Resume', count('cover_letter') && 'Letter', certificates && `Cert. ${certificates}`].filter(Boolean).join(' · ');
 }
 
 /** Replaces one application with what the store returned. */
@@ -75,6 +84,9 @@ function postingSection(app) {
     ['quals', 'Qualifications', lines(app.quals)],
   ];
 
+  const posting = app.documents.find((d) => d.kind === 'posting');
+  const savedPdf = posting && h('button', { type: 'button', class: 'quiet', onclick: () => openDocument(posting.id) }, 'Saved PDF');
+
   const openLink = app.link && h('button', {
     type: 'button', class: 'quiet',
     onclick: async () => {
@@ -88,7 +100,7 @@ function postingSection(app) {
   }, 'Open link', icon('M14 4h6v6M20 4l-9 9M18 14v6H4V6h6'));
 
   return h('section', { 'aria-label': 'Job posting' },
-    h('div', { class: 'section-head' }, h('h3', {}, 'The posting'), openLink),
+    h('div', { class: 'section-head' }, h('h3', {}, 'The posting'), h('span', { class: 'head-actions' }, savedPdf, openLink)),
     h('p', { class: 'problem', id: 'posting-problem', role: 'alert', hidden: true }),
     h('div', { class: 'folds' }, sections.map(([key, label, items]) => {
       const open = state.open.has(key);
@@ -162,6 +174,7 @@ function renderDetail() {
       h('span', { class: 'sub' }, meta)),
     statusSection(app),
     postingSection(app),
+    documentsSection(app),
     h('div', { class: 'columns' },
       timelineSection(app),
       h('section', { 'aria-label': 'Notes' },
@@ -195,16 +208,22 @@ const deleting = { id: null };
 function askDelete(app) {
   deleting.id = app.id;
   const at = app.company ? ` at ${app.company}` : '';
-  $('#delete-text').textContent = `${app.job_title}${at}. This cannot be undone.`;
+  const files = app.documents.length ? ' Its documents go to the Recycle Bin.' : '';
+  $('#delete-text').textContent = `${app.job_title}${at}.${files || ' This cannot be undone.'}`;
   $('#delete-problem').hidden = true;
   $('#delete-dialog').showModal();
 }
 
 $('#delete-confirm').addEventListener('click', async () => {
   try {
-    await invoke('remove', { id: deleting.id });
+    const kept = await invoke('remove', { id: deleting.id });
     $('#delete-dialog').close();
     await reload();
+    // The application is gone, so say what stayed on the screen that follows.
+    if (kept.length) {
+      state.problems = kept;
+      render();
+    }
   } catch (message) {
     $('#delete-problem').textContent = message;
     $('#delete-problem').hidden = false;
