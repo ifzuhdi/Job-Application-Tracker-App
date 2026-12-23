@@ -12,6 +12,8 @@
   let from = '';
   let picked = '';
   let checking = 0;
+  let busy = false; // a change is running
+  let lost = false; // no records could be opened after it
 
   const note = (id, text) => {
     $(id).textContent = text || '';
@@ -76,7 +78,17 @@
     state.problems = { id: null, texts: [] };
     state.open.clear();
     showEverything();
-    await start.refresh();
+    try {
+      await start.refresh();
+    } catch {
+      // The folder has gone; the store is asked again once this popup is closed.
+      lost = true;
+    }
+  }
+
+  function setBusy(value) {
+    busy = value;
+    dialog.querySelectorAll('[data-view="choose"] button, [data-view="choose"] input').forEach((control) => { control.disabled = value; });
   }
 
   async function change() {
@@ -85,7 +97,7 @@
     $('#change-count').textContent = '';
     $('#change-stop').disabled = false;
     show(mode === 'copy' ? 'copying' : 'choose');
-    $('#change-start').disabled = true;
+    setBusy(true);
     try {
       const report = await invoke('change_folder', { picked, how: mode });
       await reread();
@@ -104,6 +116,8 @@
       $('#change-failure').textContent = message;
       $('#change-kept').textContent = from;
       show('failed');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -133,9 +147,16 @@
     $('#change-stop').disabled = true;
     invoke('stop_change');
   });
-  // While files are being copied the popup stays, so the list is not used half way.
-  dialog.addEventListener('cancel', (event) => { if (view === 'copying') event.preventDefault(); });
+  // While a change runs the popup stays, so the list is not used half way.
+  dialog.addEventListener('cancel', (event) => { if (busy) event.preventDefault(); });
   dialog.addEventListener('close', () => {
-    queueMicrotask(() => { if (view === 'copying' && !dialog.open) dialog.showModal(); });
+    queueMicrotask(() => {
+      if (dialog.open) return;
+      if (busy) dialog.showModal();
+      else if (lost) {
+        lost = false;
+        start(reload).catch(showUnreadable);
+      }
+    });
   });
 })();

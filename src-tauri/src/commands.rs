@@ -184,10 +184,11 @@ pub async fn change_folder(
     how: How,
 ) -> Result<ChangeReport, String> {
     // The records are closed first, so nothing is written while the files are copied.
-    let places = {
+    let (places, unbacked) = {
         let mut session = lock(&state)?;
+        let unbacked = session.store.as_ref().is_some_and(|store| store.backup_state().failed);
         session.store = None;
-        session.places.clone()
+        (session.places.clone(), unbacked)
     };
     let stop = stop.0.clone();
     stop.store(false, Ordering::Relaxed);
@@ -200,7 +201,9 @@ pub async fn change_folder(
     .await;
     // Whichever folder is now remembered is opened again, whatever happened.
     let mut session = lock(&state)?;
-    session.store = match session.places.reopen(outside()) {
+    // If this start's backup had failed, it is tried again, so the warning stays truthful.
+    let opened = if unbacked { session.places.open(outside()) } else { session.places.reopen(outside()) };
+    session.store = match opened {
         Ok(Opened::Ready(store)) => Some(store),
         _ => None,
     };

@@ -85,23 +85,31 @@ impl Places {
         }
 
         let mut made = Made::default();
-        let copied = copy(&old, &new, &contents, &mut made, progress).and_then(|()| {
+        let copied = copy(&old, &new, &contents, &mut made, progress).and_then(|count| {
             // Anything added or saved since the copy started would be missing from it.
             if list(&old)? != contents {
                 return Err(Error::refused("Files changed while they were being copied. Try again."));
             }
-            self.remember(&new)
+            // Looking over the old folder takes a moment, in which Stop may have been pressed.
+            if !progress(contents.files.len(), contents.files.len()) {
+                return Err(Error::refused(STOPPED));
+            }
+            self.remember(&new)?;
+            Ok(count)
         });
-        if let Err(error) = copied {
-            made.clear_away();
-            return Err(error);
-        }
+        let copied = match copied {
+            Ok(count) => count,
+            Err(error) => {
+                made.clear_away();
+                return Err(error);
+            }
+        };
         let left = contents
             .links
             .iter()
             .map(|link| format!("{} is a link to another place, so it was not copied", link.display()))
             .collect();
-        Ok(ChangeReport { working_folder: new, copied: contents.files.len(), found_existing: false, left })
+        Ok(ChangeReport { working_folder: new, copied, found_existing: false, left })
     }
 
     fn plan(&self, picked: &Path, how: How) -> Result<(PathBuf, FolderPreview, Contents)> {
@@ -115,7 +123,11 @@ impl Places {
         if resolved(&old).starts_with(&resolved(new)) {
             return Err(Error::refused("Choose a folder that does not contain your current folder."));
         }
-        let contents = list(&old)?;
+        // Starting fresh leaves the old files alone, so it does not depend on reading them.
+        let contents = match how {
+            How::Copy => list(&old)?,
+            How::Fresh => Contents::default(),
+        };
         if how == How::Copy {
             let taken: Vec<String> = fs::read_dir(&old)?
                 .filter_map(|entry| Some(entry.ok()?.file_name()))
@@ -211,14 +223,15 @@ impl Made {
     }
 }
 
-/// Copies every file and compares it with its original.
+/// Copies every file and compares it with its original; returns how many.
 fn copy(
     old: &Path,
     new: &Path,
     contents: &Contents,
     made: &mut Made,
     progress: &mut dyn FnMut(usize, usize) -> bool,
-) -> Result<()> {
+) -> Result<usize> {
+    let mut copied = 0;
     made.folder(new)?;
     for folder in &contents.folders {
         made.folder(&new.join(folder))?;
@@ -234,11 +247,12 @@ fn copy(
         }
         copy_file(&old.join(file), &target, *changed, made)
             .map_err(|error| Error::refused(format!("{} could not be copied. {}", file.display(), why(&error))))?;
+        copied += 1;
     }
     if !progress(total, total) {
         return Err(Error::refused(STOPPED));
     }
-    Ok(())
+    Ok(copied)
 }
 
 fn copy_file(source: &Path, target: &Path, changed: Option<SystemTime>, made: &mut Made) -> io::Result<()> {

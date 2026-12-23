@@ -243,3 +243,51 @@ fn a_folder_around_the_current_one_is_refused() {
         assert_eq!(message, "Choose a folder that does not contain your current folder.");
     }
 }
+
+#[test]
+fn stopping_at_the_last_moment_still_keeps_the_old_folder() {
+    let pc = tempdir().unwrap();
+    let (places, old) = in_use(&pc);
+    let new = pc.path().join("Elsewhere");
+    let mut all_done = 0;
+
+    // Stop is pressed after the last file, while the old folder is being looked over.
+    let stopped = places.change(&new, How::Copy, clock(), &mut |done, total| {
+        all_done += usize::from(done == total);
+        all_done < 2
+    });
+
+    assert_eq!(stopped.unwrap_err().to_string(), "Stopped. Your current folder is still in use.");
+    assert!(!new.exists());
+    assert_eq!(places.working_folder(), Some(old));
+}
+
+#[test]
+fn starting_fresh_does_not_need_to_read_the_old_files() {
+    let pc = tempdir().unwrap();
+    let (places, old) = in_use(&pc);
+    // A folder another program keeps to itself; 0x02000000 lets a folder be opened.
+    let held = fs::OpenOptions::new().read(true).share_mode(0).custom_flags(0x0200_0000).open(old.join("Job/Empty")).unwrap();
+
+    assert!(go(&places, &pc.path().join("Copy"), How::Copy).is_err());
+    let report = go(&places, &pc.path().join("Elsewhere"), How::Fresh);
+    drop(held);
+
+    assert!(report.is_ok(), "{report:?}");
+}
+
+#[test]
+fn only_the_files_actually_copied_are_counted() {
+    let pc = tempdir().unwrap();
+    let (places, old) = in_use(&pc);
+    fs::write(old.join("desktop.ini"), "old").unwrap();
+    let new = pc.path().join("Elsewhere");
+    fs::create_dir_all(&new).unwrap();
+    fs::write(new.join("desktop.ini"), "theirs").unwrap();
+    let files = everything(&old).keys().filter(|p| old.join(p).is_file()).count();
+
+    let report = go(&places, &new, How::Copy).unwrap();
+
+    assert_eq!(report.copied, files - 1);
+    assert_eq!(fs::read_to_string(new.join("desktop.ini")).unwrap(), "theirs");
+}
