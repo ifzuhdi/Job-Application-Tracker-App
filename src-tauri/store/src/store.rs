@@ -98,11 +98,7 @@ impl Store {
         app.applied_date.get_or_insert_with(|| dates::today(now));
         // One transaction, so a failure never leaves a half-made record.
         let change = self.db.transaction()?;
-        change.execute(
-            "INSERT INTO applications (id, status, created_at, updated_at, job_title, currency) VALUES (?1, ?2, ?3, ?3, '', '')",
-            params![app.id, app.status, app.created_at],
-        )?;
-        write(&change, &app)?;
+        insert(&change, &app)?;
         if app.status != "no_answer" {
             add_event(&change, &app.id, &app.status, app.status_date.as_deref(), "", (self.outside.clock)())?;
         }
@@ -289,6 +285,15 @@ fn apply(app: &mut Application, fields: Fields) -> Result<()> {
     app.status_date = if app.status == "no_answer" { None } else { status_date };
     app.currency = if currency.is_empty() { "EUR".into() } else { currency.chars().take(8).collect() };
     Ok(())
+}
+
+/// Adds a new record with all its fields.
+pub(crate) fn insert(db: &Connection, app: &Application) -> Result<()> {
+    db.execute(
+        "INSERT INTO applications (id, status, created_at, updated_at, job_title, currency) VALUES (?1, ?2, ?3, ?4, '', '')",
+        params![app.id, app.status, app.created_at, app.updated_at],
+    )?;
+    write(db, app)
 }
 
 fn write(db: &Connection, app: &Application) -> Result<()> {
