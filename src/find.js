@@ -41,11 +41,18 @@ async function renderList() {
 function showStatus(status) {
   const focused = document.activeElement?.dataset?.status;
   query.status = status;
-  // The list has no entry for "any interview", which only its counter chooses.
-  $('#status-filter').value = status === 'interviews' ? '' : status;
+  $('#status-filter').value = status;
   renderList()
     .then(() => focused !== undefined && $(`[data-status="${status}"]`)?.focus())
     .catch(showUnreadable);
+}
+
+/** Drops the search and the filter, so that everything is listed. */
+function showEverything() {
+  query.search = '';
+  query.status = '';
+  $('#search').value = '';
+  $('#status-filter').value = '';
 }
 
 /** Fills the two pickers once the rules are known. */
@@ -53,6 +60,8 @@ function setUpFind() {
   $('#status-filter').replaceChildren(
     h('option', { value: '' }, 'All statuses'),
     ...rules.statuses.map(([key, name]) => h('option', { value: key }, name)),
+    // Only its counter chooses this one; it is here so the picker can show it.
+    h('option', { value: 'interviews', hidden: true }, 'Interviews'),
   );
   $('#sort').replaceChildren(...rules.sorts.map(([key, name]) => h('option', { value: key }, name)));
   query.sort = $('#sort').value;
