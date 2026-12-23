@@ -2,6 +2,7 @@
 //! The app's commands call [`Store`] one to one, and the tests drive the same calls.
 
 mod backups;
+mod change;
 mod checks;
 mod dates;
 mod documents;
@@ -16,6 +17,7 @@ mod store;
 
 pub use backups::BackupState;
 pub use checks::LIMITS;
+pub use change::{ChangePreview, ChangeReport, How};
 pub use documents::{Changed, Document, KINDS};
 pub use error::{Error, Result};
 pub use find::{Counts, Found, Query, SORTS};

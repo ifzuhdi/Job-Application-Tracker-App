@@ -62,7 +62,16 @@ struct Settings {
 
 impl Places {
     pub fn open(&self, outside: Outside) -> Result<Opened> {
-        let Some(folder) = self.remembered() else {
+        self.opened(outside, true)
+    }
+
+    /// Opens the records again during a run, without adding a backup to the ones kept.
+    pub fn reopen(&self, outside: Outside) -> Result<Opened> {
+        self.opened(outside, false)
+    }
+
+    fn opened(&self, outside: Outside, back_up: bool) -> Result<Opened> {
+        let Some(folder) = self.working_folder() else {
             return Ok(Opened::ChooseFolder);
         };
         // SQLite would take an emptied file for a new database and show an empty list.
@@ -71,7 +80,7 @@ impl Places {
             return Ok(Opened::Missing(folder));
         }
         let data = folder.join(DATA);
-        match Store::open(&data, outside) {
+        match Store::load(&data, outside, back_up) {
             Ok(store) => Ok(Opened::Ready(store)),
             Err(Error::Damaged) => Ok(Opened::Damaged {
                 backups: data.join(backups::FOLDER),
@@ -142,12 +151,13 @@ impl Places {
         Ok(store)
     }
 
-    fn remembered(&self) -> Option<PathBuf> {
+    /// The chosen folder, if one is remembered.
+    pub fn working_folder(&self) -> Option<PathBuf> {
         let text = fs::read(&self.settings_file).ok()?;
         Some(serde_json::from_slice::<Settings>(&text).ok()?.working_folder)
     }
 
-    fn remember(&self, folder: &Path) -> Result<()> {
+    pub(crate) fn remember(&self, folder: &Path) -> Result<()> {
         let settings = Settings { working_folder: folder.to_path_buf() };
         let text = serde_json::to_vec_pretty(&settings).map_err(|e| Error::Io(e.into()))?;
         if let Some(parent) = self.settings_file.parent() {
