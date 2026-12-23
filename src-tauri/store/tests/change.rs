@@ -410,3 +410,55 @@ fn moving_leaves_links_and_what_they_point_at() {
     assert_eq!(fs::read_to_string(photos.join("holiday.jpg")).unwrap(), "not ours");
     assert!(old.join("Job/shortcut").exists());
 }
+
+#[test]
+fn a_move_names_whatever_is_left_in_the_old_folder() {
+    let pc = tempdir().unwrap();
+    let (places, old) = in_use(&pc);
+    let (outside, _) = bin(&places, "");
+
+    let report = places
+        .change(&pc.path().join("Elsewhere"), How::Move, outside, &mut |step| {
+            // Saved into the old folder just after the switch.
+            if step.recycling && step.done == 0 {
+                fs::write(old.join("Job/late.txt"), "added while recycling").unwrap();
+            }
+            true
+        })
+        .unwrap();
+
+    assert_eq!(report.left, ["Job\\late.txt was added after the copy, so it was left where it was"]);
+}
+
+#[test]
+fn recycling_is_counted_to_the_last_file() {
+    let pc = tempdir().unwrap();
+    let (places, _) = in_use(&pc);
+    let (outside, _) = bin(&places, "");
+    let mut last = (0, 1);
+
+    places
+        .change(&pc.path().join("Elsewhere"), How::Move, outside, &mut |step| {
+            if step.recycling {
+                last = (step.done, step.total);
+            }
+            true
+        })
+        .unwrap();
+
+    assert_eq!(last.0, last.1);
+}
+
+#[test]
+fn copies_keep_the_day_each_file_was_made() {
+    let pc = tempdir().unwrap();
+    let (places, old) = in_use(&pc);
+    let new = pc.path().join("Elsewhere");
+    let notes = "Job/Northwind/[Berlin] Buyer/notes.docx";
+    let made = fs::metadata(old.join(notes)).unwrap().created().unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(100));
+
+    go(&places, &new, How::Copy).unwrap();
+
+    assert_eq!(fs::metadata(new.join(notes)).unwrap().created().unwrap(), made);
+}
