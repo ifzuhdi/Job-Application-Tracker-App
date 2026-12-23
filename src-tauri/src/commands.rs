@@ -193,8 +193,8 @@ pub async fn change_folder(
     let stop = stop.0.clone();
     stop.store(false, Ordering::Relaxed);
     let changed = tauri::async_runtime::spawn_blocking(move || {
-        places.change(&picked, how, outside(), &mut |done, total| {
-            let _ = window.emit("change-progress", (done, total));
+        places.change(&picked, how, outside(), &mut |step| {
+            let _ = window.emit("change-progress", step);
             !stop.load(Ordering::Relaxed)
         })
     })
