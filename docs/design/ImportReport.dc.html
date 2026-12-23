@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Import report</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.n-light{--bg:#ffffff;--card:#f0f0f3;--raise:#ffffff;--line:#e3e3e8;--line2:#d2d2d7;--text:#1d1d1f;--sub:#636368;--accent:#0066cc;--onaccent:#ffffff;--talk:#8a5300;--no:#b4232a;--yes:#1a7038;--veil:rgba(60,60,67,0.12)}
+.n-dark{--bg:#242426;--card:#323234;--raise:#1c1c1e;--line:#3a3a3d;--line2:#48484c;--text:#f5f5f7;--sub:#a8a8ae;--accent:#4aa3ff;--onaccent:#07121f;--talk:#f0b04d;--no:#ff8a8f;--yes:#5fd08a;--veil:rgba(0,0,0,0.4)}
+a{color:var(--accent);text-decoration:none}
+button{cursor:default}
+button,.btn{transition:box-shadow 120ms cubic-bezier(0.22,1,0.36,1),background-color 120ms cubic-bezier(0.22,1,0.36,1),color 120ms cubic-bezier(0.22,1,0.36,1)}
+button:hover,.btn:hover{box-shadow:inset 0 0 0 100px rgba(127,127,127,0.10)}
+button:active,.btn:active{box-shadow:inset 0 0 0 100px rgba(127,127,127,0.20)}
+.btn,.btn:hover{text-decoration:none;cursor:default}
+button[aria-disabled="true"]{opacity:0.4;box-shadow:none}
+</style>
+</helmet>
+<div class="n-light" style="position: relative; width: 100%; height: 100vh; overflow: hidden; color: var(--text); font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums">
+<div aria-hidden="true" inert="true" style="position: absolute; inset: 0; filter: blur(14px); transform: scale(1.06); pointer-events: none"><dc-import name="Main" theme="light" hint-size="100%,100%"></dc-import></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: var(--veil)"></div>
+<div style="position: relative; display: flex; align-items: center; justify-content: center; height: 100%; box-sizing: border-box; padding: 24px">
+<div role="dialog" aria-modal="true" aria-label="Import report" style="display: flex; flex-direction: column; gap: 16px; width: 560px; max-width: 100%; max-height: 100%; box-sizing: border-box; overflow-y: auto; padding: 24px 28px; border-radius: 10px; background: var(--bg); box-shadow: 0 24px 60px rgba(0,0,0,0.24)">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 20px; font-weight: 600">Import finished</h1><p style="margin: 0; color: var(--sub)">9 applications and 27 PDFs copied. Your old data was not changed.</p></div>
+<h2 style="margin: 0; font-size: 14px; font-weight: 600">3 to check</h2>
+<div style="display: flex; flex-direction: column; border-top: 1px solid var(--line)">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line)"><span style="display: flex; flex-direction: column; min-width: 0"><span style="overflow-wrap: anywhere">Optics Engineer</span><span style="font-size: 12px; color: var(--sub)">Edited here, so your version was kept</span></span><a href="Main.dc.html" class="btn" style="padding: 4px 8px; border-radius: 4px">Show</a></div><div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line)"><span style="display: flex; flex-direction: column; min-width: 0"><span style="overflow-wrap: anywhere">Cover_letter_Helix.pdf</span><span style="font-size: 12px; color: var(--sub)">Listed in the old app, but the file is missing</span></span><a href="Main.dc.html" class="btn" style="padding: 4px 8px; border-radius: 4px">Show</a></div><div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line)"><span style="display: flex; flex-direction: column; min-width: 0"><span style="overflow-wrap: anywhere">Resume_copy.pdf</span><span style="font-size: 12px; color: var(--sub)">Under certificates, but looks like a resume</span></span><a href="Main.dc.html" class="btn" style="padding: 4px 8px; border-radius: 4px">Show</a></div>
+</div>
+<div style="display: flex; justify-content: flex-end"><a href="Main.dc.html" class="btn" style="display: flex; align-items: center; height: 32px; padding: 0 20px; border: 0; border-radius: 6px; background: var(--accent); color: var(--onaccent); font-weight: 600">Done</a></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":850}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

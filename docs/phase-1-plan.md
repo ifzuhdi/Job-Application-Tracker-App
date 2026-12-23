@@ -17,6 +17,13 @@ The engineering review below is part of this plan: its approved decisions and re
 
 Phase 2 starts only after Phase 1 is accepted.
 
+## Working folder (added after the review below)
+
+Part of steps 3 and 5. The rules are in [requirements.md](requirements.md) and the
+implementation decisions in [phase-1-spec.md](phase-1-spec.md). It adds to the store:
+choosing a folder, and move, copy and start fresh. It adds two screens: first open and
+change folder. The design step still has to draw them.
+
 ## Folder layout
 
 | Path | Holds |
