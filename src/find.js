@@ -77,6 +77,16 @@ $('#sort').addEventListener('change', (event) => {
   renderList().catch(showUnreadable);
 });
 
+$('#export').addEventListener('click', async () => {
+  try {
+    await invoke('export_csv');
+    state.notice = [];
+  } catch (message) {
+    state.notice = [`The list was not exported. ${message}`];
+  }
+  render();
+});
+
 document.addEventListener('keydown', (event) => {
   if (event.key !== '/' || event.ctrlKey || event.altKey || document.querySelector('dialog[open]')) return;
   if (event.target.closest?.('input, textarea, select')) return;
