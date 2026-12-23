@@ -32,7 +32,13 @@
       <button type="button" class="quiet" id="export">Export CSV</button>
     </div>
   </nav>
-  <main id="detail"></main>
+  <div class="content">
+    <div id="backup-warning" class="banner" role="alert" hidden>
+      <strong>Today’s backup could not be written</strong>
+      <span id="backup-warning-text" class="sub"></span>
+    </div>
+    <main id="detail"></main>
+  </div>
 </div>
 
 <dialog id="form-dialog" aria-labelledby="form-heading">
@@ -133,6 +139,18 @@
     </ul>
   </div>
   <div class="dialog-buttons"><button type="button" id="use-folder" class="primary">Use this folder</button></div>
+</dialog>
+
+<dialog id="damaged-dialog" role="alertdialog" aria-labelledby="damaged-heading">
+  <h2 id="damaged-heading">The database can’t be read</h2>
+  <div class="dialog-body">
+    <span id="damaged-path" class="path"></span>
+    <p id="damaged-text" class="sub"></p>
+  </div>
+  <div class="dialog-buttons">
+    <button type="button" id="damaged-close">Close the app</button>
+    <button type="button" id="damaged-show" class="primary">Show backups folder</button>
+  </div>
 </dialog>
 
 <dialog id="missing-dialog" role="alertdialog" aria-labelledby="missing-heading">
