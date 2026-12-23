@@ -140,7 +140,15 @@ impl Store {
                 note(report, &mine, "Edited here, so your version was kept".into());
                 return Ok(());
             }
-            Some(_) => Some(self.get(&id)?),
+            Some(_) => {
+                let here = self.get(&id)?;
+                // A backup or a copy of the old data must not roll anything back.
+                if old.updated_at.as_ref().is_some_and(|theirs| *theirs < here.updated_at) {
+                    note(report, &here.job_title, "The old app holds an older version, so this one was kept".into());
+                    return Ok(());
+                }
+                Some(here)
+            }
             None if self.has("removed", &id)? => {
                 report.to_check.push(ToCheck { id: None, title, reason: "Deleted here, so it was not brought back".into() });
                 return Ok(());
@@ -171,7 +179,12 @@ impl Store {
                 _ => "certificate",
             };
             let source = data.join("files").join(&id).join(format!("{file_id}.pdf"));
-            if let Some(kept) = mine.iter().find(|d| d.id == file_id || (d.name == name && self.same_file(&d.id, &source))) {
+            // Another record had taken this identifier, so the copy here went by a new one.
+            let renamed = !mine.iter().any(|d| d.id == file_id) && self.has("documents", &file_id)?;
+            let here = mine.iter().find(|d| {
+                d.id == file_id || ((renamed || d.kind == kind) && d.name == name && self.same_file(&d.id, &source))
+            });
+            if let Some(kept) = here {
                 kinds_taken.extend(["resume", "cover_letter", "posting"].into_iter().find(|k| *k == kept.kind));
                 continue;
             }
@@ -307,10 +320,15 @@ impl Store {
             let created = event.created_at.unwrap_or_else(|| app.created_at.clone());
             let date = event.date.or_else(|| dates::day_of(&created)).unwrap_or_else(|| dates::today(now));
             let (status, note) = (event.status.unwrap_or_default(), event.note.unwrap_or_default());
-            let updated = change.execute(
-                "UPDATE events SET status = ?3, date = ?4, note = ?5, created_at = ?6 WHERE id = ?1 AND application_id = ?2",
-                params![event.id, id, status, date, note, created],
-            )?;
+            // A record already here has its entries refreshed rather than doubled.
+            let updated = if new {
+                0
+            } else {
+                change.execute(
+                    "UPDATE events SET status = ?3, date = ?4, note = ?5, created_at = ?6 WHERE id = ?1 AND application_id = ?2",
+                    params![event.id, id, status, date, note, created],
+                )?
+            };
             let same = change
                 .query_row(
                     "SELECT 1 FROM events WHERE application_id = ?1 AND status = ?2 AND date = ?3 AND note = ?4 AND created_at = ?5",

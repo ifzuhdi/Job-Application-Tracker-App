@@ -157,6 +157,7 @@ const start = (() => {
     const buttons = bring.querySelectorAll('button');
     buttons.forEach((button) => { button.disabled = true; });
     get('bring-problem').hidden = true;
+    get('bring-busy').hidden = false;
     try {
       const report = await invoke('import_old', { folder });
       leaveBring();
@@ -167,6 +168,7 @@ const start = (() => {
       get('bring-problem').hidden = false;
     } finally {
       buttons.forEach((button) => { button.disabled = false; });
+      get('bring-busy').hidden = true;
     }
   });
   // Leaving is by one of the three buttons, even if Escape gets through.
