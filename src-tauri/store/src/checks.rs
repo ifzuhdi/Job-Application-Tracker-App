@@ -5,8 +5,8 @@ use chrono::NaiveDate;
 use crate::{Error, Result};
 
 /// Longest value each field takes, in characters.
-pub const LIMITS: [(&str, usize); 5] =
-    [("job_title", 500), ("company", 500), ("city", 500), ("link", 1000), ("notes", 5000)];
+pub const LIMITS: [(&str, usize); 6] =
+    [("job_title", 500), ("company", 500), ("city", 500), ("link", 1000), ("notes", 5000), ("note", 1000)];
 
 /// The trimmed text, unless it is over the limit of `field`. Nothing is ever cut.
 pub(crate) fn text(field: &str, name: &str, typed: &str) -> Result<String> {
@@ -17,6 +17,14 @@ pub(crate) fn text(field: &str, name: &str, typed: &str) -> Result<String> {
         return Err(Error::refused(format!("Shorten the {name} to save: {length} of {limit} characters")));
     }
     Ok(value.to_string())
+}
+
+pub(crate) fn status(typed: &str) -> Result<&'static str> {
+    crate::STATUSES
+        .iter()
+        .find(|(key, _)| *key == typed)
+        .map(|(key, _)| *key)
+        .ok_or_else(|| Error::refused("Unknown status"))
 }
 
 /// A date as `YYYY-MM-DD`, or nothing for an empty field.

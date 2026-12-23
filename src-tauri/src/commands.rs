@@ -4,7 +4,7 @@ use std::sync::{Mutex, MutexGuard};
 use serde::Serialize;
 use tauri::State;
 use tauri_plugin_dialog::DialogExt;
-use tracker_store::{Application, Fields, FolderPreview, Opened, Places, Store, LIMITS};
+use tracker_store::{Application, Fields, FolderPreview, Opened, Places, Store, LIMITS, STATUSES};
 
 pub struct Session {
     places: Places,
@@ -98,13 +98,25 @@ pub fn remove(state: Shared, id: String) -> Result<(), String> {
     with(&state, |s| s.remove(&id))
 }
 
+#[tauri::command]
+pub fn set_status(state: Shared, id: String, status: String, date: String, note: String) -> Result<Application, String> {
+    with(&state, |s| s.set_status(&id, &status, &date, &note))
+}
+
+#[tauri::command]
+pub fn remove_event(state: Shared, id: String, event: String) -> Result<Application, String> {
+    with(&state, |s| s.remove_event(&id, &event))
+}
+
 /// What the screen needs to know of the store's rules, so they are written once.
 #[derive(Serialize)]
 pub struct Rules {
     limits: std::collections::BTreeMap<&'static str, usize>,
+    /// Keys and names, in the order they are offered.
+    statuses: [(&'static str, &'static str); 6],
 }
 
 #[tauri::command]
 pub fn rules() -> Rules {
-    Rules { limits: LIMITS.into_iter().collect() }
+    Rules { limits: LIMITS.into_iter().collect(), statuses: STATUSES }
 }
