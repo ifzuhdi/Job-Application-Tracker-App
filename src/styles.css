@@ -96,3 +96,11 @@ dialog h2 { padding: 24px 28px 16px; font-size: 20px; font-weight: 600; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub); }
 .field > input, .field > textarea, .field > select { font-size: 14px; color: var(--text); }
 .problem { font-size: 12px; color: var(--no); }
+.path { overflow-wrap: anywhere; user-select: text; }
+.pick-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--text); }
+.note { padding: 8px 12px; border-radius: 6px; background: var(--card); }
+.note.warn { color: var(--talk); }
+.tree { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.tree li { display: grid; grid-template-columns: 16px auto; column-gap: 8px; align-items: center; }
+.tree .child { margin-left: 24px; }
+.tree .what { grid-column: 2; font-size: 12px; color: var(--sub); }
