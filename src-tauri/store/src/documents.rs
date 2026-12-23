@@ -1,7 +1,7 @@
 //! The PDFs sent with an application, kept as ordinary files.
 
 use std::fs;
-use std::io::Read;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
 use rusqlite::{params, OptionalExtension};
@@ -53,8 +53,11 @@ impl Store {
         // The file is complete on disk before any record points at it.
         let folder = self.dir.join(FILES).join(&id);
         fs::create_dir_all(&folder)?;
-        let size = fs::copy(source, &target).and_then(|size| {
-            fs::File::options().write(true).open(&target)?.sync_all()?;
+        // Only the contents are copied, so a read-only mark does not come along.
+        let size = fs::File::open(source).and_then(|mut from| {
+            let mut to = fs::File::create_new(&target)?;
+            let size = io::copy(&mut from, &mut to)?;
+            to.sync_all()?;
             Ok(size)
         });
         let saved = size.map_err(Error::from).and_then(|size| {

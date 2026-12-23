@@ -10,11 +10,12 @@ const showSize = (bytes) => (bytes < 1024 * 1024
 
 /** Runs a document action and shows what went wrong or what was kept. */
 async function documentAction(action) {
-  state.problems = [];
+  const id = state.selected;
+  state.problems = { id, texts: [] };
   try {
-    await action();
+    state.problems = { id, texts: (await action()) ?? [] };
   } catch (message) {
-    state.problems = [String(message)];
+    state.problems = { id, texts: [String(message)] };
   }
   render();
 }
@@ -24,16 +25,22 @@ const openDocument = (document) => documentAction(() => invoke('open_document', 
 /** Attaches files one after another, so each refusal is named and the others still go in. */
 async function attach(id, kind, sources) {
   const problems = [];
-  for (const source of kind === 'certificate' ? sources : sources.slice(0, 1)) {
+  let filled = false;
+  for (const source of sources) {
+    if (filled && kind !== 'certificate') {
+      problems.push(`${source.split(/[\\/]/).pop()} was not attached. This place holds one file.`);
+      continue;
+    }
     try {
       const changed = await invoke('add_document', { id, kind, source });
       problems.push(...changed.kept);
       state.apps = state.apps.map((app) => (app.id === id ? changed.application : app));
+      filled = true;
     } catch (message) {
       problems.push(String(message));
     }
   }
-  state.problems = problems;
+  state.problems = { id, texts: problems };
   render();
 }
 
@@ -55,8 +62,8 @@ function documentRow(app, kind, label, document) {
         kind !== 'certificate' && action('Replace', 'more', () => choose(app.id, kind)),
         action('Remove', 'del more', () => documentAction(async () => {
           const changed = await invoke('remove_document', { document: document.id });
-          state.problems = changed.kept;
           state.apps = state.apps.map((other) => (other.id === app.id ? changed.application : other));
+          return changed.kept;
         })),
         action('Open', 'open', () => openDocument(document.id)))
       : h('button', { type: 'button', class: 'outline', onclick: () => choose(app.id, kind) }, 'Attach PDF'));
@@ -74,9 +81,10 @@ function documentsSection(app) {
     type: 'button', class: 'quiet add', 'data-drop': 'certificate', onclick: () => choose(app.id, 'certificate'),
   }, icon('M12 5v14M5 12h14'), 'Add certificate');
 
+  const problems = state.problems.id === app.id ? state.problems.texts : [];
   return h('section', { 'aria-label': 'My documents' },
     h('h3', {}, 'What you sent'),
-    state.problems.length > 0 && h('div', { class: 'problems', role: 'alert' }, state.problems.map((text) => h('span', {}, text))),
+    problems.length > 0 && h('div', { class: 'problems', role: 'alert' }, problems.map((text) => h('span', {}, text))),
     h('div', { class: 'docs' }, rows, addMore));
 }
 

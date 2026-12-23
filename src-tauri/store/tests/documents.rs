@@ -150,3 +150,17 @@ fn a_copy_can_be_saved_anywhere_except_over_the_records() {
     );
     assert_eq!(fs::read(&inside).unwrap(), fs::read(&source).unwrap());
 }
+
+#[test]
+fn a_read_only_pdf_can_be_attached() {
+    let (dir, mut store, _, id) = setup(false);
+    let source = pdf(&dir, "Resume.pdf");
+    let mut rights = fs::metadata(&source).unwrap().permissions();
+    rights.set_readonly(true);
+    fs::set_permissions(&source, rights).unwrap();
+
+    let app = store.add_document(&id, "resume", &source).unwrap().application;
+
+    let kept = store.document_path(&app.documents[0].id).unwrap();
+    assert!(!fs::metadata(&kept).unwrap().permissions().readonly());
+}
