@@ -13,7 +13,7 @@ pub struct Application {
     pub status_date: Option<String>,
     /// Days since applying, while there is no answer.
     pub waiting_days: Option<i64>,
-    /// Oldest first, in the order they were added.
+    /// Oldest first by their date.
     pub events: Vec<Event>,
     pub salary: Option<f64>,
     pub currency: String,
