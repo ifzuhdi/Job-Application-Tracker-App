@@ -79,12 +79,14 @@ $('#sort').addEventListener('change', (event) => {
 
 $('#export').addEventListener('click', async () => {
   try {
-    await invoke('export_csv');
+    // Nothing changes when the save dialog is cancelled.
+    if (!(await invoke('export_csv'))) return;
     state.notice = [];
   } catch (message) {
     state.notice = [`The list was not exported. ${message}`];
   }
   render();
+  $('#detail').scrollTop = 0;
 });
 
 document.addEventListener('keydown', (event) => {
