@@ -16,6 +16,18 @@ function h(tag, props = {}, ...children) {
   return node;
 }
 
+/** A line icon from a path. */
+function icon(path) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const line = document.createElementNS(ns, 'path');
+  line.setAttribute('d', path);
+  svg.append(line);
+  return svg;
+}
+
 /** Limits and statuses as the store defines them; filled once at start. */
 const rules = { limits: {}, statuses: [] };
 const statusName = (key) => rules.statuses.find(([k]) => k === key)?.[1] ?? key;
