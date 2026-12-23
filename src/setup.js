@@ -15,6 +15,13 @@ const start = (() => {
   let suggested = '';
   let picked = '';
   let settled = false;
+  let bringing = false; // the step that offers the old records is up
+
+  const leaveBring = () => {
+    bringing = false;
+    bring.close();
+    get('bring-problem').hidden = true;
+  };
 
   const note = (id, text) => {
     get(id).textContent = text || '';
@@ -96,9 +103,9 @@ const start = (() => {
     }
   }
 
-  function chooseFolder() {
+  function chooseFolder(folder = suggested) {
     if (!setup.open) setup.showModal();
-    show(suggested);
+    show(folder);
   }
 
   get('pick').addEventListener('click', async () => {
@@ -114,7 +121,10 @@ const start = (() => {
       setup.close();
       // An empty folder is offered the old app's records.
       if ((await invoke('list')).length) await opened();
-      else bring.showModal();
+      else {
+        bringing = true;
+        bring.showModal();
+      }
     } catch (message) {
       problem.textContent = message;
       problem.hidden = false;
@@ -133,12 +143,12 @@ const start = (() => {
   }));
 
   get('bring-back').addEventListener('click', () => {
-    bring.close();
+    leaveBring();
     settled = false;
-    chooseFolder();
+    chooseFolder(picked);
   });
   get('bring-skip').addEventListener('click', () => {
-    bring.close();
+    leaveBring();
     opened().catch(showUnreadable);
   });
   get('bring-choose').addEventListener('click', async () => {
@@ -149,7 +159,7 @@ const start = (() => {
     get('bring-problem').hidden = true;
     try {
       const report = await invoke('import_old', { folder });
-      bring.close();
+      leaveBring();
       await opened();
       showReport(report);
     } catch (message) {
@@ -159,10 +169,10 @@ const start = (() => {
       buttons.forEach((button) => { button.disabled = false; });
     }
   });
-  // Leaving is by one of the three buttons.
+  // Leaving is by one of the three buttons, even if Escape gets through.
   bring.addEventListener('cancel', (event) => event.preventDefault());
   bring.addEventListener('close', () => {
-    queueMicrotask(() => { if (!settled && !bring.open && !setup.open) bring.showModal(); });
+    queueMicrotask(() => { if (bringing && !bring.open) bring.showModal(); });
   });
 
   get('damaged-close').addEventListener('click', () => invoke('quit'));
