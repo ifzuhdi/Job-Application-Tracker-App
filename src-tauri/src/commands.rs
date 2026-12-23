@@ -1,16 +1,81 @@
-use std::sync::Mutex;
+use std::path::PathBuf;
+use std::sync::{Mutex, MutexGuard};
 
+use serde::Serialize;
 use tauri::State;
-use tracker_store::{Application, NewApplication, Store};
+use tauri_plugin_dialog::DialogExt;
+use tracker_store::{Application, FolderPreview, NewApplication, Opened, Places, Store};
 
-pub type Opened = Result<Store, String>;
-type Shared<'a> = State<'a, Mutex<Opened>>;
+pub struct Session {
+    places: Places,
+    /// Open once a working folder is in place.
+    store: Option<Store>,
+}
+
+impl Session {
+    pub fn new(places: Places) -> Self {
+        Session { places, store: None }
+    }
+}
+
+type Shared<'a> = State<'a, Mutex<Session>>;
+
+fn lock<'a>(state: &'a Shared) -> Result<MutexGuard<'a, Session>, String> {
+    state.lock().map_err(|_| "Restart the app and try again".to_string())
+}
+
+fn clock() -> tracker_store::Clock {
+    Box::new(chrono::Utc::now)
+}
 
 /// Runs one store operation and turns its error into a message for the screen.
 fn with<T>(state: &Shared, f: impl FnOnce(&mut Store) -> tracker_store::Result<T>) -> Result<T, String> {
-    let mut opened = state.lock().map_err(|_| "Restart the app and try again".to_string())?;
-    let store = opened.as_mut().map_err(|message| message.clone())?;
+    let mut session = lock(state)?;
+    let store = session.store.as_mut().ok_or("Choose a working folder first")?;
     f(store).map_err(|e| e.to_string())
+}
+
+/// What the screen should show when the app starts.
+#[derive(Serialize)]
+#[serde(tag = "screen", rename_all = "snake_case")]
+pub enum Startup {
+    ChooseFolder { suggested: PathBuf },
+    Missing { folder: PathBuf, suggested: PathBuf },
+    Ready,
+}
+
+#[tauri::command]
+pub fn startup(state: Shared) -> Result<Startup, String> {
+    let mut session = lock(&state)?;
+    session.store = None;
+    let suggested = session.places.suggested.clone();
+    Ok(match session.places.open(clock()).map_err(|e| e.to_string())? {
+        Opened::ChooseFolder => Startup::ChooseFolder { suggested },
+        Opened::Missing(folder) => Startup::Missing { folder, suggested },
+        Opened::Ready(store) => {
+            session.store = Some(store);
+            Startup::Ready
+        }
+    })
+}
+
+#[tauri::command]
+pub fn preview_folder(state: Shared, picked: PathBuf) -> Result<FolderPreview, String> {
+    lock(&state)?.places.preview(&picked).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn choose_folder(state: Shared, picked: PathBuf) -> Result<(), String> {
+    let mut session = lock(&state)?;
+    let store = session.places.choose(&picked, clock()).map_err(|e| e.to_string())?;
+    session.store = Some(store);
+    Ok(())
+}
+
+/// The Windows folder picker. `async` so it does not block the window's own thread.
+#[tauri::command]
+pub async fn pick_folder(app: tauri::AppHandle) -> Option<PathBuf> {
+    app.dialog().file().blocking_pick_folder()?.into_path().ok()
 }
 
 #[tauri::command]
