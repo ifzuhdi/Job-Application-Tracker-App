@@ -5,7 +5,9 @@ use serde::Serialize;
 use tauri::State;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
-use tracker_store::{Application, Fields, FolderPreview, Opened, Places, Store, LIMITS, STATUSES};
+use tracker_store::{
+    Application, Changed, Fields, FolderPreview, Opened, Outside, Places, Store, KINDS, LIMITS, STATUSES,
+};
 
 pub struct Session {
     places: Places,
@@ -25,8 +27,13 @@ fn lock<'a>(state: &'a Shared) -> Result<MutexGuard<'a, Session>, String> {
     state.lock().map_err(|_| "Restart the app and try again".to_string())
 }
 
-fn clock() -> tracker_store::Clock {
-    Box::new(chrono::Utc::now)
+/// The real clock and the real Recycle Bin.
+fn outside() -> Outside {
+    Outside {
+        clock: Box::new(chrono::Utc::now),
+        // Only ever recycles: a file that cannot go to the Recycle Bin is left alone.
+        recycle: Box::new(|file| trash::delete(file).map_err(std::io::Error::other)),
+    }
 }
 
 /// Runs one store operation and turns its error into a message for the screen.
@@ -50,7 +57,7 @@ pub fn startup(state: Shared) -> Result<Startup, String> {
     let mut session = lock(&state)?;
     session.store = None;
     let suggested = session.places.suggested.clone();
-    Ok(match session.places.open(clock()).map_err(|e| e.to_string())? {
+    Ok(match session.places.open(outside()).map_err(|e| e.to_string())? {
         Opened::ChooseFolder => Startup::ChooseFolder { suggested },
         Opened::Missing(folder) => Startup::Missing { folder, suggested },
         Opened::Ready(store) => {
@@ -68,7 +75,7 @@ pub fn preview_folder(state: Shared, picked: PathBuf) -> Result<FolderPreview, S
 #[tauri::command]
 pub fn choose_folder(state: Shared, picked: PathBuf) -> Result<(), String> {
     let mut session = lock(&state)?;
-    let store = session.places.choose(&picked, clock()).map_err(|e| e.to_string())?;
+    let store = session.places.choose(&picked, outside()).map_err(|e| e.to_string())?;
     session.store = Some(store);
     Ok(())
 }
@@ -95,7 +102,7 @@ pub fn update(state: Shared, id: String, fields: Fields) -> Result<Application, 
 }
 
 #[tauri::command]
-pub fn remove(state: Shared, id: String) -> Result<(), String> {
+pub fn remove(state: Shared, id: String) -> Result<Vec<String>, String> {
     with(&state, |s| s.remove(&id))
 }
 
@@ -116,15 +123,57 @@ pub fn open_link(app: tauri::AppHandle, state: Shared, id: String) -> Result<(),
     app.opener().open_url(link, None::<&str>).map_err(|e| format!("The browser could not be opened: {e}"))
 }
 
+#[tauri::command]
+pub fn add_document(state: Shared, id: String, kind: String, source: PathBuf) -> Result<Changed, String> {
+    with(&state, |s| s.add_document(&id, &kind, &source))
+}
+
+#[tauri::command]
+pub fn remove_document(state: Shared, document: String) -> Result<Changed, String> {
+    with(&state, |s| s.remove_document(&document))
+}
+
+/// Opens a document in the usual PDF program.
+#[tauri::command]
+pub fn open_document(app: tauri::AppHandle, state: Shared, document: String) -> Result<(), String> {
+    let path = with(&state, |s| s.document_path(&document))?;
+    app.opener()
+        .open_path(path.to_string_lossy(), None::<&str>)
+        .map_err(|e| format!("The file could not be opened: {e}"))
+}
+
+/// PDF files chosen in the Windows file picker.
+#[tauri::command]
+pub async fn pick_pdfs(window: tauri::Window, several: bool) -> Vec<PathBuf> {
+    let dialog = window.dialog().file().set_parent(&window).add_filter("PDF", &["pdf"]);
+    let picked = if several {
+        dialog.blocking_pick_files().unwrap_or_default()
+    } else {
+        dialog.blocking_pick_file().into_iter().collect()
+    };
+    picked.into_iter().filter_map(|file| file.into_path().ok()).collect()
+}
+
+/// Asks where to save a copy, then saves it. Nothing happens if the user cancels.
+#[tauri::command]
+pub async fn save_copy(window: tauri::Window, state: Shared<'_>, document: String, name: String) -> Result<(), String> {
+    let chosen = window.dialog().file().set_parent(&window).add_filter("PDF", &["pdf"]).set_file_name(name).blocking_save_file();
+    let Some(destination) = chosen.and_then(|file| file.into_path().ok()) else {
+        return Ok(());
+    };
+    with(&state, |s| s.save_copy(&document, &destination))
+}
+
 /// What the screen needs to know of the store's rules, so they are written once.
 #[derive(Serialize)]
 pub struct Rules {
     limits: std::collections::BTreeMap<&'static str, usize>,
     /// Keys and names, in the order they are offered.
     statuses: [(&'static str, &'static str); 6],
+    kinds: [(&'static str, &'static str); 4],
 }
 
 #[tauri::command]
 pub fn rules() -> Rules {
-    Rules { limits: LIMITS.into_iter().collect(), statuses: STATUSES }
+    Rules { limits: LIMITS.into_iter().collect(), statuses: STATUSES, kinds: KINDS }
 }
