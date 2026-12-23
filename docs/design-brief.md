@@ -28,9 +28,26 @@ Input for a design step: an optimized interface for the Job Application Tracker.
 
 ## Documents
 
-- **Job posting** (PDF plus link), separate from the user's documents. Saved
-  automatically from Phase 2, attachable by hand until then.
+- **Job posting** (text plus link), separate from the user's documents. No posting PDF
+  is made or attached; one imported from the old app stays available as a quiet link.
 - **Resume** (one file), **Cover letter** (one file), **Certificates** (several files).
+
+## Working folder
+
+- **First open:** choose a folder (a suggested one is filled in), see the structure
+  (`Tracker Data` and `Job`, with `Company name\[City] Job name` marked as filled from
+  Phase 2), then continue. Show the full path that will be used.
+- **Settings:** show the current folder; "Change" leads to Move, Copy or Start fresh,
+  each with one line saying what happens to the old folder.
+- States: synced-folder warning, progress while copying, result report (copied,
+  recycled, left behind), failure that keeps the old folder, folder missing at start.
+- Settings opens from the bottom of the sidebar and also holds "Import again" and the date
+  of the last backup.
+
+## Popups
+
+- Every popup sits over the heavily blurred app, as New application does.
+- First open, changing the folder and start-up problems show the blurred empty app behind.
 
 ## Technical limits
 

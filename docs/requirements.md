@@ -30,6 +30,27 @@ Finish and hand over for testing before Phase 2.
 - Reads the existing `db.json` and attached PDFs without loss.
 - Much smaller than the current app.
 - Comes with an installer.
+- The user chooses the working folder (below).
+
+### Working folder
+
+- On first open, ask which folder to work in and save data in, and show the structure.
+  Suggest `%USERPROFILE%\Documents\.Job Application`.
+  ```
+  <working folder>\
+    Tracker Data\   database, documents, backups
+    Job\            Company name\[City] Job name\   (filled from Phase 2)
+  ```
+- Reuse `Tracker Data` and `Job` if they are already there.
+- A picked folder that is not empty and not already a working folder gets a new
+  `Job Application` subfolder, with the full path shown first. An empty folder, or the
+  suggested folder, is used as it is.
+- The folder can be changed later, with three choices:
+  - **Move:** copy everything in the working folder, check every file, switch, then send
+    the originals to the Recycle Bin. Never a permanent delete.
+  - **Copy:** the same, but the old folder stays as it is.
+  - **Start fresh:** an empty list in the new folder; the old folder stays as it is.
+- Warn when the picked folder is synced by OneDrive or a similar service, then allow it.
 
 ## Phase 2: automation
 
@@ -37,7 +58,8 @@ Finish and hand over for testing before Phase 2.
 
 - Paste a job link; the app fills in job title, link, city, company, company profile,
   tasks, and requested profile/qualifications.
-- It saves the posting as a PDF, so it no longer has to be printed by hand.
+- It saves the posting as text in the app, so it no longer has to be printed by hand.
+  No PDF of the posting is made.
 - Read the page's structured job data first. Where that is not enough, use an LLM or
   another reliable method. A local model on this PC is preferred; report download
   size and speed before choosing one.
@@ -47,8 +69,8 @@ Finish and hand over for testing before Phase 2.
 
 ### B. Folders
 
-- When a job is filled in, create `Company name\[City] Job name\` under
-  `%USERPROFILE%\Documents\.Job Application\Job`.
+- When a job is filled in, create `Company name\[City] Job name\` under `Job` in the
+  working folder.
 - Keep the square brackets around the city. Replace characters Windows does not allow
   in names with `_`.
 - Matching is not case sensitive.
@@ -57,7 +79,6 @@ Finish and hand over for testing before Phase 2.
 - If the same company already has the same or a very similar `[City] Job name`, warn
   that this was already applied for and create no new folder. Show the match and allow
   an override if it really is a different job.
-- Save the posting PDF into the job folder.
 
 ## GitHub
 
