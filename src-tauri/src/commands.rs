@@ -8,7 +8,7 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tracker_store::{
     Added, Application, BackupState, ChangePreview, ChangeReport, Connected, Fields, FolderPreview, Found, How, JobFolder, SameNamed,
-    Opened, Outside, Overview, Places, Query, Sidebar, Store, Templates, LIMITS, SORTS, STATUSES,
+    Opened, Outside, Overview, Places, Query, Sidebar, Store, TemplatePick, Templates, LIMITS, SORTS, STATUSES,
 };
 
 pub struct Session {
@@ -149,6 +149,32 @@ pub fn templates(state: Shared) -> Result<Templates, String> {
 #[tauri::command]
 pub fn add_templates(state: Shared, category: String, paths: Vec<PathBuf>) -> Result<Added, String> {
     with(&state, |s| s.add_templates(&category, &paths))
+}
+
+/// The templates, with last time's ticks that are still there.
+#[derive(Serialize)]
+pub struct Picker {
+    templates: Templates,
+    ticked: Vec<TemplatePick>,
+}
+
+#[tauri::command]
+pub fn template_picker(state: Shared) -> Result<Picker, String> {
+    let session = lock(&state)?;
+    let store = session.store.as_ref().ok_or("Choose a working folder first")?;
+    let templates = store.templates().map_err(|e| e.to_string())?;
+    let ticked = templates.still_there(&session.places.last_ticks());
+    Ok(Picker { templates, ticked })
+}
+
+/// Copies the ticked templates into a job's folder and remembers the ticks for next time.
+#[tauri::command]
+pub fn add_from_templates(state: Shared, id: String, picks: Vec<TemplatePick>) -> Result<Added, String> {
+    let session = lock(&state)?;
+    // Only a convenience for next time: a settings file that cannot be written loses no files.
+    let _ = session.places.set_last_ticks(&picks);
+    let store = session.store.as_ref().ok_or("Choose a working folder first")?;
+    store.add_from_templates(&id, &picks).map_err(|e| e.to_string())
 }
 
 /// Sends one template to the Recycle Bin.

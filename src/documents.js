@@ -85,6 +85,57 @@ function noFolderCard(app) {
       app.company && h('button', { type: 'button', class: 'outline', onclick: () => makeFolder(app) }, 'Make folder')));
 }
 
+/** Template tick boxes by category, `ticked` ticked; empty categories are left out. */
+function templateTicks(templates, ticked, sizes) {
+  const on = (key, name) => ticked.some((t) => t.category === key && t.name === name);
+  const groups = templates.groups.filter((group) => group.files.length);
+  if (!groups.length) return [h('p', { class: 'sub' }, 'No templates yet. Add them in Settings.')];
+  return groups.map((group) => h('fieldset', { class: 'tick-group' },
+    h('legend', {}, group.label),
+    group.files.map((file) => h('label', { class: 'tick-row' },
+      h('input', { type: 'checkbox', 'data-category': group.key, 'data-name': file.name, checked: on(group.key, file.name) }),
+      h('span', { class: 'file-name', title: file.name }, file.name),
+      sizes && h('span', { class: 'file-info' }, showSize(file.size))))));
+}
+
+/** The ticked templates in `root`. */
+const pickedTicks = (root) => [...root.querySelectorAll('input[type=checkbox]:checked')]
+  .map((box) => ({ category: box.dataset.category, name: box.dataset.name }));
+
+/** "Add from templates": the ticks in a popup, copied into the job's folder. */
+let picking = null;
+async function pickTemplates(app) {
+  const ticks = $('#picker-ticks');
+  $('#picker-problem').hidden = true;
+  try {
+    const { templates, ticked } = await invoke('template_picker');
+    ticks.replaceChildren(...templateTicks(templates, ticked, true));
+  } catch (message) {
+    return documentAction(() => [String(message)]);
+  }
+  picking = app.id;
+  countPicked();
+  $('#picker-dialog').showModal();
+}
+
+function countPicked() {
+  const count = pickedTicks($('#picker-ticks')).length;
+  $('#picker-copy').disabled = count === 0;
+  $('#picker-copy').textContent = count ? `Copy ${count} ${count === 1 ? 'file' : 'files'}` : 'Copy';
+}
+$('#picker-ticks').addEventListener('change', countPicked);
+$('#picker-copy').addEventListener('click', async () => {
+  try {
+    const result = await invoke('add_from_templates', { id: picking, picks: pickedTicks($('#picker-ticks')) });
+    $('#picker-dialog').close();
+    added = { id: picking, text: addedText(result) };
+    render();
+  } catch (message) {
+    $('#picker-problem').textContent = String(message);
+    $('#picker-problem').hidden = false;
+  }
+});
+
 /** What the last adding of files did, shown on that job's page until another job is shown. */
 let added = null;
 
@@ -117,6 +168,7 @@ function folderSection(app) {
       h('span', { class: 'folder-card-actions' },
         h('button', { type: 'button', class: 'quiet', onclick: () => chooseFolder(app) }, 'Choose folder'),
         h('button', { type: 'button', class: 'outline', onclick: () => documentAction(() => invoke('open_job_folder', { id: app.id })) }, 'Open folder'),
+        h('button', { type: 'button', class: 'outline', onclick: () => pickTemplates(app) }, 'Add from templates'),
         h('button', { type: 'button', class: 'outline', onclick: async () => addFiles(app.id, await invoke('pick_files')) }, 'Add files'))),
     problems.length > 0 && h('div', { class: 'problems', role: 'alert' }, problems.map((text) => h('span', {}, text))),
     body);
@@ -164,10 +216,7 @@ function noFolderSection(app) {
 
 /* Dropping files from Explorer. The window reports the paths and where they are over. */
 
-/** What a drop on each kind of drop place does, by its data-drop. Other screens add theirs. */
-const dropPlaces = {
-  job: (target, paths) => state.selected && addFiles(state.selected, paths),
-};
+dropPlaces.job = (target, paths) => state.selected && addFiles(state.selected, paths);
 
 let dragged = 0;
 window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(({ payload }) => {

@@ -135,6 +135,15 @@
           <input name="salary" placeholder="Only if the posting shows it" inputmode="decimal">
         </label>
       </div>
+      <section id="form-files" class="form-files" aria-labelledby="form-files-heading" data-drop="form-files" hidden>
+        <div class="form-files-head">
+          <span class="form-files-title"><b id="form-files-heading">Files for this job</b><span class="sub">Ticked templates and added files are copied into the job folder when you save.</span></span>
+          <button type="button" class="outline" id="form-add-files">Add files</button>
+        </div>
+        <div id="form-ticks" class="ticks two"></div>
+        <div id="form-added" class="form-added"></div>
+        <div class="drop-strip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="idle">Or drop other files here</span><span class="ready"></span></div>
+      </section>
       <fieldset>
         <legend>The posting</legend>
         <label class="field">Company profile
@@ -216,6 +225,19 @@
   <div class="dialog-buttons">
     <button type="button" id="same-folder-new">Make a new dated folder</button>
     <button type="button" id="same-folder-use" class="primary">Use that folder</button>
+  </div>
+</dialog>
+
+<dialog id="picker-dialog" aria-labelledby="picker-heading">
+  <h2 id="picker-heading">Add from templates</h2>
+  <div class="dialog-body">
+    <p class="sub">The ticked files are copied into this job’s folder under their own names. Your templates stay as they are.</p>
+    <div id="picker-ticks" class="ticks"></div>
+    <p class="problem" id="picker-problem" role="alert" hidden></p>
+  </div>
+  <div class="dialog-buttons">
+    <button type="button" data-close>Cancel</button>
+    <button type="button" class="primary" id="picker-copy">Copy</button>
   </div>
 </dialog>
 

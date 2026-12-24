@@ -16,6 +16,9 @@ function h(tag, props = {}, ...children) {
   return node;
 }
 
+/** What a drop on each kind of drop place does, by its data-drop. Each screen adds its own. */
+const dropPlaces = {};
+
 /** A line icon from a path. */
 function icon(path) {
   const ns = 'http://www.w3.org/2000/svg';
