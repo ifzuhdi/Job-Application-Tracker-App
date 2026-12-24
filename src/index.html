@@ -208,22 +208,23 @@
       <p id="change-synced" role="alert" class="note warn" hidden></p>
       <fieldset class="modes">
         <legend class="hidden-label">What happens to your data</legend>
-        <label><input type="radio" name="how" value="copy" checked><span><strong>Copy</strong><span class="sub">Copies everything and checks each file. The old folder stays as it is.</span></span></label>
+        <label><input type="radio" name="how" value="move" checked><span><strong>Move</strong><span class="sub">Copies everything, checks each file, then puts the old files in the Recycle Bin.</span></span></label>
+        <label><input type="radio" name="how" value="copy"><span><strong>Copy</strong><span class="sub">The same, but the old folder stays as it is.</span></span></label>
         <label><input type="radio" name="how" value="fresh"><span><strong>Start fresh</strong><span class="sub">An empty list in the new folder. Nothing is copied or removed.</span></span></label>
       </fieldset>
       <p id="change-takes" class="sub" hidden></p>
     </div>
     <div class="dialog-buttons">
       <button type="button" data-home>Cancel</button>
-      <button type="button" id="change-start" class="primary" disabled>Copy files</button>
+      <button type="button" id="change-start" class="primary" disabled>Move files</button>
     </div>
   </div>
 
   <div data-view="copying" hidden>
     <div class="dialog-body">
       <progress id="change-progress" aria-label="Files copied" max="1" value="0"></progress>
-      <div role="status" class="pick-row"><span>Copying and checking</span><span id="change-count" class="sub"></span></div>
-      <span class="sub">Keep the app open. Your current folder stays in use until every file is checked.</span>
+      <div role="status" class="pick-row"><span id="change-doing">Copying and checking</span><span id="change-count" class="sub"></span></div>
+      <span id="change-advice" class="sub"></span>
     </div>
     <div class="dialog-buttons"><button type="button" id="change-stop">Stop and keep current folder</button></div>
   </div>
@@ -232,7 +233,8 @@
     <div class="dialog-body">
       <div class="field">Now using<span class="path current" data-to></span></div>
       <p id="change-copied"></p>
-      <p class="sub">The old folder is as it was.</p>
+      <p id="change-old"></p>
+      <p id="change-behind" class="sub"></p>
       <ul id="change-left" class="report"></ul>
     </div>
     <div class="dialog-buttons"><button type="button" class="primary" data-close>Done</button></div>
