@@ -97,6 +97,7 @@ const form = (() => {
     $('#link-read').disabled = false;
     $('#reading-text').textContent = detail.host ? `Reading the posting on ${detail.host}.` : '';
     $('#read-failed-text').textContent = detail.message ?? '';
+    $('#paste-problem').hidden = true;
     notInPosting(detail.missing ?? []);
   }
 
@@ -152,9 +153,10 @@ const form = (() => {
     const missing = Object.keys(SHOWN).filter((name) => !draft[name] && !element.elements[name].value.trim());
     const anything = FILLED.some((name) => draft[name]);
     showStep('filled', { missing: anything ? missing : [] });
-    $('#filled-from-text').textContent = anything ? `Filled in from ${draft.source}` : `Nothing to fill in from ${draft.source}`;
+    const from = draft.source === 'text' ? 'your text' : draft.source;
+    $('#filled-from-text').textContent = anything ? `Filled in from ${from}` : `Nothing to fill in from ${from}`;
     $('#filled-from-hint').textContent = !anything
-      ? 'The page doesn\u2019t say which job it is. Fill in the fields yourself.'
+      ? `The ${draft.source === 'text' ? 'text' : 'page'} doesn\u2019t say which job it is. Fill in the fields yourself.`
       : missing.length
         ? `The ${list(missing.map((name) => SHOWN[name]))} ${missing.length > 1 ? 'weren\u2019t' : 'wasn\u2019t'} in the posting. Add what you know.`
         : 'Check the fields, then save.';
@@ -178,6 +180,26 @@ const form = (() => {
     $('#link-input').focus();
   });
   $('#read-again').addEventListener('click', () => readLink(element.elements.link.value));
+
+  /** The posting's text, pasted when the site could not be read, goes through the same reading. */
+  $('#read-text').addEventListener('click', async () => {
+    const text = $('#pasted-text').value;
+    if (!text.trim()) {
+      $('#paste-problem').hidden = false;
+      $('#pasted-text').focus();
+      return;
+    }
+    const mine = ++reading;
+    showStep('reading', { host: '' });
+    $('#reading-text').textContent = 'Reading your text.';
+    try {
+      const draft = await invoke('read_text', { text });
+      if (mine === reading) fill({ ...draft, link: element.elements.link.value });
+    } catch (failed) {
+      if (mine === reading) showStep('failed', { message: failed?.message ?? String(failed) });
+    }
+  });
+  $('#pasted-text').addEventListener('input', () => { $('#paste-problem').hidden = true; });
   dialog.addEventListener('close', () => { reading++; });
 
   /** `field` names the input to start in; the job title otherwise. A `link` starts reading it. */
@@ -188,6 +210,7 @@ const form = (() => {
     reading++;
     showStep(app ? 'edit' : 'link');
     $('#link-input').value = '';
+    $('#pasted-text').value = '';
     problem.hidden = true;
     $('#tracking').open = false;
     $('#form-heading').textContent = app ? 'Edit application' : 'New application';

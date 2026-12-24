@@ -190,3 +190,14 @@ fn named(name: &str) -> Option<u32> {
         _ => return None,
     })
 }
+
+/// Fewer words than this and the page is taken to need its scripts.
+pub(crate) const FEW_WORDS: usize = 150;
+
+/// How many words a reader would see on the page without its scripts.
+pub(crate) fn words(html: &str) -> usize {
+    static HIDDEN: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(?is)<(script|style|noscript|template|head)\b[^>]*>.*?</(script|style|noscript|template|head)>").unwrap());
+    static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]*>").unwrap());
+    TAG.replace_all(&HIDDEN.replace_all(html, " "), " ").split_whitespace().count()
+}

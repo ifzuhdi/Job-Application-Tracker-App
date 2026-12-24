@@ -1,6 +1,7 @@
 //! Sets up the window and exposes the store as commands, one to one.
 
 mod commands;
+mod hidden;
 mod places;
 mod window;
 
@@ -55,6 +56,7 @@ pub fn run() {
             commands::earlier,
             commands::job_folder,
             commands::read_link,
+            commands::read_text,
             commands::make_new_folder,
             commands::same_named_folder,
             commands::use_folder,

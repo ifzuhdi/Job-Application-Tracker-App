@@ -1,6 +1,9 @@
 //! Downloading a page for real, with limits. Tests hand `read` a stand-in instead.
 
-use crate::{Failure, Fetched, Outside};
+/// The most HTML the hidden window may hand back.
+pub const MOST_RENDERED: usize = 5 * 1024 * 1024;
+
+use crate::{Failure, Fetched};
 use std::time::Duration;
 use ureq::ResponseExt;
 
@@ -27,8 +30,9 @@ impl Default for Web {
     }
 }
 
-impl Outside for Web {
-    fn fetch(&self, url: &str) -> Result<Fetched, Failure> {
+impl Web {
+    /// Downloads a page; the app pairs this with its hidden window as the reading's outside.
+    pub fn fetch(&self, url: &str) -> Result<Fetched, Failure> {
         let mut response = self
             .agent
             .get(url)
