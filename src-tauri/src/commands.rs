@@ -89,6 +89,27 @@ pub fn choose_folder(state: Shared, picked: PathBuf) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+pub fn theme(state: Shared) -> Result<&'static str, String> {
+    Ok(lock(&state)?.places.theme())
+}
+
+#[tauri::command]
+pub fn set_theme(state: Shared, window: tauri::WebviewWindow, theme: String) -> Result<(), String> {
+    lock(&state)?.places.set_theme(&theme).map_err(|e| e.to_string())?;
+    dress(&window, &theme);
+    Ok(())
+}
+
+/// Gives the window's own frame the chosen look; `system` hands it back to Windows.
+pub fn dress(window: &tauri::WebviewWindow, theme: &str) {
+    let _ = window.set_theme(match theme {
+        "light" => Some(tauri::Theme::Light),
+        "dark" => Some(tauri::Theme::Dark),
+        _ => None,
+    });
+}
+
 /// The Windows folder picker. `async` so it does not block the window's own thread.
 #[tauri::command]
 pub async fn pick_folder(window: tauri::Window) -> Option<PathBuf> {

@@ -30,12 +30,15 @@ async function renderList() {
   const byId = new Map(state.apps.map((app) => [app.id, app]));
   const rows = found.ids.map((id) => byId.get(id)).filter(Boolean).map(applicationRow);
   const none = !rows.length && found.counts.total > 0 && h('p', { class: 'none' }, 'No application matches.');
+  // The picker is out of sight, so its button says that a status is filtering the list.
+  $('#filter-toggle').classList.toggle('on', query.status !== '');
   // Redrawing must not take the keyboard away from the row that has it.
   const focused = document.activeElement?.closest?.('#list .row')?.dataset.id;
-  $('#list').replaceChildren(...(none ? [none] : rows));
+  // How much of the list a search or a filter leaves.
+  const some = rows.length > 0 && rows.length < found.counts.total
+    && h('p', { class: 'shown' }, `${rows.length} of ${found.counts.total} shown`);
+  $('#list').replaceChildren(...[none, ...rows, some].filter(Boolean));
   if (focused) $(`#list [data-id="${focused}"]`)?.focus();
-
-  $('#shown').textContent = `${found.ids.length} of ${found.counts.total} shown`;
 }
 
 function showStatus(status) {

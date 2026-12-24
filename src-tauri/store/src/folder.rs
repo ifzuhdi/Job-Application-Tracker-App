@@ -1,6 +1,7 @@
 //! Which folder holds the records, and how that choice is remembered.
 
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -11,6 +12,8 @@ const DATA: &str = "Tracker Data";
 const JOB: &str = "Job";
 /// Made inside a chosen folder that holds other things, so a later move takes only our files.
 const OWN_SUBFOLDER: &str = "Job Application";
+/// The looks to choose from. The first stands where nothing is chosen.
+const THEMES: [&str; 3] = ["system", "light", "dark"];
 
 /// The outside places the store is told about, so tests never reach real ones.
 #[derive(Debug, Clone)]
@@ -55,9 +58,12 @@ pub struct ExistingData {
     pub last_changed: Option<String>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
 struct Settings {
-    working_folder: PathBuf,
+    working_folder: Option<PathBuf>,
+    /// One of `THEMES`, or empty.
+    theme: String,
 }
 
 impl Places {
@@ -153,13 +159,42 @@ impl Places {
 
     /// The chosen folder, if one is remembered.
     pub fn working_folder(&self) -> Option<PathBuf> {
-        let text = fs::read(&self.settings_file).ok()?;
-        Some(serde_json::from_slice::<Settings>(&text).ok()?.working_folder)
+        self.settings().working_folder
+    }
+
+    /// The chosen look: `light`, `dark`, or `system` to follow Windows.
+    pub fn theme(&self) -> &'static str {
+        let chosen = self.settings().theme;
+        THEMES.into_iter().find(|theme| *theme == chosen).unwrap_or(THEMES[0])
+    }
+
+    pub fn set_theme(&self, theme: &str) -> Result<()> {
+        if !THEMES.contains(&theme) {
+            return Err(Error::refused("Unknown theme"));
+        }
+        // Rewriting a file that cannot be read would forget the working folder kept in it.
+        self.save(&Settings { theme: theme.into(), ..self.read_settings()? })
+    }
+
+    fn settings(&self) -> Settings {
+        self.read_settings().unwrap_or_default()
+    }
+
+    /// The defaults where there is no file yet; an error where there is one that cannot be read.
+    fn read_settings(&self) -> Result<Settings> {
+        match fs::read(&self.settings_file) {
+            Ok(text) => serde_json::from_slice(&text).map_err(|_| Error::refused("The settings file can't be read")),
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(Settings::default()),
+            Err(error) => Err(error.into()),
+        }
     }
 
     pub(crate) fn remember(&self, folder: &Path) -> Result<()> {
-        let settings = Settings { working_folder: folder.to_path_buf() };
-        let text = serde_json::to_vec_pretty(&settings).map_err(|e| Error::Io(e.into()))?;
+        self.save(&Settings { working_folder: Some(folder.to_path_buf()), ..self.settings() })
+    }
+
+    fn save(&self, settings: &Settings) -> Result<()> {
+        let text = serde_json::to_vec_pretty(settings).map_err(|e| Error::Io(e.into()))?;
         if let Some(parent) = self.settings_file.parent() {
             fs::create_dir_all(parent)?;
         }
