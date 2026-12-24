@@ -85,15 +85,39 @@ function noFolderCard(app) {
       app.company && h('button', { type: 'button', class: 'outline', onclick: () => makeFolder(app) }, 'Make folder')));
 }
 
+/** What the last adding of files did, shown on that job's page until another job is shown. */
+let added = null;
+
+/** One line on what was copied in, which file got a number, and what was left out. */
+function addedText(result) {
+  const count = result.copied.length;
+  const parts = [count ? `${count} ${count === 1 ? 'file' : 'files'} copied in.` : 'Nothing was copied in.'];
+  for (const file of result.copied.filter((c) => c.numbered)) {
+    parts.push(`A file named ${file.from} was already there, so the new one is ${file.name}.`);
+  }
+  if (result.skipped.length) parts.push(`Only files are copied, so this was left out: ${result.skipped.join(', ')}.`);
+  return parts.join(' ');
+}
+
+/** Copies picked or dropped files into the job's folder, then shows the line. */
+async function addFiles(id, paths) {
+  if (!paths.length) return;
+  await documentAction(async () => {
+    added = { id, text: addedText(await invoke('add_files', { id, paths })) };
+  });
+}
+
 function folderSection(app) {
   const problems = state.problems.id === app.id ? state.problems.texts : [];
+  if (added?.id !== app.id) added = null;
   const body = h('div', { class: 'folder-body' });
-  const section = h('section', { class: 'job-folder', 'aria-label': 'Job folder' },
+  const section = h('section', { class: 'job-folder', 'aria-label': 'Job folder', 'data-drop': 'job' },
     h('div', { class: 'folder-head' },
       h('h3', {}, 'Job folder'),
       h('span', { class: 'folder-card-actions' },
         h('button', { type: 'button', class: 'quiet', onclick: () => chooseFolder(app) }, 'Choose folder'),
-        h('button', { type: 'button', class: 'outline', onclick: () => documentAction(() => invoke('open_job_folder', { id: app.id })) }, 'Open folder'))),
+        h('button', { type: 'button', class: 'outline', onclick: () => documentAction(() => invoke('open_job_folder', { id: app.id })) }, 'Open folder'),
+        h('button', { type: 'button', class: 'outline', onclick: async () => addFiles(app.id, await invoke('pick_files')) }, 'Add files'))),
     problems.length > 0 && h('div', { class: 'problems', role: 'alert' }, problems.map((text) => h('span', {}, text))),
     body);
   invoke('job_folder', { id: app.id }).then((folder) => {
@@ -117,10 +141,14 @@ function folderSection(app) {
       h('div', { class: 'file-group-head' }, h('span', {}, title), h('span', {}, String(files.length))),
       h('div', { class: 'file-rows' }, files.map(row)));
     const empty = folder.pdfs.length + folder.others.length === 0;
-    body.replaceChildren(
+    body.replaceChildren(...[
       h('span', { class: 'folder-path' }, folder.path),
-      empty ? h('p', { class: 'sub' }, 'Nothing here yet. Put what you send for this job in the folder.')
-        : h('div', { class: 'file-groups' }, group('PDFs', folder.pdfs), group('Other files', folder.others)));
+      added && h('p', { class: 'added', role: 'status' }, added.text),
+      empty ? h('p', { class: 'sub' }, 'Nothing here yet. Add what you send for this job, or drop it here.')
+        : h('div', { class: 'file-groups' }, group('PDFs', folder.pdfs), group('Other files', folder.others)),
+      h('div', { class: 'drop-strip' }, icon('M12 4v11M7 10l5 5 5-5M5 20h14'),
+        h('span', { class: 'idle' }, 'Drop files from Explorer here to copy them in'), h('span', { class: 'ready' })),
+    ].filter(Boolean));
   }).catch((message) => body.replaceChildren(h('div', { class: 'problems', role: 'alert' }, h('span', {}, String(message)))));
   return section;
 }
@@ -133,3 +161,24 @@ function noFolderSection(app) {
     problems.length > 0 && h('div', { class: 'problems', role: 'alert' }, problems.map((text) => h('span', {}, text))),
     noFolderCard(app));
 }
+
+/* Dropping files from Explorer. The window reports the paths and where they are over. */
+
+let dragged = 0;
+window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(({ payload }) => {
+  const over = document.querySelector('[data-drop].dropping');
+  over?.classList.remove('dropping');
+  // A dialog has its own drop places; the job page takes drops only when none is open.
+  if (payload.type === 'leave' || document.querySelector('dialog[open]')) return;
+  if (payload.type === 'enter') dragged = payload.paths.length;
+  const ratio = window.devicePixelRatio;
+  const target = document.elementFromPoint(payload.position.x / ratio, payload.position.y / ratio)?.closest('[data-drop="job"]');
+  if (!target || !state.selected) return;
+  if (payload.type === 'drop') {
+    addFiles(state.selected, payload.paths);
+  } else {
+    target.classList.add('dropping');
+    const label = target.querySelector('.drop-strip .ready');
+    if (label) label.textContent = `Drop to copy ${dragged} ${dragged === 1 ? 'file' : 'files'} into this folder`;
+  }
+});
