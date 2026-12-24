@@ -156,7 +156,7 @@ bottom:
 1. Applications this week, against last week. Weeks start on Monday, German time.
 2. A calendar of days, darker where more were sent.
 3. A Sankey diagram.
-4. Typical reply time (median), and the longest waits.
+4. The longest waits: up to five applications with no answer yet and under 60 days.
 5. A box of applications per business day, as a horizontal box plot.
 
 The five counters from the old sidebar sit here too, as quiet figures.
@@ -169,8 +169,7 @@ The diagram ends in one column on the right: Accepted, Still open, No reply, Rej
 once, whichever stage it came from (owner request while reviewing the mockups).
 
 - **No reply:** no answer after 60 days. It changes only the chart, not the status.
-- **Reply time:** days from applied date to the first timeline entry. Applications with
-  no reply are not in the median.
+- **Typical reply time:** dropped at the owner's request after the mockups.
 - **Period:** All time (default), 90 days, 30 days, by applied date.
 - Clicking a band or a day lists those applications.
 
@@ -252,7 +251,6 @@ documents in the app, and publishing an installer release (still open from Phase
 5. **Public holidays** count as business days; they differ by federal state.
 6. **The box may sit at zero** if most business days have no application. That is what the
    data says; the figures are written beside it.
-7. **The mockups** do not show the box plot yet.
 
 ---
 

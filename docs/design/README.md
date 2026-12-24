@@ -1,6 +1,6 @@
 # Design (Phase 2)
 
-The mockups for Phase 2, waiting for the owner's approval. Live canvas (private):
+The mockups for Phase 2, approved by the owner. Live canvas (private):
 https://claude.ai/artifact/J3X4eQtNYpTWXqjzGqkX5Y
 
 The canvas has three pages: Phase 2 (light), Phase 2 dark, and the Phase 1 screens that are kept.
