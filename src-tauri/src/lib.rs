@@ -64,6 +64,8 @@ pub fn run() {
             commands::pick_files,
             commands::add_files,
             commands::templates,
+            commands::template_picker,
+            commands::add_from_templates,
             commands::add_templates,
             commands::remove_template,
             commands::open_templates,

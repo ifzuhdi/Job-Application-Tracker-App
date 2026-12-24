@@ -4,7 +4,7 @@ use common::*;
 use std::fs;
 use std::path::PathBuf;
 use tempfile::{tempdir, TempDir};
-use tracker_store::{Places, Store};
+use tracker_store::{Fields, Places, Store, TemplatePick};
 
 fn store(dir: &TempDir, bin: &Bin) -> Store {
     fs::create_dir_all(dir.path().join("Job")).unwrap();
@@ -107,4 +107,43 @@ fn a_refused_recycle_keeps_the_template_and_says_so() {
 
     assert!(refused.to_string().contains("Recycle Bin"), "{refused}");
     assert_eq!(listed(&store)[0].1, ["Resume.pdf"]);
+}
+
+fn pick(category: &str, name: &str) -> TemplatePick {
+    TemplatePick { category: category.into(), name: name.into() }
+}
+
+#[test]
+fn ticked_templates_are_copied_into_the_job_folder_under_their_own_names() {
+    let dir = tempdir().unwrap();
+    let mut store = store(&dir, &Bin::default());
+    store.add_templates("resume", &[source(&dir, "Resume EN.pdf")]).unwrap();
+    store.add_templates("certificates", &[source(&dir, "Degree.pdf")]).unwrap();
+    let app = store.create(Fields { job_title: "Lens Designer".into(), company: "Lumen Werke".into(), ..Fields::default() }).unwrap();
+    let folder = dir.path().join(app.folder.unwrap());
+    fs::write(folder.join("Degree.pdf"), "already here").unwrap();
+
+    let added = store.add_from_templates(&app.id, &[pick("resume", "Resume EN.pdf"), pick("certificates", "Degree.pdf"), pick("other", "Gone.pdf")]).unwrap();
+
+    let copied: Vec<&str> = added.copied.iter().map(|c| c.name.as_str()).collect();
+    assert_eq!(copied, ["Resume EN.pdf", "Degree (2).pdf"]);
+    assert_eq!(added.skipped, ["Gone.pdf"]);
+    assert_eq!(fs::read_to_string(folder.join("Degree.pdf")).unwrap(), "already here");
+    // The template itself stays as it was.
+    assert_eq!(fs::read_to_string(dir.path().join("Templates/Resume/Resume EN.pdf")).unwrap(), "Resume EN.pdf");
+}
+
+#[test]
+fn the_last_ticks_are_remembered_and_a_removed_template_drops_out() {
+    let dir = tempdir().unwrap();
+    let store = store(&dir, &Bin::default());
+    let places = Places { settings_file: dir.path().join("settings.json"), suggested: dir.path().join("Suggested"), sync_folders: vec![] };
+    store.add_templates("resume", &[source(&dir, "Resume EN.pdf"), source(&dir, "Resume DE.pdf")]).unwrap();
+    assert!(places.last_ticks().is_empty());
+
+    places.set_last_ticks(&[pick("resume", "Resume EN.pdf"), pick("resume", "Resume DE.pdf")]).unwrap();
+    store.remove_template("resume", "Resume DE.pdf").unwrap();
+
+    assert_eq!(places.last_ticks().len(), 2);
+    assert_eq!(store.templates().unwrap().still_there(&places.last_ticks()), [pick("resume", "Resume EN.pdf")]);
 }
