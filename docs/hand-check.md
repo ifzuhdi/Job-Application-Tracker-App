@@ -115,3 +115,11 @@ screen can judge. Tick each line, and write what went wrong under it.
 - [ ] Rename the job folder in Explorer: the page says it is not there any more.
 - [ ] First start of this version: a bar says how many existing folders were connected, and
       those jobs list their folders. On the next start the bar does not come back.
+
+## Already applied
+
+- [ ] New, paste the link of a job you applied to (with `?utm_source=x` added): "You applied to
+      this job before" shows the date and result. "Open the earlier one" opens it; Save still saves.
+- [ ] Type the same company, city and title with "(m/w/d)" or one typo: the warning shows.
+      A different city or "Junior" in place of "Senior": no warning.
+

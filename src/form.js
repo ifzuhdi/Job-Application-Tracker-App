@@ -42,6 +42,30 @@ const form = (() => {
     $('#tracking-hint').textContent = [statusName(element.elements.status.value), applied && `applied ${applied}`].filter(Boolean).join(' · ');
   }
 
+  /** Warns when the job looks like one applied to before. Saving still works. */
+  let asked = 0;
+  let earlierId = null;
+  async function checkEarlier() {
+    const mine = ++asked;
+    const fields = Object.fromEntries(new FormData(element));
+    const found = await invoke('earlier', { fields, except: editing }).catch(() => []);
+    if (mine !== asked) return;
+    const app = state.apps.find((a) => a.id === found[0]);
+    earlierId = app?.id ?? null;
+    $('#form-earlier').hidden = !app;
+    if (!app) return;
+    const result = app.status === 'no_answer' ? 'No answer yet'
+      : `${statusName(app.status)}${app.status_date ? ` on ${showDate(app.status_date)}` : ''}`;
+    $('#form-earlier-when').textContent = [app.applied_date && showDate(app.applied_date), result].filter(Boolean).join(' · ');
+  }
+  let waiting;
+  const checkSoon = () => { clearTimeout(waiting); waiting = setTimeout(checkEarlier, 250); };
+  $('#form-earlier-open').addEventListener('click', () => {
+    if (!earlierId) return;
+    dialog.close();
+    showJob(earlierId);
+  });
+
   function values(app) {
     return {
       job_title: app.job_title, company: app.company, city: app.city, link: app.link, notes: app.notes,
@@ -70,11 +94,14 @@ const form = (() => {
     for (const [name, value] of Object.entries(shown)) element.elements[name].value = value ?? '';
     checkLengths();
     trackingHint();
+    $('#form-earlier').hidden = true;
+    checkEarlier();
     dialog.showModal();
     element.elements[field].focus();
   }
 
-  element.addEventListener('input', () => {
+  element.addEventListener('input', (event) => {
+    if (['job_title', 'company', 'city', 'link'].includes(event.target.name)) checkSoon();
     problem.hidden = true;
     checkLengths();
     trackingHint();
