@@ -3,7 +3,7 @@ use rusqlite::{Connection, ErrorCode};
 use crate::{Error, Result};
 
 /// Version of the database layout, kept in SQLite's `user_version`.
-pub(crate) const VERSION: i64 = 7;
+pub(crate) const VERSION: i64 = 8;
 
 /// The layout version of a database that reads as sound; `Error::Damaged` otherwise.
 pub(crate) fn check(db: &Connection) -> Result<i64> {
@@ -119,6 +119,15 @@ pub(crate) fn migrate(db: &Connection, found: i64) -> Result<()> {
             "BEGIN;
              CREATE TABLE removed (id TEXT PRIMARY KEY);
              PRAGMA user_version = 7;
+             COMMIT;",
+        )?;
+    }
+    if found < 8 {
+        // The job's folder, relative to the working folder so moving it keeps the link.
+        db.execute_batch(
+            "BEGIN;
+             ALTER TABLE applications ADD COLUMN folder TEXT;
+             PRAGMA user_version = 8;
              COMMIT;",
         )?;
     }
