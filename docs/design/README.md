@@ -39,7 +39,8 @@ Phase 3 screen is drawn by `Phase3`; each `P3...` file only sets its `screen` an
 ## Phase 3
 
 - The job page shows only the job folder, in two groups, PDFs and Other files, each with its
-  count. Subfolders are listed under Other files. The posting PDF is the first PDF.
+  count. Subfolders are listed under Other files. The posting PDF is the first PDF. Each
+  row's Open is grey like the other row actions, so the accent is not repeated on every row.
 - Add files and Add from templates sit beside Open folder. A dashed drop place closes the
   folder section; while files are dragged over, the whole section turns the selection color
   with an accent edge and says how many files will be copied.
@@ -47,8 +48,8 @@ Phase 3 screen is drawn by `Phase3`; each `P3...` file only sets its `screen` an
 - Template ticks are grouped by category under a small grey label. The form shows them in two
   columns, with Add files and its own drop place below; the job page opens them in a popup
   whose main button counts the ticked files.
-- The posting PDF reports in the card at the top of the form: saving (spinner), saved (green
-  tick), or could not be made (neutral warning, the job still saves).
+- The posting PDF reports in the card at the top of the form: saving (spinner), saved (a tick
+  in the text color), or could not be made (neutral warning, the job still saves).
 - A missing company is marked like the missing city: text-colored border and label, and a
   line saying why. A refused Save shows a bordered note at the top of the form.
 - The same-name warning shows the existing folder with "Look inside", the dated name a new
