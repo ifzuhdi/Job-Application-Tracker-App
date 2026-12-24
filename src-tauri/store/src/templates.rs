@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::copy::copy_into;
 use crate::folder::TEMPLATES;
@@ -32,6 +32,23 @@ pub struct TemplateGroup {
 pub struct TemplateFile {
     pub name: String,
     pub size: u64,
+}
+
+/// One ticked template, by its category and file name.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TemplatePick {
+    pub category: String,
+    pub name: String,
+}
+
+impl Templates {
+    /// The picks whose template is still there; one removed since simply drops out.
+    pub fn still_there(&self, picks: &[TemplatePick]) -> Vec<TemplatePick> {
+        let there = |pick: &&TemplatePick| {
+            self.groups.iter().any(|g| g.key == pick.category && g.files.iter().any(|f| f.name == pick.name))
+        };
+        picks.iter().filter(there).cloned().collect()
+    }
 }
 
 /// Makes `Templates` and its category folders in the working folder, empty, when missing.
@@ -77,6 +94,26 @@ impl Store {
     pub fn add_templates(&self, category: &str, sources: &[PathBuf]) -> Result<Added> {
         let folder = self.category_folder(category)?;
         copy_into(&folder, sources)
+    }
+
+    /// Copies ticked templates into a job's folder under their own names; a name taken there is
+    /// numbered. A template that is gone is left out and named.
+    pub fn add_from_templates(&self, id: &str, picks: &[TemplatePick]) -> Result<Added> {
+        let folder = self.job_folder(id)?;
+        if !folder.there {
+            return Err(Error::refused("This job's folder is not there any more"));
+        }
+        let mut sources = Vec::new();
+        let mut gone = Vec::new();
+        for pick in picks {
+            match self.template_path(&pick.category, &pick.name) {
+                Ok(path) => sources.push(path),
+                Err(_) => gone.push(pick.name.clone()),
+            }
+        }
+        let mut added = copy_into(&folder.path, &sources)?;
+        added.skipped.extend(gone);
+        Ok(added)
     }
 
     /// Sends one template to the Recycle Bin.

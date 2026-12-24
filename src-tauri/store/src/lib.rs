@@ -24,7 +24,7 @@ pub use checks::LIMITS;
 pub use change::{ChangePreview, ChangeReport, How, Step};
 pub use copy::{Added, Copied};
 pub use documents::Document;
-pub use templates::{TemplateFile, TemplateGroup, Templates, CATEGORIES};
+pub use templates::{TemplateFile, TemplateGroup, TemplatePick, Templates, CATEGORIES};
 pub use error::{Error, Result};
 pub use find::{Counts, Found, Query, SORTS};
 pub use folder::{Area, FolderPreview, Opened, Places, Sidebar, WindowPlace};

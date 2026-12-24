@@ -68,6 +68,8 @@ struct Settings {
     theme: String,
     window: Option<WindowPlace>,
     sidebar: Option<Sidebar>,
+    /// The templates ticked last, offered ticked next time.
+    ticks: Vec<crate::TemplatePick>,
 }
 
 /// Where the window was left, in screen pixels.
@@ -249,6 +251,15 @@ impl Places {
 
     pub fn set_sidebar(&self, sidebar: Sidebar) -> Result<()> {
         self.save(&Settings { sidebar: Some(sidebar.held()), ..self.read_settings()? })
+    }
+
+    /// The templates ticked last time, as they were ticked.
+    pub fn last_ticks(&self) -> Vec<crate::TemplatePick> {
+        self.settings().ticks
+    }
+
+    pub fn set_last_ticks(&self, ticks: &[crate::TemplatePick]) -> Result<()> {
+        self.save(&Settings { ticks: ticks.to_vec(), ..self.read_settings()? })
     }
 
     fn settings(&self) -> Settings {

@@ -418,6 +418,7 @@ const form = (() => {
     problem.hidden = true;
     $('#form-refused').hidden = true;
     needCompany(false);
+    showFormFiles(!app);
     $('#tracking').open = false;
     $('#form-heading').textContent = app ? 'Edit application' : 'New application';
     const shown = app ? values(app) : { applied_date: germanToday(), status: 'no_answer' };
@@ -445,9 +446,65 @@ const form = (() => {
     $('#company-problem').hidden = !missing;
   }
 
+  /* Files for a new job: ticked templates and added files, copied in once it is saved. */
+  let formFiles = [];
+  let ticksShown = false;
+
+  async function showFormFiles(shown) {
+    formFiles = [];
+    ticksShown = false;
+    showAdded();
+    $('#form-files').hidden = !shown;
+    $('#form-ticks').replaceChildren();
+    if (!shown) return;
+    try {
+      const { templates, ticked } = await invoke('template_picker');
+      $('#form-ticks').replaceChildren(...templateTicks(templates, ticked, false));
+      ticksShown = true;
+    } catch {
+      // Without a working folder there are no templates; the form still saves as usual.
+      $('#form-files').hidden = true;
+    }
+  }
+
+  function showAdded() {
+    $('#form-added').replaceChildren(...formFiles.map((path, at) => {
+      const name = path.split(/[\\/]/).pop();
+      return folderRow(name, 'Copied in when you save', 'Remove', () => { formFiles.splice(at, 1); showAdded(); }, false);
+    }));
+  }
+
+  function addToForm(paths) {
+    formFiles.push(...paths.filter((path) => !formFiles.includes(path)));
+    showAdded();
+  }
+  $('#form-add-files').addEventListener('click', async () => addToForm(await invoke('pick_files')));
+  dropPlaces['form-files'] = (target, paths) => addToForm(paths);
+
+  /** Copies the new job's files in. The job is saved already, so a failure is only reported. */
+  async function copyFormFiles(app) {
+    const result = { copied: [], skipped: [] };
+    try {
+      if (ticksShown) {
+        const fromTemplates = await invoke('add_from_templates', { id: app.id, picks: pickedTicks($('#form-ticks')) });
+        result.copied.push(...fromTemplates.copied);
+        result.skipped.push(...fromTemplates.skipped);
+      }
+      if (formFiles.length) {
+        const fromFiles = await invoke('add_files', { id: app.id, paths: formFiles });
+        result.copied.push(...fromFiles.copied);
+        result.skipped.push(...fromFiles.skipped);
+      }
+    } catch (message) {
+      state.problems = { id: app.id, texts: [`The job is saved, but its files could not all be copied in: ${message}`] };
+    }
+    if (result.copied.length || result.skipped.length) added = { id: app.id, text: addedText(result) };
+  }
+
   /** Saves the job; the form closes only once it is saved. */
   async function send(fields) {
     const app = editing ? await invoke('update', { id: editing, fields }) : await invoke('create', { fields });
+    if (!editing) await copyFormFiles(app);
     dialog.close();
     await saved(app);
   }

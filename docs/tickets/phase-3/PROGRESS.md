@@ -12,8 +12,8 @@ Spec: `docs/phase-3-spec.md`. States: todo, in progress, merged, skipped.
 | 05 | [Folder column in the CSV export](05-export-folder-column.md) | Features | #82 | 02 | merged | [#101](https://github.com/ifzuhdi/Job-Application-Tracker-App/pull/101) |  |
 | 06 | [Job folder listed as PDFs and Other files](06-pdfs-and-other-files.md) | Features | #83 | 02 | merged | [#102](https://github.com/ifzuhdi/Job-Application-Tracker-App/pull/102) |  |
 | 07 | [Add files and drops copy into the job folder](07-add-files.md) | Features | #84 | 06 | merged | [#103](https://github.com/ifzuhdi/Job-Application-Tracker-App/pull/103) |  |
-| 08 | [Templates folder and the Templates section in Settings](08-templates-in-settings.md) | Features | #85 | 07 | in progress |  |  |
-| 09 | [Template picker in the form and Add from templates on the job page](09-template-picker.md) | Features | #86 | 03, 08 | todo |  |  |
+| 08 | [Templates folder and the Templates section in Settings](08-templates-in-settings.md) | Features | #85 | 07 | merged | [#104](https://github.com/ifzuhdi/Job-Application-Tracker-App/pull/104) |  |
+| 09 | [Template picker in the form and Add from templates on the job page](09-template-picker.md) | Features | #86 | 03, 08 | in progress |  |  |
 | 10 | [Calendar for every date field](10-calendar.md) | Features | #87 | 01 | todo |  |  |
 | 11 | [Save the posting as a PDF when a link is read](11-posting-pdf.md) | Features | #88 | 03 | todo |  |  |
 | 12 | [Copy the owner's attached files into job folders (one-off)](12-owner-data-copy.md) | Features | #89 | 02 | skipped |  | Needs the owner: real data, pairing choices and a yes. |
