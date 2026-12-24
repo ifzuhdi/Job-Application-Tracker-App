@@ -19,9 +19,9 @@ Spec: `docs/phase-3-spec.md`. States: todo, in progress, merged, skipped.
 | 12 | [Copy the owner's attached files into job folders (one-off)](12-owner-data-copy.md) | Features | #89 | 02 | skipped |  | Needs the owner: real data, pairing choices and a yes. |
 | 13 | [R1 Repo structure](13-repo-structure.md) | Release readiness | #90 | 02 | merged | [#108](https://github.com/ifzuhdi/Job-Application-Tracker-App/pull/108) |  |
 | 14 | [R2 Git hygiene](14-git-hygiene.md) | Release readiness | #91 | 13 | merged | [#108](https://github.com/ifzuhdi/Job-Application-Tracker-App/pull/108) |  |
-| 15 | [R3 Secrets and history audit](15-history-audit.md) | Release readiness | #92 | 14 | in progress |  |  |
-| 16 | [R4 License and third-party notices](16-license-notices.md) | Release readiness | #93 | 13 | todo |  |  |
-| 17 | [R5 README, CHANGELOG, CONTRIBUTING, SECURITY](17-readme-and-docs.md) | Release readiness | #94 | 13, 16 | todo |  |  |
+| 15 | [R3 Secrets and history audit](15-history-audit.md) | Release readiness | #92 | 14 | merged | [#109](https://github.com/ifzuhdi/Job-Application-Tracker-App/pull/109) |  |
+| 16 | [R4 License and third-party notices](16-license-notices.md) | Release readiness | #93 | 13 | in progress |  | MIT license is provisional until the owner confirms. |
+| 17 | [R5 README, CHANGELOG, CONTRIBUTING, SECURITY](17-readme-and-docs.md) | Release readiness | #94 | 13, 16 | skipped |  | All done except screenshots: the private-data hook blocks images, and allowing docs/screenshots needs the owner's OK. |
 | 18 | [R6 Reproducible release build and CI release](18-release-build.md) | Release readiness | #95 | 14 | todo |  |  |
 | 19 | [R7 Branch policy](19-branch-policy.md) | Release readiness | #96 | — | todo |  |  |
 | 20 | [R8 Go-public checklist](20-go-public-checklist.md) | Release readiness | #97 | 15, 16, 17, 18, 19 | todo |  |  |
