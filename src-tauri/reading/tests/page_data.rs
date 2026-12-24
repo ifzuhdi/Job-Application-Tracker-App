@@ -22,6 +22,9 @@ impl Outside for Saved {
         self.asked.borrow_mut().push(url.into());
         self.page.clone()
     }
+    fn render(&self, _url: &str) -> Result<String, Failure> {
+        self.page.clone().map(|page| page.html)
+    }
 }
 
 fn posting(json: &str) -> String {

@@ -5,7 +5,7 @@
 mod page;
 mod web;
 
-pub use web::Web;
+pub use web::{Web, MOST_RENDERED};
 
 use serde::Serialize;
 use std::fmt;
@@ -27,6 +27,8 @@ pub struct Fetched {
 /// What reading needs from outside.
 pub trait Outside {
     fn fetch(&self, url: &str) -> Result<Fetched, Failure>;
+    /// The page as a browser shows it after its scripts ran, from a hidden window.
+    fn render(&self, url: &str) -> Result<String, Failure>;
 }
 
 /// Why a posting could not be read. Each says what to do next.
@@ -39,6 +41,7 @@ pub enum Failure {
     TooLarge,
     TooSlow,
     Broken,
+    NoText,
 }
 
 impl fmt::Display for Failure {
@@ -52,6 +55,7 @@ impl fmt::Display for Failure {
             Failure::TooLarge => write!(f, "The page is too large to read. {NEXT}"),
             Failure::TooSlow => write!(f, "The site took too long to answer. {NEXT}"),
             Failure::Broken => write!(f, "The page could not be read. {NEXT}"),
+            Failure::NoText => write!(f, "Paste the posting text first"),
         }
     }
 }
@@ -82,9 +86,19 @@ pub fn read(source: Source, outside: &dyn Outside, found: &mut dyn FnMut(&'stati
             let fetched = outside.fetch(&link)?;
             let mut draft = Draft { source: host(&fetched.url).or_else(|| host(&link)).unwrap_or_default(), link, ..Draft::default() };
             page::declared(&fetched.html, &mut draft, found);
+            // A page that shows nothing without scripts is read again as a browser shows it.
+            if draft.job_title.is_none() && page::words(&fetched.html) < page::FEW_WORDS {
+                let rendered = outside.render(&fetched.url)?;
+                page::declared(&rendered, &mut draft, found);
+            }
             Ok(draft)
         }
-        Source::Text(_) => Ok(Draft { source: "text".into(), ..Draft::default() }),
+        Source::Text(text) => {
+            if text.trim().is_empty() {
+                return Err(Failure::NoText);
+            }
+            Ok(Draft { source: "text".into(), ..Draft::default() })
+        }
     }
 }
 
