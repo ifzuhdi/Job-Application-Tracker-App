@@ -64,7 +64,48 @@ struct Settings {
     working_folder: Option<PathBuf>,
     /// One of `THEMES`, or empty.
     theme: String,
+    window: Option<WindowPlace>,
+    sidebar: Option<Sidebar>,
 }
+
+/// Where the window was left, in screen pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct WindowPlace {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+    pub maximized: bool,
+}
+
+/// The usable part of one screen, without the taskbar, in screen pixels.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Area {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Sidebar {
+    pub width: u32,
+    pub hidden: bool,
+}
+
+impl Sidebar {
+    pub const NARROWEST: u32 = 240;
+    pub const WIDEST: u32 = 420;
+    pub const USUAL: Sidebar = Sidebar { width: 320, hidden: false };
+
+    fn held(self) -> Sidebar {
+        Sidebar { width: self.width.clamp(Self::NARROWEST, Self::WIDEST), ..self }
+    }
+}
+
+/// How much of the title bar must lie on a screen for the window to be found and moved.
+const GRAB_WIDTH: i64 = 100;
+const GRAB_HEIGHT: i64 = 32;
 
 impl Places {
     pub fn open(&self, outside: Outside) -> Result<Opened> {
@@ -176,6 +217,37 @@ impl Places {
         self.save(&Settings { theme: theme.into(), ..self.read_settings()? })
     }
 
+    /// Where to open the window: where it was left if that is still on a screen, otherwise
+    /// about four fifths of the first screen's usable area, centred.
+    pub fn window_place(&self, screens: &[Area]) -> WindowPlace {
+        if let Some(left) = self.settings().window.filter(|left| screens.iter().any(|area| grabbable(left, area))) {
+            return left;
+        }
+        let Some(screen) = screens.first() else {
+            return WindowPlace { x: 0, y: 0, width: 1280, height: 850, maximized: false };
+        };
+        let (width, height) = (four_fifths(screen.width), four_fifths(screen.height));
+        WindowPlace {
+            x: screen.x + ((screen.width - width) / 2) as i32,
+            y: screen.y + ((screen.height - height) / 2) as i32,
+            width,
+            height,
+            maximized: false,
+        }
+    }
+
+    pub fn remember_window(&self, place: WindowPlace) -> Result<()> {
+        self.save(&Settings { window: Some(place), ..self.read_settings()? })
+    }
+
+    pub fn sidebar(&self) -> Sidebar {
+        self.settings().sidebar.unwrap_or(Sidebar::USUAL).held()
+    }
+
+    pub fn set_sidebar(&self, sidebar: Sidebar) -> Result<()> {
+        self.save(&Settings { sidebar: Some(sidebar.held()), ..self.read_settings()? })
+    }
+
     fn settings(&self) -> Settings {
         self.read_settings().unwrap_or_default()
     }
@@ -204,6 +276,21 @@ impl Places {
         fs::rename(&draft, &self.settings_file)?;
         Ok(())
     }
+}
+
+fn four_fifths(length: u32) -> u32 {
+    (f64::from(length) * 0.8).round() as u32
+}
+
+/// True when enough of the window's title bar lies on `area` to grab it.
+fn grabbable(window: &WindowPlace, area: &Area) -> bool {
+    let (left, top) = (i64::from(window.x), i64::from(window.y));
+    let right = left + i64::from(window.width);
+    let (area_left, area_top) = (i64::from(area.x), i64::from(area.y));
+    let (area_right, area_bottom) = (area_left + i64::from(area.width), area_top + i64::from(area.height));
+    let wide = right.min(area_right) - left.max(area_left);
+    let high = (top + GRAB_HEIGHT).min(area_bottom) - top.max(area_top);
+    wide >= GRAB_WIDTH && high >= GRAB_HEIGHT
 }
 
 /// Windows ignores case in paths.
