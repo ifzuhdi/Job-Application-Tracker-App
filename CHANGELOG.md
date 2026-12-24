@@ -1,0 +1,33 @@
+# Changelog
+
+## Unreleased
+
+Phase 3: one folder per job.
+
+- Every saved job has its folder; the company is required.
+- A folder with the same name is offered, with the choice to make a dated one.
+- The job page lists the folder as PDFs and other files, and files can be added by picker or drop.
+- Templates: keep résumés, cover letters and certificates once, and tick them into a job.
+- Every date is picked on a calendar.
+- A posting read from a link is saved as a PDF in the job folder.
+- The CSV export has one `Folder` column instead of the attached-file columns.
+- The import from the old app is gone.
+
+## 0.2.0
+
+Phase 2: less typing.
+
+- Fill in a new application from a posting link or pasted text, optionally sorted by a model on
+  this PC.
+- A folder for each job, and a warning when you applied for it before.
+- An overview: this week, a calendar, where applications end up, how long answers take and
+  applications per day.
+- Light and dark themes, a resizable sidebar, and the window opens where you left it.
+
+## 0.1.0
+
+Phase 1: the app in Rust.
+
+- Applications with every field, a status timeline, search, filters and sorting.
+- A working folder you choose, with move, copy and start fresh.
+- Backups, a CSV export and an installer.
