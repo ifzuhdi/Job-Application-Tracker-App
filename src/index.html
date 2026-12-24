@@ -11,12 +11,11 @@
   <nav aria-label="Applications">
     <div class="side-head">
       <div class="title-row">
-        <h1>Applications</h1>
+        <button type="button" id="to-overview" aria-current="true" title="Overview (Esc)">Overview</button>
         <button type="button" data-new title="New application (Ctrl+N)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New
         </button>
       </div>
-      <div id="counters" class="counters"></div>
       <div class="find-row">
         <input type="search" id="search" aria-label="Search applications" placeholder="Search" title="Search (/)">
         <button type="button" id="filter-toggle" popovertarget="filters" aria-label="Filter and sort" title="Filter and sort">
@@ -321,6 +320,7 @@
 <script src="form.js"></script>
 <script src="documents.js"></script>
 <script src="find.js"></script>
+<script src="overview.js"></script>
 <script src="settings.js"></script>
 <script src="sidebar.js"></script>
 <script src="app.js"></script>
