@@ -149,11 +149,20 @@
       </details>
     </div>
     <div class="dialog-buttons">
+      <button type="button" class="outline hide-reading" id="hide-reading" hidden>Hide while reading</button>
       <button type="button" data-close>Cancel</button>
       <button type="submit" class="primary" id="save">Save</button>
     </div>
   </form>
 </dialog>
+
+<div class="reading-bar" id="reading-bar" role="status" hidden>
+  <div class="reading-bar-head">
+    <span class="reading-bar-text"><b id="reading-bar-title"></b><span id="reading-bar-sub"></span></span>
+    <button type="button" id="reading-bar-show">Show</button>
+  </div>
+  <div class="reading-bar-track" role="progressbar" aria-label="Reading"><div id="reading-bar-fill"></div></div>
+</div>
 
 <dialog id="same-folder-dialog" class="small" role="alertdialog" aria-labelledby="same-folder-heading">
   <h2 id="same-folder-heading">A folder with this name is already there</h2>

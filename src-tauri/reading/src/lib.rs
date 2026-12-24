@@ -78,18 +78,29 @@ pub struct Draft {
     pub quals: Option<String>,
 }
 
-/// Reads a posting. `found` hears each field, by its form name, as soon as it is known.
-pub fn read(source: Source, outside: &dyn Outside, found: &mut dyn FnMut(&'static str, &str)) -> Result<Draft, Failure> {
+/// What reading has to say while it works, so the form can show it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum News<'a> {
+    /// `downloading`, then `rendering` if the page needs a browser.
+    Stage(&'static str),
+    /// A field by its form name, as soon as it is known.
+    Field(&'static str, &'a str),
+}
+
+/// Reads a posting, telling `news` about each stage and each field found.
+pub fn read(source: Source, outside: &dyn Outside, news: &mut dyn FnMut(News)) -> Result<Draft, Failure> {
     match source {
         Source::Link(typed) => {
             let link = web_link(&typed).ok_or(Failure::NotALink)?;
+            news(News::Stage("downloading"));
             let fetched = outside.fetch(&link)?;
             let mut draft = Draft { source: host(&fetched.url).or_else(|| host(&link)).unwrap_or_default(), link, ..Draft::default() };
-            page::declared(&fetched.html, &mut draft, found);
+            page::declared(&fetched.html, &mut draft, &mut |name, value| news(News::Field(name, value)));
             // A page that shows nothing without scripts is read again as a browser shows it.
             if draft.job_title.is_none() && page::words(&fetched.html) < page::FEW_WORDS {
+                news(News::Stage("rendering"));
                 let rendered = outside.render(&fetched.url)?;
-                page::declared(&rendered, &mut draft, found);
+                page::declared(&rendered, &mut draft, &mut |name, value| news(News::Field(name, value)));
             }
             Ok(draft)
         }

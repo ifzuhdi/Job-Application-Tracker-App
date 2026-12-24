@@ -1,6 +1,6 @@
 //! Reading a link: the job data the page declares. Every page and company here is made up.
 use std::cell::RefCell;
-use tracker_reading::{read, Draft, Failure, Fetched, Outside, Source};
+use tracker_reading::{read, Draft, Failure, Fetched, News, Outside, Source};
 
 /// Serves one saved page and remembers what was asked for.
 struct Saved {
@@ -36,7 +36,7 @@ fn posting(json: &str) -> String {
 }
 
 fn link(outside: &Saved) -> Result<Draft, Failure> {
-    read(Source::Link("https://jobs.example.com/4821?utm_source=mail".into()), outside, &mut |_, _| {})
+    read(Source::Link("https://jobs.example.com/4821?utm_source=mail".into()), outside, &mut |_| {})
 }
 
 const FULL: &str = r#"{
@@ -136,7 +136,11 @@ fn a_salary_is_filled_only_when_it_is_a_yearly_amount() {
 fn every_found_field_is_reported_as_it_is_found() {
     let outside = Saved::page(&posting(FULL));
     let mut found = Vec::new();
-    read(Source::Link("https://jobs.example.com/4821".into()), &outside, &mut |name, value| found.push((name, value.to_string()))).unwrap();
+    read(Source::Link("https://jobs.example.com/4821".into()), &outside, &mut |news| {
+        if let News::Field(name, value) = news {
+            found.push((name, value.to_string()))
+        }
+    }).unwrap();
     let names: Vec<_> = found.iter().map(|(name, _)| *name).collect();
     assert_eq!(names, ["job_title", "company", "city", "salary", "currency", "posted_date", "deadline"]);
     assert_eq!(found[2].1, "Bremen");
@@ -146,13 +150,13 @@ fn every_found_field_is_reported_as_it_is_found() {
 fn only_web_links_are_fetched() {
     for typed in ["ftp://jobs.example.com/1", "javascript:alert(1)", "file:///C:/jobs.html", "jobs.example.com/1", "https://", ""] {
         let outside = Saved::page(&posting(FULL));
-        let failure = read(Source::Link(typed.into()), &outside, &mut |_, _| {}).unwrap_err();
+        let failure = read(Source::Link(typed.into()), &outside, &mut |_| {}).unwrap_err();
         assert_eq!(failure, Failure::NotALink, "{typed}");
         assert!(outside.asked.borrow().is_empty(), "{typed}");
     }
     // Spaces around a pasted link are fine.
     let outside = Saved::page(&posting(FULL));
-    assert!(read(Source::Link("  https://jobs.example.com/4821\n".into()), &outside, &mut |_, _| {}).is_ok());
+    assert!(read(Source::Link("  https://jobs.example.com/4821\n".into()), &outside, &mut |_| {}).is_ok());
 }
 
 #[test]
