@@ -43,6 +43,25 @@ pub fn titled(title: &str) -> Fields {
     Fields { job_title: title.into(), ..Default::default() }
 }
 
+/// Wednesday 16 December 2026, 11:00 in Germany.
+pub fn wednesday() -> DateTime<Utc> {
+    at(2026, 12, 16, 10, 0)
+}
+
+/// A new application applied for on `date`. Returns its id.
+pub fn applied(store: &mut Store, title: &str, date: &str) -> String {
+    store.create(Fields { applied_date: date.into(), ..titled(title) }).unwrap().id
+}
+
+/// The titles of the applications `ids`, sorted, so a test reads by name.
+pub fn titles_of(store: &Store, ids: &[String]) -> Vec<String> {
+    let apps = store.list().unwrap();
+    let mut titles: Vec<String> =
+        ids.iter().map(|id| apps.iter().find(|app| &app.id == id).unwrap().job_title.clone()).collect();
+    titles.sort();
+    titles
+}
+
 /// A made-up PDF, written where the user might keep it.
 pub fn pdf(dir: &TempDir, name: &str) -> PathBuf {
     let path = dir.path().join("Downloads").join(name);

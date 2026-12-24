@@ -8,9 +8,9 @@ use std::path::{Component, Path, PathBuf};
 
 use serde::Serialize;
 
+use crate::folder::JOB;
 use crate::{Application, Error, Result, Store};
 
-const JOB: &str = "Job";
 /// Written when the existing folders were copied by hand: application id to a folder under
 /// `Job`, such as `Company\\[City] Job name`. Read once, never changed.
 const MAP: &str = "folder-map.json";

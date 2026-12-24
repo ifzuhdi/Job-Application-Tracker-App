@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::{backups, Error, Outside, Result, Store};
 
 pub(crate) const DATA: &str = "Tracker Data";
-const JOB: &str = "Job";
+pub(crate) const JOB: &str = "Job";
 /// Made inside a chosen folder that holds other things, so a later move takes only our files.
 const OWN_SUBFOLDER: &str = "Job Application";
 /// The looks to choose from. The first stands where nothing is chosen.
@@ -294,7 +294,7 @@ fn grabbable(window: &WindowPlace, area: &Area) -> bool {
 }
 
 /// Windows ignores case in paths.
-fn parts(path: &Path) -> Vec<String> {
+pub(crate) fn parts(path: &Path) -> Vec<String> {
     path.components().map(|c| c.as_os_str().to_string_lossy().to_lowercase()).collect()
 }
 

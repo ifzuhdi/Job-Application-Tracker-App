@@ -7,11 +7,6 @@ fn applied(store: &mut Store, date: &str) {
     store.create(Fields { job_title: "Tester".into(), applied_date: date.into(), ..Default::default() }).unwrap();
 }
 
-/// Wednesday 16 December 2026 in Germany.
-fn wednesday() -> chrono::DateTime<chrono::Utc> {
-    at(2026, 12, 16, 10, 0)
-}
-
 fn per_day(store: &Store, period: &str) -> PerDay {
     store.overview(period).unwrap().per_day
 }

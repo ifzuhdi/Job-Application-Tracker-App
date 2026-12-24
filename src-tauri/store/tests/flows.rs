@@ -2,30 +2,11 @@ mod common;
 use common::*;
 use std::collections::BTreeMap;
 use tempfile::tempdir;
-use tracker_store::{Fields, Overview, Store};
-
-/// Wednesday 16 December 2026 in Germany.
-fn wednesday() -> chrono::DateTime<chrono::Utc> {
-    at(2026, 12, 16, 10, 0)
-}
-
-fn applied(store: &mut Store, title: &str, date: &str) -> String {
-    store.create(Fields { job_title: title.into(), applied_date: date.into(), ..Default::default() }).unwrap().id
-}
+use tracker_store::{Overview, Store};
 
 /// Each link as "from > to" with the titles that took it, so a test reads like the diagram.
 fn links(store: &Store, overview: &Overview) -> BTreeMap<String, Vec<String>> {
-    let apps = store.list().unwrap();
-    let title = |id: &String| apps.iter().find(|app| &app.id == id).unwrap().job_title.clone();
-    overview
-        .flows
-        .iter()
-        .map(|link| {
-            let mut titles: Vec<String> = link.ids.iter().map(title).collect();
-            titles.sort();
-            (format!("{} > {}", link.from, link.to), titles)
-        })
-        .collect()
+    overview.flows.iter().map(|link| (format!("{} > {}", link.from, link.to), titles_of(store, &link.ids))).collect()
 }
 
 fn expect(pairs: &[(&str, &[&str])]) -> BTreeMap<String, Vec<String>> {
@@ -153,9 +134,7 @@ fn waiting_longest_lists_up_to_five_open_applications_under_60_days_longest_firs
         [("58 days".into(), 58), ("40 days".into(), 40), ("30 days".into(), 30), ("20 days".into(), 20), ("10 days".into(), 10)]
     );
     // Not limited by the period: the longest waits are older than 30 days.
-    let mut past: Vec<String> = overview.no_reply.iter().map(title).collect();
-    past.sort();
-    assert_eq!(past, ["75 days", "90 days"]);
+    assert_eq!(titles_of(&store, &overview.no_reply), ["75 days", "90 days"]);
 }
 
 #[test]
