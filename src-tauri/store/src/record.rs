@@ -19,6 +19,8 @@ pub struct Application {
     pub events: Vec<Event>,
     /// In the order they were attached.
     pub documents: Vec<crate::Document>,
+    /// The job's folder relative to the working folder, with "/" between parts.
+    pub folder: Option<String>,
     pub salary: Option<f64>,
     pub currency: String,
     /// `YYYY-MM-DD`

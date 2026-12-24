@@ -110,13 +110,16 @@ impl Store {
             add_event(&change, &app.id, &app.status, app.status_date.as_deref(), "", (self.outside.clock)())?;
         }
         change.commit()?;
-        self.get(&app.id)
+        let mut app = self.get(&app.id)?;
+        self.make_folder(&mut app);
+        Ok(app)
     }
 
     /// Replaces every field the form holds.
     pub fn update(&mut self, id: &str, fields: Fields) -> Result<Application> {
         let mut app = self.get(id)?;
         let (before, dated) = (app.status.clone(), app.status_date.clone());
+        let had_company = !app.company.is_empty();
         apply(&mut app, fields)?;
         let now = (self.outside.clock)();
         app.updated_at = stamp(now);
@@ -147,7 +150,12 @@ impl Store {
             None => {}
         }
         change.commit()?;
-        self.get(id)
+        let mut app = self.get(id)?;
+        // A job saved without a company gets its folder once it has one.
+        if !had_company {
+            self.make_folder(&mut app);
+        }
+        Ok(app)
     }
 
     /// Sets the status on a date (today when empty) and records it in the timeline. Setting the
@@ -402,6 +410,7 @@ fn application(row: &Row) -> rusqlite::Result<Application> {
         waiting_days: None,
         events: Vec::new(),
         documents: Vec::new(),
+        folder: row.get("folder")?,
         notes: row.get("notes")?,
         profile: row.get("profile")?,
         tasks: row.get("tasks")?,
