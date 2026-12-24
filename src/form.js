@@ -528,6 +528,9 @@ const form = (() => {
     }
   }
 
+  // Dates are picked on the calendar, never typed.
+  for (const name of ['posted_date', 'deadline', 'status_date', 'applied_date', 'offer_date']) calendar.attach(element.elements[name]);
+
   element.addEventListener('input', (event) => {
     if (event.target.name) typed.add(event.target.name);
     if (event.target.name === 'company') needCompany(false);

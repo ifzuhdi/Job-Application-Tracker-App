@@ -72,7 +72,7 @@ function statusSection(app) {
     }, name))));
   if (!pending) return section;
 
-  const date = h('input', { 'aria-label': 'Date of this status', value: pending.date, class: 'date', oninput: () => { pending.date = date.value; } });
+  const date = calendar.attach(h('input', { 'aria-label': 'Date of this status', value: pending.date, class: 'date', oninput: () => { pending.date = date.value; } }));
   const note = h('input', { 'aria-label': 'Note', value: pending.note, placeholder: 'Add a note (optional)', class: 'note-input', oninput: () => { pending.note = note.value; } });
   const save = h('button', { type: 'submit', class: 'strong' }, pending.status === app.status ? 'Save date' : 'Save status');
   const problem = h('p', { class: 'problem', role: 'alert', hidden: true });
