@@ -2,6 +2,7 @@
 
 mod commands;
 mod places;
+mod window;
 
 use std::sync::Mutex;
 
@@ -23,15 +24,19 @@ pub fn run() {
             let places = places::find(app)?;
             if let Some(window) = app.get_webview_window("main") {
                 commands::dress(&window, places.theme());
+                window::open(&window, places.clone());
             }
             app.manage(Mutex::new(commands::Session::new(places)));
             app.manage(commands::Stop::default());
             Ok(())
         })
+        .on_window_event(window::follow)
         .invoke_handler(tauri::generate_handler![
             commands::startup,
             commands::theme,
             commands::set_theme,
+            commands::sidebar,
+            commands::set_sidebar,
             commands::preview_folder,
             commands::choose_folder,
             commands::pick_folder,
