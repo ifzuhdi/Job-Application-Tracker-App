@@ -1,9 +1,10 @@
+use std::collections::HashMap;
 use std::path::Path;
 
 use chrono::{DateTime, SecondsFormat, Utc};
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
-use crate::{checks, dates, schema, Application, Error, Fields, Result};
+use crate::{checks, dates, schema, Application, Error, Event, Fields, Result};
 
 /// The current time, handed in from outside so tests can set it.
 pub type Clock = Box<dyn Fn() -> DateTime<Utc> + Send>;
@@ -27,6 +28,7 @@ impl Store {
         std::fs::create_dir_all(data_dir)?;
         let db = Connection::open(data_dir.join(DATABASE_FILE))?;
         schema::migrate(&db)?;
+        db.pragma_update(None, "foreign_keys", true)?;
         Ok(Store { db, clock })
     }
 
@@ -36,7 +38,13 @@ impl Store {
             .db
             .prepare("SELECT * FROM applications ORDER BY applied_date DESC, created_at DESC")?;
         let rows = query.query_map([], application)?;
-        Ok(rows.collect::<rusqlite::Result<_>>()?)
+        let mut apps: Vec<Application> = rows.collect::<rusqlite::Result<_>>()?;
+        let mut events = self.events(None)?;
+        for app in &mut apps {
+            app.events = events.remove(&app.id).unwrap_or_default();
+            self.count_waiting(app);
+        }
+        Ok(apps)
     }
 
     pub fn create(&mut self, fields: Fields) -> Result<Application> {
@@ -58,17 +66,58 @@ impl Store {
             params![app.id, app.status, app.created_at],
         )?;
         write(&change, &app)?;
+        if app.status != "no_answer" {
+            add_event(&change, &app.id, &app.status, app.status_date.as_deref(), "", (self.clock)())?;
+        }
         change.commit()?;
-        Ok(app)
+        self.get(&app.id)
     }
 
     /// Replaces every field the form holds.
     pub fn update(&mut self, id: &str, fields: Fields) -> Result<Application> {
         let mut app = self.get(id)?;
+        let before = app.status.clone();
         apply(&mut app, fields)?;
-        app.updated_at = stamp((self.clock)());
-        write(&self.db, &app)?;
-        Ok(app)
+        let now = (self.clock)();
+        app.updated_at = stamp(now);
+        let change = self.db.transaction()?;
+        write(&change, &app)?;
+        if app.status != before {
+            add_event(&change, id, &app.status, app.status_date.as_deref(), "", now)?;
+        }
+        change.commit()?;
+        self.get(id)
+    }
+
+    /// Sets the status on a date (today when empty) and records it in the timeline.
+    pub fn set_status(&mut self, id: &str, status: &str, date: &str, note: &str) -> Result<Application> {
+        let status = checks::status(status)?;
+        let date = checks::date("status date", date)?;
+        let note = checks::text("note", "note", note)?;
+        let mut app = self.get(id)?;
+        let now = (self.clock)();
+        let date = date.unwrap_or_else(|| dates::today(now));
+        // Choosing "No answer" again is not a change.
+        let records = status != "no_answer" || app.status != "no_answer";
+        app.status = status.into();
+        app.status_date = (status != "no_answer").then(|| date.clone());
+        app.updated_at = stamp(now);
+        let change = self.db.transaction()?;
+        write(&change, &app)?;
+        if records {
+            add_event(&change, id, status, Some(&date), &note, now)?;
+        }
+        change.commit()?;
+        self.get(id)
+    }
+
+    pub fn remove_event(&mut self, id: &str, event: &str) -> Result<Application> {
+        let now = stamp((self.clock)());
+        let change = self.db.transaction()?;
+        change.execute("DELETE FROM events WHERE id = ?1 AND application_id = ?2", params![event, id])?;
+        change.execute("UPDATE applications SET updated_at = ?2 WHERE id = ?1", params![id, now])?;
+        change.commit()?;
+        self.get(id)
     }
 
     pub fn remove(&mut self, id: &str) -> Result<()> {
@@ -79,11 +128,58 @@ impl Store {
     }
 
     fn get(&self, id: &str) -> Result<Application> {
-        self.db
+        let mut app = self
+            .db
             .query_row("SELECT * FROM applications WHERE id = ?1", params![id], application)
             .optional()?
-            .ok_or_else(gone)
+            .ok_or_else(gone)?;
+        app.events = self.events(Some(id))?.remove(id).unwrap_or_default();
+        self.count_waiting(&mut app);
+        Ok(app)
     }
+
+    /// Timeline entries by application, for one application or all of them.
+    fn events(&self, id: Option<&str>) -> Result<HashMap<String, Vec<Event>>> {
+        let mut query = self
+            .db
+            .prepare("SELECT * FROM events WHERE ?1 IS NULL OR application_id = ?1 ORDER BY date, rowid")?;
+        let mut rows = query.query(params![id])?;
+        let mut events: HashMap<String, Vec<Event>> = HashMap::new();
+        while let Some(row) = rows.next()? {
+            events.entry(row.get("application_id")?).or_default().push(Event {
+                id: row.get("id")?,
+                status: row.get("status")?,
+                date: row.get("date")?,
+                note: row.get("note")?,
+            });
+        }
+        Ok(events)
+    }
+
+    fn count_waiting(&self, app: &mut Application) {
+        app.waiting_days = app
+            .applied_date
+            .as_deref()
+            .filter(|_| app.status == "no_answer")
+            .and_then(|applied| dates::days_between(applied, &dates::today((self.clock)())));
+    }
+}
+
+/// Adds a timeline entry dated `date`, or today.
+fn add_event(
+    db: &Connection,
+    application: &str,
+    status: &str,
+    date: Option<&str>,
+    note: &str,
+    now: DateTime<Utc>,
+) -> Result<()> {
+    let date = date.map_or_else(|| dates::today(now), str::to_string);
+    db.execute(
+        "INSERT INTO events (id, application_id, status, date, note, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![uuid::Uuid::new_v4().to_string(), application, status, date, note, stamp(now)],
+    )?;
+    Ok(())
 }
 
 fn gone() -> Error {
@@ -108,6 +204,8 @@ fn apply(app: &mut Application, fields: Fields) -> Result<()> {
     let applied_date = checks::date("applied date", &fields.applied_date)?;
     let offer_date = checks::date("offer issued date", &fields.offer_date)?;
     let currency = fields.currency.trim().to_uppercase();
+    let status = if fields.status.is_empty() { None } else { Some(checks::status(&fields.status)?) };
+    let status_date = checks::date("status date", &fields.status_date)?;
 
     app.job_title = job_title;
     app.company = company;
@@ -117,6 +215,10 @@ fn apply(app: &mut Application, fields: Fields) -> Result<()> {
     app.salary = salary;
     app.applied_date = applied_date;
     app.offer_date = offer_date;
+    if let Some(status) = status {
+        app.status = status.into();
+    }
+    app.status_date = if app.status == "no_answer" { None } else { status_date };
     app.currency = if currency.is_empty() { "EUR".into() } else { currency.chars().take(8).collect() };
     Ok(())
 }
@@ -124,11 +226,11 @@ fn apply(app: &mut Application, fields: Fields) -> Result<()> {
 fn write(db: &Connection, app: &Application) -> Result<()> {
     db.execute(
         "UPDATE applications SET job_title = ?2, company = ?3, city = ?4, link = ?5, status = ?6, salary = ?7,
-             currency = ?8, applied_date = ?9, offer_date = ?10, notes = ?11, updated_at = ?12
+             currency = ?8, applied_date = ?9, offer_date = ?10, notes = ?11, updated_at = ?12, status_date = ?13
          WHERE id = ?1",
         params![
             app.id, app.job_title, app.company, app.city, app.link, app.status, app.salary,
-            app.currency, app.applied_date, app.offer_date, app.notes, app.updated_at
+            app.currency, app.applied_date, app.offer_date, app.notes, app.updated_at, app.status_date
         ],
     )?;
     Ok(())
@@ -143,6 +245,9 @@ fn application(row: &Row) -> rusqlite::Result<Application> {
         link: row.get("link")?,
         salary: row.get("salary")?,
         offer_date: row.get("offer_date")?,
+        status_date: row.get("status_date")?,
+        waiting_days: None,
+        events: Vec::new(),
         notes: row.get("notes")?,
         status: row.get("status")?,
         applied_date: row.get("applied_date")?,

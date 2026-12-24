@@ -7,7 +7,14 @@ pub struct Application {
     pub company: String,
     pub city: String,
     pub link: String,
+    /// A key of [`STATUSES`].
     pub status: String,
+    /// `YYYY-MM-DD`, empty while there is no answer.
+    pub status_date: Option<String>,
+    /// Days since applying, while there is no answer.
+    pub waiting_days: Option<i64>,
+    /// Oldest first by their date.
+    pub events: Vec<Event>,
     pub salary: Option<f64>,
     pub currency: String,
     /// `YYYY-MM-DD`
@@ -17,6 +24,26 @@ pub struct Application {
     pub notes: String,
     pub created_at: String,
     pub updated_at: String,
+}
+
+/// The statuses and what they are called, in one place.
+pub const STATUSES: [(&str, &str); 6] = [
+    ("no_answer", "No answer"),
+    ("rejected", "Rejected"),
+    ("interview_1", "Interview 1"),
+    ("interview_2", "Interview 2"),
+    ("interview_3", "Interview 3"),
+    ("accepted", "Accepted"),
+];
+
+/// One timeline entry.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Event {
+    pub id: String,
+    pub status: String,
+    /// `YYYY-MM-DD`
+    pub date: String,
+    pub note: String,
 }
 
 /// What the form sends, as typed. The store reads and checks it.
@@ -33,4 +60,7 @@ pub struct Fields {
     pub applied_date: String,
     pub offer_date: String,
     pub notes: String,
+    /// Empty keeps the status as it is.
+    pub status: String,
+    pub status_date: String,
 }

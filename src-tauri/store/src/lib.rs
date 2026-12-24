@@ -12,5 +12,5 @@ mod store;
 pub use checks::LIMITS;
 pub use error::{Error, Result};
 pub use folder::{ExistingData, FolderPreview, Opened, Places};
-pub use record::{Application, Fields};
+pub use record::{Application, Event, Fields, STATUSES};
 pub use store::{Clock, Store, DATABASE_FILE};

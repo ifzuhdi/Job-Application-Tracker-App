@@ -24,6 +24,8 @@ pub fn run() {
             commands::update,
             commands::remove,
             commands::rules,
+            commands::set_status,
+            commands::remove_event,
         ])
         .run(tauri::generate_context!())
         .expect("the app could not start");
