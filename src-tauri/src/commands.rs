@@ -294,6 +294,12 @@ pub fn open_document(app: tauri::AppHandle, state: Shared, document: String) -> 
         .map_err(|e| format!("The file could not be opened: {e}"))
 }
 
+/// Earlier applications that look like the job in the form, newest first.
+#[tauri::command]
+pub fn earlier(state: Shared, fields: Fields, except: Option<String>) -> Result<Vec<String>, String> {
+    with(&state, |s| s.earlier(&fields, except.as_deref()))
+}
+
 /// Connects the folders of the existing applications from the map file, once.
 #[tauri::command]
 pub fn connect_folders(state: Shared) -> Result<Option<Connected>, String> {

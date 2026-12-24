@@ -58,6 +58,10 @@
     <h2 id="form-heading">New application</h2>
     <div class="dialog-body form-body">
       <p class="problem" id="form-problem" role="alert" hidden></p>
+      <div class="earlier" id="form-earlier" role="alert" hidden>
+        <span class="earlier-text"><b>You applied to this job before</b><span id="form-earlier-when"></span></span>
+        <button type="button" class="outline" id="form-earlier-open">Open the earlier one</button>
+      </div>
       <div class="grid">
         <label class="field wide">Job title · Required
           <input name="job_title" data-name="job title" placeholder="Optics Engineer (m/w/d)">
