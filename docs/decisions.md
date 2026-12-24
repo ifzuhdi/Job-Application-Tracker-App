@@ -22,3 +22,8 @@
 | Existing "job offer" PDFs | Imported and kept with the job posting, and can still be opened. |
 | Existing "other" PDFs | Go under **Certificates**. Flag any that looks like a resume or cover letter at import. |
 | Git | Commit at each major milestone. No private data, ever. |
+| Reading model | Qwen3 4B, Q4_K_M (2,5 GB), chosen by the owner ("4B, trim long pages") after the [measurement](model-measurement.md). Pages longer than 100 lines are trimmed to 100 lines from the first line with the job title. |
+| Model answers | Line numbers only, as lists; when a line is in two sections, the later one wins (qualifications, then tasks, then company profile). Title, company and city from the model are used only if they appear word for word on the page. |
+| Model runner | llama.cpp server b13689, shipped beside the app inside the installer and started only while reading, on 127.0.0.1 with a random port and key. Nothing is installed by hand. |
+| Model file | Downloaded on first use after asking, into the app's local data. Resumable and checked against its published SHA-256. The uninstaller asks whether to remove it. |
+
