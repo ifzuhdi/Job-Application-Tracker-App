@@ -31,23 +31,25 @@ function replace(app) {
   render();
 }
 
+/** What a date box was opened from: once this changes, the box is out of date. */
+const timelineOf = (app) => JSON.stringify([app.status, app.status_date, app.events]);
+
 /** What the date and note box starts with after `key` is pressed, or null for no box. */
 function pendingChoice(app, key, pending) {
   if (key === app.status) {
     if (key === 'no_answer') return null;
     // The status the job already has: its date and note, to correct.
-    const same = app.events.filter((e) => e.status === key);
-    const entry = same.findLast((e) => e.date === app.status_date) ?? same.at(-1);
-    return { id: app.id, status: key, date: entry ? showDate(entry.date) : germanToday(), note: entry?.note ?? '' };
+    const entry = app.events.find((e) => e.id === app.status_event);
+    return { id: app.id, status: key, date: entry ? showDate(entry.date) : germanToday(), note: entry?.note ?? '', from: timelineOf(app) };
   }
   // What was typed for another new status is kept; the current status's own date is not.
   const typed = pending && pending.status !== app.status ? pending : null;
-  return { id: app.id, status: key, date: typed?.date ?? germanToday(), note: typed?.note ?? '' };
+  return { id: app.id, status: key, date: typed?.date ?? germanToday(), note: typed?.note ?? '', from: timelineOf(app) };
 }
 
 function statusSection(app) {
   // A choice not yet saved belongs to one application only.
-  const pending = state.pending?.id === app.id ? state.pending : null;
+  const pending = state.pending?.id === app.id && state.pending.from === timelineOf(app) ? state.pending : null;
   const shown = pending?.status ?? app.status;
   const section = h('section', { 'aria-label': 'Status' },
     h('div', { class: 'statuses' }, rules.statuses.map(([key, name]) => h('button', {
@@ -151,10 +153,7 @@ function timelineSection(app) {
         type: 'button', class: 'quiet del more', 'aria-label': `Remove ${entry.text} on ${showDate(entry.date)}`,
         onclick: async () => {
           try {
-            const changed = await invoke('remove_event', { id: app.id, event: entry.id });
-            // An open date box may show the entry that just went.
-            state.pending = null;
-            replace(changed);
+            replace(await invoke('remove_event', { id: app.id, event: entry.id }));
           } catch (message) {
             showUnreadable(message);
           }
@@ -268,7 +267,6 @@ form.setUp(async (app) => {
   // A new application must not be hidden by what was being searched for.
   if (!state.apps.some((a) => a.id === app.id)) showEverything();
   state.selected = app.id;
-  state.pending = null;
   await reload();
 })
   .then(() => start(reload))
