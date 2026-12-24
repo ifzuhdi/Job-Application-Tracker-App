@@ -103,23 +103,22 @@ impl Store {
         apply(&mut app, fields)?;
         app.applied_date.get_or_insert_with(|| dates::today(now));
         date_status(&mut app, now);
-        // One transaction, so a failure never leaves a half-made record.
-        let change = self.db.transaction()?;
-        insert(&change, &app)?;
-        if app.status != "no_answer" {
-            add_event(&change, &app.id, &app.status, app.status_date.as_deref(), "", (self.outside.clock)())?;
-        }
-        change.commit()?;
-        let mut app = self.get(&app.id)?;
-        self.make_folder(&mut app);
-        Ok(app)
+        // The folder first: a job is never saved without one.
+        let folder = self.place_folder(&app)?;
+        app.folder = Some(folder.clone());
+        self.save_with_folder(&app.id, Some(&folder), |change| {
+            insert(change, &app)?;
+            if app.status != "no_answer" {
+                add_event(change, &app.id, &app.status, app.status_date.as_deref(), "", now)?;
+            }
+            Ok(())
+        })
     }
 
     /// Replaces every field the form holds.
     pub fn update(&mut self, id: &str, fields: Fields) -> Result<Application> {
         let mut app = self.get(id)?;
         let (before, dated) = (app.status.clone(), app.status_date.clone());
-        let had_company = !app.company.is_empty();
         apply(&mut app, fields)?;
         let now = (self.outside.clock)();
         app.updated_at = stamp(now);
@@ -135,27 +134,46 @@ impl Store {
             app.events.retain(|e| Some(&e.id) != entry.as_ref());
             follow_timeline(&mut app);
         }
-        let change = self.db.transaction()?;
-        write(&change, &app)?;
-        match &entry {
-            Some(event) if cleared => {
-                change.execute("DELETE FROM events WHERE id = ?1", params![event])?;
+        // A job saved before folders were made gets its folder now, or is not saved.
+        let placed = if app.folder.is_none() { Some(self.place_folder(&app)?) } else { None };
+        self.save_with_folder(id, placed.as_deref(), |change| {
+            write(change, &app)?;
+            match &entry {
+                Some(event) if cleared => {
+                    change.execute("DELETE FROM events WHERE id = ?1", params![event])?;
+                }
+                Some(event) => {
+                    change.execute("UPDATE events SET date = ?2 WHERE id = ?1", params![event, app.status_date])?;
+                }
+                None if chosen || (redated && !cleared) => {
+                    add_event(change, id, &app.status, app.status_date.as_deref(), "", now)?;
+                }
+                None => {}
             }
-            Some(event) => {
-                change.execute("UPDATE events SET date = ?2 WHERE id = ?1", params![event, app.status_date])?;
+            Ok(())
+        })
+    }
+
+    /// Writes a job in one transaction, so a failure never leaves a half-made record, with
+    /// `folder` when it was made for this save. A folder made for a job that then could not be
+    /// written is taken away again.
+    fn save_with_folder(&mut self, id: &str, folder: Option<&str>, write: impl FnOnce(&Connection) -> Result<()>) -> Result<Application> {
+        let saved = (|| {
+            let change = self.db.transaction()?;
+            write(&change)?;
+            if let Some(folder) = folder {
+                set_folder(&change, id, folder)?;
             }
-            None if chosen || (redated && !cleared) => {
-                add_event(&change, id, &app.status, app.status_date.as_deref(), "", now)?;
+            change.commit()?;
+            Ok(())
+        })();
+        if let Err(error) = saved {
+            if let Some(folder) = folder {
+                self.unplace_folder(folder);
             }
-            None => {}
+            return Err(error);
         }
-        change.commit()?;
-        let mut app = self.get(id)?;
-        // A job saved without a company gets its folder once it has one.
-        if !had_company {
-            self.make_folder(&mut app);
-        }
-        Ok(app)
+        self.get(id)
     }
 
     /// Sets the status on a date (today when empty) and records it in the timeline. Setting the
@@ -330,11 +348,16 @@ pub(crate) fn stamp(now: DateTime<Utc>) -> String {
 
 /// Checks every field before changing any, so a refusal changes nothing.
 fn apply(app: &mut Application, fields: Fields) -> Result<()> {
-    let job_title = checks::text("job_title", "job title", &fields.job_title)?;
+    // Soft hyphens from a web page would end up in the folder name.
+    let unhyphenated = |text: &str| text.replace('\u{ad}', "");
+    let job_title = checks::text("job_title", "job title", &unhyphenated(&fields.job_title))?;
     if job_title.is_empty() {
         return Err(Error::refused("Add a job title to save"));
     }
-    let company = checks::text("company", "company", &fields.company)?;
+    let company = checks::text("company", "company", &unhyphenated(&fields.company))?;
+    if company.is_empty() {
+        return Err(Error::refused("Enter the company. The job folder is named after it."));
+    }
     let city = checks::text("city", "city", &fields.city)?;
     let link = checks::text("link", "posting link", &fields.link)?;
     let notes = checks::text("notes", "notes", &fields.notes)?;
@@ -376,6 +399,11 @@ pub(crate) fn insert(db: &Connection, app: &Application) -> Result<()> {
         params![app.id, app.status, app.created_at, app.updated_at],
     )?;
     write(db, app)
+}
+
+fn set_folder(db: &Connection, id: &str, folder: &str) -> Result<()> {
+    db.execute("UPDATE applications SET folder = ?2 WHERE id = ?1", params![id, folder])?;
+    Ok(())
 }
 
 pub(crate) fn write(db: &Connection, app: &Application) -> Result<()> {

@@ -124,8 +124,8 @@ fn a_damaged_database_is_left_exactly_as_it_is() {
     for spoil in [spoil_completely, spoil_a_page] {
         let (dir, data) = with_one();
         let mut store = Store::open(&data, outside(at(2026, 3, 2, 8, 0))).unwrap();
-        for _ in 0..200 {
-            store.create(titled("Buyer")).unwrap();
+        for n in 0..200 {
+            store.create(titled(&format!("Buyer {n}"))).unwrap();
         }
         drop(store);
         let database = data.join("tracker.db");

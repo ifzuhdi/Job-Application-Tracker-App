@@ -416,6 +416,8 @@ const form = (() => {
     $('#link-input').value = '';
     $('#pasted-text').value = '';
     problem.hidden = true;
+    $('#form-refused').hidden = true;
+    needCompany(false);
     $('#tracking').open = false;
     $('#form-heading').textContent = app ? 'Edit application' : 'New application';
     const shown = app ? values(app) : { applied_date: germanToday(), status: 'no_answer' };
@@ -437,8 +439,32 @@ const form = (() => {
     }
   }
 
+  /** Marks the company as missing, or not, with the reason beside it. */
+  function needCompany(missing) {
+    $('#company-field').classList.toggle('missing', missing);
+    $('#company-problem').hidden = !missing;
+  }
+
+  /** Shows why the job was not saved; the form keeps everything that was typed. */
+  function refused(failure) {
+    const { kind, message, detail } = typeof failure === 'string' ? { kind: 'refused', message: failure } : failure;
+    if (kind === 'no_working_folder') {
+      $('#no-working-dialog').showModal();
+    } else if (kind === 'folder_not_made') {
+      $('#form-refused-reason').textContent = `Windows said: ${detail.replace(/\.?$/, '.')} Check that the working folder can be written to, then save again.`;
+      $('#form-refused').hidden = false;
+      $('#form-refused').scrollIntoView({ block: 'nearest' });
+    } else {
+      problem.textContent = message;
+      problem.hidden = false;
+      problem.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
   element.addEventListener('input', (event) => {
     if (event.target.name) typed.add(event.target.name);
+    if (event.target.name === 'company') needCompany(false);
+    $('#form-refused').hidden = true;
     if (['job_title', 'company', 'city', 'link'].includes(event.target.name)) checkSoon();
     problem.hidden = true;
     checkLengths();
@@ -459,14 +485,19 @@ const form = (() => {
     busy = true;
     save.disabled = true;
     const fields = Object.fromEntries(new FormData(element));
+    $('#form-refused').hidden = true;
     try {
+      // The job folder is named after the company, so it is needed before anything is saved.
+      if (!fields.company.trim() && fields.job_title.trim()) {
+        needCompany(true);
+        element.elements.company.focus();
+        return;
+      }
       const app = editing ? await invoke('update', { id: editing, fields }) : await invoke('create', { fields });
       dialog.close();
       await saved(app);
-    } catch (message) {
-      problem.textContent = message;
-      problem.hidden = false;
-      problem.scrollIntoView({ block: 'nearest' });
+    } catch (failure) {
+      refused(failure);
     } finally {
       busy = false;
       checkLengths();

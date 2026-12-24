@@ -8,7 +8,7 @@ use std::path::{Component, Path, PathBuf};
 
 use serde::Serialize;
 
-use crate::folder::JOB;
+use crate::folder::{JOB, TEMPLATES};
 use crate::{Application, Error, Result, Store};
 
 /// Written when the existing folders were copied by hand: application id to a folder under
@@ -73,20 +73,26 @@ impl Store {
             .and_then(|_| self.dir.parent())
     }
 
-    /// Makes the job's folder if it has a company and none yet, and records it. Saving the job
-    /// does not depend on this: a folder that cannot be made, or is already there, is left out.
-    /// A same-named folder that belongs to no job is left for the user to decide; one that
-    /// belongs to another job gets a new folder marked with the month.
-    pub(crate) fn make_folder(&self, app: &mut Application) {
-        if app.folder.is_some() || app.company.is_empty() {
-            return;
+    /// Makes the folder a job is saved with and returns it relative to the working folder. The
+    /// job is saved only once this has worked. A same-named folder that belongs to no job is
+    /// left for the user to decide; one that belongs to another job gets a new folder marked
+    /// with the month.
+    pub(crate) fn place_folder(&self, app: &Application) -> Result<String> {
+        let working = self.working().ok_or(Error::NoWorkingFolder)?;
+        let used = self.used_folders()?;
+        match make(working, app, &self.month(), &used, IfThere::Offer) {
+            Ok(Some(relative)) => Ok(relative),
+            Ok(None) => Err(Error::SameNamed(plain(working, app))),
+            // "Access is denied. (os error 5)" reads as "Access is denied."
+            Err(e) => Err(Error::FolderNotMade(e.to_string().split(" (os error").next().unwrap_or_default().to_string())),
         }
-        let Some(working) = self.working() else { return };
-        let Ok(used) = self.used_folders() else { return };
-        let Ok(Some(relative)) = make(working, app, &self.month(), &used, IfThere::Offer) else { return };
-        let saved = self.db.execute("UPDATE applications SET folder = ?2 WHERE id = ?1", (&app.id, &relative));
-        if saved.is_ok() {
-            app.folder = Some(relative);
+    }
+
+    /// Takes away a folder `place_folder` made, when the job could not be saved after all. Only
+    /// an empty folder is removed.
+    pub(crate) fn unplace_folder(&self, relative: &str) {
+        if let Some(working) = self.working() {
+            let _ = fs::remove_dir(working.join(relative));
         }
     }
 
@@ -138,6 +144,9 @@ impl Store {
         let named: Vec<String> = relative.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect();
         if named[0].eq_ignore_ascii_case(crate::folder::DATA) {
             return Err(Error::refused("The app's own records cannot be a job folder"));
+        }
+        if named[0].eq_ignore_ascii_case(TEMPLATES) {
+            return Err(Error::refused("The templates cannot be a job folder"));
         }
         if !working.join(&relative).is_dir() {
             return Err(Error::refused("That folder is not there"));

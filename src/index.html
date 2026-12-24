@@ -85,6 +85,10 @@
         <span class="problem" id="paste-problem" role="alert" hidden>Paste the posting text first</span>
       </div>
       <p class="problem" id="form-problem" role="alert" hidden></p>
+      <div class="refused" id="form-refused" role="alert" hidden>
+        <b>The job folder could not be made, so nothing was saved</b>
+        <span class="sub" id="form-refused-reason"></span>
+      </div>
       <div class="earlier" id="form-earlier" role="alert" hidden>
         <span class="earlier-text"><b>You applied to this job before</b><span id="form-earlier-when"></span></span>
         <button type="button" class="outline" id="form-earlier-open">Open the earlier one</button>
@@ -111,8 +115,9 @@
         <label class="field wide">Job title · Required
           <input name="job_title" data-name="job title" placeholder="Optics Engineer (m/w/d)">
         </label>
-        <label class="field">Company
+        <label class="field" id="company-field"><span>Company · Required</span>
           <input name="company" data-name="company">
+          <span id="company-problem" role="alert" hidden>Enter the company. The job folder is named after it.</span>
         </label>
         <label class="field" id="city-field"><span id="city-label">City</span>
           <input name="city" data-name="city" placeholder="Berlin or Remote">
@@ -238,6 +243,17 @@
     </ul>
   </div>
   <div class="dialog-buttons"><button type="button" id="use-folder" class="primary">Use this folder</button></div>
+</dialog>
+
+<dialog id="no-working-dialog" class="small" role="alertdialog" aria-labelledby="no-working-heading">
+  <h2 id="no-working-heading">Choose your working folder first</h2>
+  <div class="dialog-body">
+    <p class="sub">Every job gets its own folder in it. Nothing is saved yet, and the form stays as you filled it.</p>
+  </div>
+  <div class="dialog-buttons">
+    <button type="button" id="no-working-back" data-close>Back to the form</button>
+    <button type="button" id="no-working-choose" class="primary">Choose folder…</button>
+  </div>
 </dialog>
 
 <dialog id="settings-dialog" aria-labelledby="settings-heading">

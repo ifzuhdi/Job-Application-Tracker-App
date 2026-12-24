@@ -10,9 +10,11 @@ fn working(dir: &TempDir) -> Store {
     Store::open(&dir.path().join("Tracker Data"), outside(at(2026, 12, 16, 10, 0))).unwrap()
 }
 
-/// A job saved without a company, so it gets no folder of its own.
-fn older(store: &mut Store, title: &str) -> String {
-    store.create(Fields { job_title: title.into(), ..Default::default() }).unwrap().id
+/// A job saved before job folders, so it has no folder of its own.
+fn older(dir: &TempDir, store: &mut Store, title: &str) -> String {
+    let id = store.create(Fields { job_title: title.into(), ..rest() }).unwrap().id;
+    without_folder(dir, &id);
+    id
 }
 
 /// A folder made by hand under `Job`, with one file in it.
@@ -39,8 +41,8 @@ fn stamp(path: &Path) -> (u64, std::time::SystemTime) {
 fn the_map_connects_each_job_to_its_folder_once_and_says_how_many() {
     let dir = tempdir().unwrap();
     let mut store = working(&dir);
-    let first = older(&mut store, "Tester");
-    let second = older(&mut store, "Analyst");
+    let first = older(&dir, &mut store, "Tester");
+    let second = older(&dir, &mut store, "Analyst");
     made(&dir, "Meridian Energy/[Berlin] Tester");
     made(&dir, "Orbit Instruments/Analyst");
     let text = format!(
@@ -62,14 +64,14 @@ fn the_map_connects_each_job_to_its_folder_once_and_says_how_many() {
 fn a_partly_wrong_map_connects_what_it_can() {
     let dir = tempdir().unwrap();
     let mut store = working(&dir);
-    let good = older(&mut store, "Tester");
+    let good = older(&dir, &mut store, "Tester");
     let has_one = store
         .create(Fields { job_title: "Lead".into(), company: "Lumen Aerospace".into(), ..Default::default() })
         .unwrap();
-    let no_folder = older(&mut store, "Missing");
-    let outside = older(&mut store, "Outside");
-    let shared = older(&mut store, "Shared");
-    let also = older(&mut store, "Shared too");
+    let no_folder = older(&dir, &mut store, "Missing");
+    let outside = older(&dir, &mut store, "Outside");
+    let shared = older(&dir, &mut store, "Shared");
+    let also = older(&dir, &mut store, "Shared too");
     made(&dir, "Meridian Energy/Tester");
     made(&dir, "Orbit Instruments/Analyst");
     fs::create_dir_all(dir.path().join("Elsewhere")).unwrap();
@@ -99,7 +101,7 @@ fn a_partly_wrong_map_connects_what_it_can() {
 fn an_unreadable_map_connects_nothing_and_breaks_nothing() {
     let dir = tempdir().unwrap();
     let mut store = working(&dir);
-    let id = older(&mut store, "Tester");
+    let id = older(&dir, &mut store, "Tester");
     map(&dir, "{ not json");
 
     assert_eq!(store.connect_folders().unwrap(), Some(Connected { connected: 0, listed: 0 }));
@@ -111,7 +113,7 @@ fn an_unreadable_map_connects_nothing_and_breaks_nothing() {
 fn without_a_map_nothing_happens_and_it_is_looked_for_again() {
     let dir = tempdir().unwrap();
     let mut store = working(&dir);
-    let id = older(&mut store, "Tester");
+    let id = older(&dir, &mut store, "Tester");
     assert_eq!(store.connect_folders().unwrap(), None);
 
     made(&dir, "Meridian Energy/Tester");

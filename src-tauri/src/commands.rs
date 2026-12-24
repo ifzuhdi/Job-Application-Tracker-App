@@ -131,14 +131,41 @@ pub fn list(state: Shared) -> Result<Vec<Application>, String> {
     with(&state, |s| s.list())
 }
 
-#[tauri::command]
-pub fn create(state: Shared, fields: Fields) -> Result<Application, String> {
-    with(&state, |s| s.create(fields))
+/// Why a job was not saved: `kind` for the form to choose what to show, `message` to say.
+#[derive(Serialize)]
+pub struct SaveProblem {
+    /// "no_working_folder", "same_named", "folder_not_made" or "refused".
+    kind: &'static str,
+    message: String,
+    /// The same-named folder, or Windows' reason the folder was not made.
+    detail: Option<String>,
+}
+
+fn saving(state: &Shared, f: impl FnOnce(&mut Store) -> tracker_store::Result<Application>) -> Result<Application, SaveProblem> {
+    let mut session = lock(state).map_err(|message| SaveProblem { kind: "refused", message, detail: None })?;
+    let Some(store) = session.store.as_mut() else {
+        let message = tracker_store::Error::NoWorkingFolder.to_string();
+        return Err(SaveProblem { kind: "no_working_folder", message, detail: None });
+    };
+    f(store).map_err(|error| {
+        let message = error.to_string();
+        match error {
+            tracker_store::Error::NoWorkingFolder => SaveProblem { kind: "no_working_folder", message, detail: None },
+            tracker_store::Error::SameNamed(folder) => SaveProblem { kind: "same_named", message, detail: Some(folder) },
+            tracker_store::Error::FolderNotMade(reason) => SaveProblem { kind: "folder_not_made", message, detail: Some(reason) },
+            _ => SaveProblem { kind: "refused", message, detail: None },
+        }
+    })
 }
 
 #[tauri::command]
-pub fn update(state: Shared, id: String, fields: Fields) -> Result<Application, String> {
-    with(&state, |s| s.update(&id, fields))
+pub fn create(state: Shared, fields: Fields) -> Result<Application, SaveProblem> {
+    saving(&state, |s| s.create(fields))
+}
+
+#[tauri::command]
+pub fn update(state: Shared, id: String, fields: Fields) -> Result<Application, SaveProblem> {
+    saving(&state, |s| s.update(&id, fields))
 }
 
 #[tauri::command]
