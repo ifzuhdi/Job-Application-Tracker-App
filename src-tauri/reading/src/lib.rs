@@ -2,6 +2,7 @@
 //! pasted text and returns what it found. The outside world (downloading a page) is handed to it,
 //! so tests use saved pages. It never touches the store; the form saves as usual.
 
+pub mod model;
 mod page;
 mod web;
 
