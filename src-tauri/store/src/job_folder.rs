@@ -41,8 +41,10 @@ pub struct JobFolder {
     pub path: PathBuf,
     /// False when the folder is not there any more.
     pub there: bool,
-    /// By name, ignoring case.
-    pub files: Vec<FolderFile>,
+    /// The PDFs in it, by name ignoring case.
+    pub pdfs: Vec<FolderFile>,
+    /// Everything else, subfolders too, by name ignoring case.
+    pub others: Vec<FolderFile>,
 }
 
 /// A folder with a job's name that is there and belongs to no job, as the warning shows it.
@@ -272,7 +274,7 @@ impl Store {
     pub fn job_folder(&self, id: &str) -> Result<JobFolder> {
         let path = self.folder_path(id)?;
         let Ok(entries) = fs::read_dir(&path) else {
-            return Ok(JobFolder { there: path.is_dir(), path, files: Vec::new() });
+            return Ok(JobFolder { there: path.is_dir(), path, pdfs: Vec::new(), others: Vec::new() });
         };
         let mut files: Vec<FolderFile> = entries
             .filter_map(|entry| entry.ok())
@@ -291,7 +293,8 @@ impl Store {
             })
             .collect();
         files.sort_by_key(|file| file.name.to_lowercase());
-        Ok(JobFolder { path, there: true, files })
+        let (pdfs, others) = files.into_iter().partition(|file| file.kind == "PDF");
+        Ok(JobFolder { path, there: true, pdfs, others })
     }
 
     /// One entry of a job's folder and whether it may be opened, never anything outside it.

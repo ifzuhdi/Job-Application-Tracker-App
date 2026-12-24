@@ -24,7 +24,7 @@ pub use documents::Document;
 pub use error::{Error, Result};
 pub use find::{Counts, Found, Query, SORTS};
 pub use folder::{Area, FolderPreview, Opened, Places, Sidebar, WindowPlace};
-pub use job_folder::{Connected, JobFolder, SameNamed};
+pub use job_folder::{Connected, FolderFile, JobFolder, SameNamed};
 pub use overview::{Day, Outlier, Overview, PerDay};
 pub use record::{Application, Event, Fields, STATUSES};
 pub use store::{Outside, Store, DATABASE_FILE};
