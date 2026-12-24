@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phase 3 screens</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.t-light{color-scheme:light;--bg:#ffffff;--side:#f5f5f7;--card:#f5f5f7;--raise:#ffffff;--line:#e3e3e8;--line2:#d2d2d7;--text:#1d1d1f;--sub:#636368;--accent:#0066cc;--onaccent:#ffffff;--sel:#e3eefb;--veil:rgba(60,60,67,0.12);--talk:#8a5300;--yes:#1a7038;--dcard:#f0f0f3;--sheet:#ffffff}
+.t-dark{color-scheme:dark;--bg:#1c1c1e;--side:#161618;--card:#272729;--raise:#323234;--line:#3a3a3d;--line2:#48484c;--text:#f5f5f7;--sub:#a8a8ae;--accent:#4aa3ff;--onaccent:#07121f;--sel:#22344a;--veil:rgba(0,0,0,0.4);--talk:#f0b04d;--yes:#5fd08a;--dcard:#323234;--sheet:#242426}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{transition:box-shadow 120ms cubic-bezier(0.22,1,0.36,1),background-color 120ms cubic-bezier(0.22,1,0.36,1),color 120ms cubic-bezier(0.22,1,0.36,1)}
+button:hover{box-shadow:inset 0 0 0 100px rgba(127,127,127,0.10)}
+button:active{box-shadow:inset 0 0 0 100px rgba(127,127,127,0.20)}
+.act{height:32px;border:0;border-radius:6px;padding:0 8px;background:none;color:var(--sub);font-size:12px;white-space:nowrap}.act:hover{color:var(--text)}
+.open{color:var(--sub)}.open:hover{color:var(--text)}
+.outline{height:32px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--raise);color:var(--text);font-size:12px;white-space:nowrap}
+.more{opacity:0}.frow:hover .more,.frow:focus-within .more{opacity:1}
+.tick{width:16px;height:16px;margin:0;flex:none;accent-color:var(--accent)}
+.day:hover{box-shadow:inset 0 0 0 100px rgba(127,127,127,0.12)}
+@keyframes turn{to{transform:rotate(360deg)}}
+.spin{animation:turn 900ms linear infinite}
+@media (prefers-reduced-motion: reduce){.spin{animation:none}}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="position: relative; display: flex; width: 100%; height: 100vh; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums">
+
+<div style="display: flex; flex: 1; min-width: 0; height: 100%; filter: {{behindFilter}}; transform: {{behindTransform}}">
+<nav aria-label="Applications" style="display: flex; flex-direction: column; flex: 0 0 320px; min-width: 0; background: var(--side); border-right: 1px solid var(--line)">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 20px 16px 12px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<button style="height: 32px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; font-size: 16px; font-weight: 600">Overview</button>
+<button title="New application (Ctrl+N)" style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--card)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New</button>
+</div>
+<div style="display: flex; gap: 8px">
+<input type="search" aria-label="Search applications" placeholder="Search" style="flex: 1; min-width: 0; height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--raise)">
+<button aria-label="Filter and sort" title="Filter and sort" style="display: flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--raise)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>
+</div>
+</div>
+<div style="flex: 1; min-height: 0; overflow: hidden; padding: 0 8px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+<button aria-current="{{r.on}}" style="display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; padding: 8px 12px; border: 0; border-radius: 6px; background: {{r.bg}}">
+<span style="max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: {{r.titleColor}}">{{r.title}}</span>
+<span style="display: flex; justify-content: space-between; gap: 12px; width: 100%; font-size: 12px"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sub)">{{r.company}}</span><span style="flex: none; color: {{r.color}}">{{r.status}}</span></span>
+</button>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line)">
+<button class="act">Settings</button>
+<span style="display: flex; align-items: center; gap: 4px"><button class="act">Export CSV</button><button class="act" aria-label="Hide sidebar (Ctrl+B)" title="Hide sidebar (Ctrl+B)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM10 5v14"/></svg></button></span>
+</div>
+</nav>
+
+<main style="flex: 1; min-width: 0; overflow: hidden">
+<div style="display: flex; flex-direction: column; gap: 32px; max-width: 760px; margin: 0 auto; padding: 24px 32px 48px">
+
+<header style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 32px">
+<span style="color: var(--sub)">Lumen Werke · Berlin</span>
+<span style="display: flex; gap: 4px; margin-right: -8px"><button class="act" style="font-size: 14px">Edit</button><button class="act" style="font-size: 14px">Delete</button></span>
+</div>
+<h2 style="margin: 0; font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; font-size: 28px; line-height: 1.15; font-weight: 600">Optics Engineer (m/w/d)</h2>
+<span style="color: var(--sub)">Applied 12.12.2026 · no answer for 12 days</span>
+</header>
+
+<section aria-label="Status" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 6px; background: var(--card)">
+<button aria-pressed="true" style="height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: var(--raise); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.12)">No answer</button>
+<button aria-pressed="false" style="height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--sub)">Rejected</button>
+<button aria-pressed="false" style="height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--sub)">Interview 1</button>
+<button aria-pressed="false" style="height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--sub)">Interview 2</button>
+<button aria-pressed="false" style="height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--sub)">Interview 3</button>
+<button aria-pressed="false" style="height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--sub)">Accepted</button>
+</section>
+
+<section aria-label="Job posting" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px">
+<h3 style="margin: 0; font-size: 16px; font-weight: 600">The posting</h3>
+<span style="display: flex; align-items: center; gap: 8px; margin-right: -8px"><button class="act">Fill from link</button><button class="act">Open link</button></span>
+</div>
+<div style="border-top: 1px solid var(--line)">
+<sc-for list="{{folds}}" as="f" hint-placeholder-count="3">
+<button aria-expanded="false" style="display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; text-align: left"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span style="flex: 1">{{f.label}}</span><span style="font-size: 12px; color: var(--sub)">{{f.hint}}</span></button>
+</sc-for>
+</div>
+</section>
+
+<section aria-label="Job folder" style="display: flex; flex-direction: column; gap: 12px; margin: -12px; padding: 12px; border-radius: 10px; background: {{dropBg}}; box-shadow: {{dropRing}}">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px">
+<h3 style="margin: 0; font-size: 16px; font-weight: 600">Job folder</h3>
+<span style="display: flex; align-items: center; gap: 8px"><button class="act">Open folder</button><button class="outline">Add from templates</button><button class="outline">Add files</button></span>
+</div>
+<span style="margin-top: -8px; font-size: 12px; color: var(--sub); overflow-wrap: anywhere">C:\Users\Alex\Documents\Applications\Job\Lumen Werke\[Berlin] Optics Engineer (m-w-d)</span>
+<sc-if value="{{jobAdded}}" hint-placeholder-val="{{false}}">
+<p role="status" style="margin: 0; padding: 8px 12px; border-radius: 6px; background: var(--card)">2 files copied in. A file named Resume_Alex_Kim_EN.pdf was already there, so the new one is Resume_Alex_Kim_EN (2).pdf.</p>
+</sc-if>
+<div style="display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between; padding: 0 0 4px; font-size: 12px; color: var(--sub)"><span>PDFs</span><span>{{pdfCount}}</span></div>
+<div style="border-top: 1px solid var(--line)">
+<sc-for list="{{pdfs}}" as="d" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 2px 0; border-bottom: 1px solid var(--line)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M14 3H6v18h12V7zM14 3v4h4"/></svg>
+<span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{d.name}}</span>
+<span style="flex: none; font-size: 12px; color: var(--sub)">{{d.info}}</span>
+<button class="act open" style="margin-right: -8px">Open</button>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between; padding: 0 0 4px; font-size: 12px; color: var(--sub)"><span>Other files</span><span>3</span></div>
+<div style="border-top: 1px solid var(--line)">
+<sc-for list="{{others}}" as="d" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 2px 0; border-bottom: 1px solid var(--line)">
+<sc-if value="{{d.folder}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></sc-if>
+<sc-if value="{{d.file}}" hint-placeholder-val="{{true}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M14 3H6v18h12V7zM14 3v4h4"/></svg></sc-if>
+<span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{d.name}}</span>
+<span style="flex: none; font-size: 12px; color: var(--sub)">{{d.info}}</span>
+<button class="act open" style="margin-right: -8px">Open</button>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border: 1px dashed {{dropLine}}; border-radius: 6px; color: {{dropText}}; font-size: 12px; font-weight: {{dropWeight}}">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>{{dropLabel}}
+</div>
+</section>
+
+</div>
+</main>
+</div>
+
+<sc-if value="{{overlay}}" hint-placeholder-val="{{false}}">
+<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--veil)">
+
+<sc-if value="{{form}}" hint-placeholder-val="{{false}}">
+<div role="dialog" aria-label="New application" style="--card: var(--dcard); position: relative; display: flex; flex-direction: column; width: 640px; max-height: calc(100% - 48px); border-radius: 10px; background: var(--sheet); box-shadow: 0 24px 60px rgba(0,0,0,0.24)">
+<h2 style="margin: 0; padding: 24px 28px 16px; font-size: 20px; font-weight: 600">New application</h2>
+<div style="flex: 1; min-height: 0; overflow: hidden; padding: 0 28px">
+<div style="display: flex; flex-direction: column; gap: 16px; margin-top: {{scrollBy}}; padding-bottom: 24px">
+
+<sc-if value="{{pdfPrinting}}" hint-placeholder-val="{{false}}">
+<div role="status" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 6px; background: var(--card)">
+<svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" style="flex: none"><path d="M21 12a9 9 0 1 1-9-9"/></svg>
+<span style="display: flex; flex-direction: column"><b style="font-weight: 600">Filled from the link</b><span style="color: var(--sub)">Saving the posting as a PDF. You can check the fields meanwhile.</span></span>
+</div>
+</sc-if>
+<sc-if value="{{pdfReady}}" hint-placeholder-val="{{false}}">
+<div role="status" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 6px; background: var(--card)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="m5 12 5 5 9-10"/></svg>
+<span style="display: flex; flex-direction: column"><b style="font-weight: 600">Filled from the link</b><span style="color: var(--sub)">Posting saved as a PDF. It goes into the job folder when you save.</span></span>
+</div>
+</sc-if>
+<sc-if value="{{pdfFailed}}" hint-placeholder-val="{{false}}">
+<div role="alert" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 6px; background: var(--card)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 8v5M12 16.5v.01M10.3 4.2 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/></svg>
+<span style="display: flex; flex-direction: column"><b style="font-weight: 600">The posting could not be saved as a PDF</b><span style="color: var(--sub)">The page may be taken down. The job still saves, without the PDF.</span></span>
+</div>
+</sc-if>
+<sc-if value="{{refused}}" hint-placeholder-val="{{false}}">
+<div role="alert" style="display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border: 1px solid var(--text); border-radius: 6px">
+<b style="font-weight: 600">The job folder could not be made, so nothing was saved</b>
+<span style="color: var(--sub)">Windows said: Access is denied. Check that the working folder can be written to, then save again.</span>
+</div>
+</sc-if>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<label style="grid-column: span 2; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)">Job title · Required<input value="Optics Engineer (m/w/d)" onChange="{{keep}}" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: {{companyLabel}}">Company · Required<input value="{{companyValue}}" onChange="{{keep}}" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid {{companyLine}}; border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0">
+<sc-if value="{{needsCompany}}" hint-placeholder-val="{{false}}"><span role="alert" style="color: var(--text)">Enter the company. The job folder is named after it.</span></sc-if></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)">City<input value="Berlin" onChange="{{keep}}" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0"></label>
+<label style="grid-column: span 2; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)">Posting link<input value="https://jobs.example.com/lumen-werke/optics-engineer" onChange="{{keep}}" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0"></label>
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)"><span id="posted-label">Posted date</span>
+<button aria-labelledby="posted-label" aria-haspopup="dialog" aria-expanded="{{calOpen}}" style="display: flex; align-items: center; justify-content: space-between; height: 32px; box-sizing: border-box; padding: 0 8px 0 12px; border: 1px solid {{postedLine}}; border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; box-shadow: {{postedRing}}">18.12.2026<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg></button></div>
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)"><span id="by-label">Apply by</span>
+<button aria-labelledby="by-label" aria-haspopup="dialog" style="display: flex; align-items: center; justify-content: space-between; height: 32px; box-sizing: border-box; padding: 0 8px 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--sub); font-size: 14px">Pick a date<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg></button></div>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)">Salary<input value="" placeholder="Only if the posting shows it" onChange="{{keep}}" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0"></label>
+</div>
+
+<section aria-label="Files for this job" style="display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line)">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px">
+<span style="display: flex; flex-direction: column"><b style="font-weight: 600">Files for this job</b><span style="font-size: 12px; color: var(--sub)">Ticked templates and added files are copied into the job folder when you save.</span></span>
+<button class="outline">Add files</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+<fieldset style="display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; border: 0">
+<legend style="padding: 0 0 4px; font-size: 12px; color: var(--sub)">{{g.label}}</legend>
+<sc-for list="{{g.files}}" as="t" hint-placeholder-count="2">
+<label style="display: flex; align-items: center; gap: 8px; min-height: 32px"><input type="checkbox" class="tick" checked="{{t.on}}" onChange="{{t.toggle}}"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{t.name}}</span></label>
+</sc-for>
+</fieldset>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border: 1px dashed var(--line2); border-radius: 6px; font-size: 12px; color: var(--sub)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Or drop other files here</div>
+</section>
+
+<fieldset style="display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--line)">
+<legend style="float: left; padding: 0 0 4px; font-weight: 600">The posting</legend>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)">Company profile<textarea rows="3" onChange="{{keep}}" style="padding: 8px 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; line-height: 20px; resize: none" value="Lumen Werke builds measuring optics for research labs and factories."></textarea></label>
+</fieldset>
+</div>
+</div>
+<div style="display: flex; justify-content: flex-end; gap: 12px; padding: 16px 28px; border-top: 1px solid var(--line)">
+<button style="height: 32px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--card)">Cancel</button>
+<button style="height: 32px; padding: 0 20px; border: 0; border-radius: 6px; background: var(--accent); color: var(--onaccent); font-weight: 600">Save</button>
+</div>
+
+<sc-if value="{{calOpen}}" hint-placeholder-val="{{false}}">
+<div role="dialog" aria-label="Choose the posted date" style="position: absolute; top: {{calTop}}; left: 28px; width: 284px; box-sizing: border-box; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--raise); box-shadow: 0 12px 32px rgba(0,0,0,0.18)">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 8px">
+<span style="display: flex; gap: 2px">
+<button aria-expanded="{{calMonths}}" style="display: flex; align-items: center; gap: 4px; height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: {{monthBtnBg}}; font-weight: 600">{{calMonthLabel}}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+<button aria-expanded="{{calYears}}" style="display: flex; align-items: center; gap: 4px; height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: {{yearBtnBg}}; font-weight: 600; white-space: nowrap">{{calYearLabel}}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+</span>
+<span style="display: flex; gap: 2px">
+<button aria-label="{{prevLabel}}" style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+<button aria-label="{{nextLabel}}" style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+</span>
+</div>
+<sc-if value="{{calDays}}" hint-placeholder-val="{{true}}">
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); font-size: 12px; color: var(--sub); text-align: center; line-height: 24px">
+<span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="42">
+<button class="day" aria-label="{{d.aria}}" aria-current="{{d.current}}" aria-pressed="{{d.picked}}" style="height: 36px; padding: 0; border: 0; border-radius: 6px; background: {{d.bg}}; color: {{d.color}}; font-weight: {{d.weight}}; box-shadow: {{d.ring}}">{{d.n}}</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{calGrid}}" hint-placeholder-val="{{false}}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding-top: 4px">
+<sc-for list="{{cells}}" as="c" hint-placeholder-count="12">
+<button class="day" aria-current="{{c.current}}" aria-pressed="{{c.picked}}" style="height: 48px; padding: 0; border: 0; border-radius: 6px; background: {{c.bg}}; color: {{c.color}}; font-weight: {{c.weight}}; box-shadow: {{c.ring}}">{{c.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line)">
+<button class="act" style="margin-left: -8px; font-size: 14px">Clear</button>
+<span style="font-size: 12px; color: var(--sub)">{{calFoot}}</span>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{picker}}" hint-placeholder-val="{{false}}">
+<div role="dialog" aria-label="Add from templates" style="--card: var(--dcard); display: flex; flex-direction: column; width: 560px; max-height: calc(100% - 48px); border-radius: 10px; background: var(--sheet); box-shadow: 0 24px 60px rgba(0,0,0,0.24)">
+<h2 style="margin: 0; padding: 24px 28px 8px; font-size: 20px; font-weight: 600">Add from templates</h2>
+<div style="display: flex; flex-direction: column; gap: 16px; padding: 0 28px 24px">
+<p style="margin: 0; color: var(--sub)">The ticked files are copied into this job’s folder under their own names. Your templates stay as they are.</p>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+<fieldset style="display: flex; flex-direction: column; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--line)">
+<legend style="float: left; width: 100%; padding: 12px 0 4px; font-size: 12px; color: var(--sub)">{{g.label}}</legend>
+<sc-for list="{{g.files}}" as="t" hint-placeholder-count="2">
+<label style="display: flex; align-items: center; gap: 12px; min-height: 36px"><input type="checkbox" class="tick" checked="{{t.on}}" onChange="{{t.toggle}}"><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{t.name}}</span><span style="font-size: 12px; color: var(--sub)">{{t.size}}</span></label>
+</sc-for>
+</fieldset>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: flex-end; gap: 12px; padding: 16px 28px; border-top: 1px solid var(--line)">
+<button style="height: 32px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--card)">Cancel</button>
+<button style="height: 32px; padding: 0 20px; border: 0; border-radius: 6px; background: var(--accent); color: var(--onaccent); font-weight: 600">{{copyLabel}}</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{sameName}}" hint-placeholder-val="{{false}}">
+<div role="alertdialog" aria-label="A folder with this name is already there" style="display: flex; flex-direction: column; width: 460px; border-radius: 10px; background: var(--raise); box-shadow: 0 24px 60px rgba(0,0,0,0.24)">
+<h2 style="margin: 0; padding: 24px 24px 12px; font-size: 20px; font-weight: 600">A folder with this name is already there</h2>
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 0 24px">
+<p style="margin: 0; color: var(--sub)">It belongs to no job in the list. You may have applied there before, so look inside before you choose.</p>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 6px; background: var(--card)">
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 12px; color: var(--sub)">Lumen Werke</span><span style="overflow-wrap: anywhere">[Berlin] Optics Engineer (m-w-d)</span><span style="font-size: 12px; color: var(--sub)">2 files · last changed 03.05.2026</span></span>
+<button class="act" style="margin-right: -8px; color: var(--accent)">Look inside</button>
+</div>
+<p style="margin: 0; font-size: 12px; color: var(--sub)">A new folder would be named [Berlin] Optics Engineer (m-w-d) (24-12-2026).</p>
+</div>
+<div style="display: flex; justify-content: flex-end; gap: 12px; padding: 20px 24px 24px">
+<button style="height: 32px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--card)">Make a new dated folder</button>
+<button style="height: 32px; padding: 0 20px; border: 0; border-radius: 6px; background: var(--accent); color: var(--onaccent); font-weight: 600">Use that folder</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{noWorking}}" hint-placeholder-val="{{false}}">
+<div role="alertdialog" aria-label="Choose your working folder first" style="display: flex; flex-direction: column; width: 420px; border-radius: 10px; background: var(--raise); box-shadow: 0 24px 60px rgba(0,0,0,0.24)">
+<h2 style="margin: 0; padding: 24px 24px 12px; font-size: 20px; font-weight: 600">Choose your working folder first</h2>
+<p style="margin: 0; padding: 0 24px; color: var(--sub)">Every job gets its own folder in it. Nothing is saved yet, and the form stays as you filled it.</p>
+<div style="display: flex; justify-content: flex-end; gap: 12px; padding: 20px 24px 24px">
+<button style="height: 32px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--card)">Back to the form</button>
+<button style="height: 32px; padding: 0 20px; border: 0; border-radius: 6px; background: var(--accent); color: var(--onaccent); font-weight: 600">Choose folder…</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{settings}}" hint-placeholder-val="{{false}}">
+<div role="dialog" aria-label="Settings" style="--card: var(--dcard); display: flex; flex-direction: column; width: 560px; max-height: calc(100% - 48px); border-radius: 10px; background: var(--sheet); box-shadow: 0 24px 60px rgba(0,0,0,0.24)">
+<h2 style="margin: 0; padding: 24px 28px 16px; font-size: 20px; font-weight: 600">Settings</h2>
+<div style="flex: 1; min-height: 0; overflow: hidden; padding: 0 28px">
+<div style="display: flex; flex-direction: column; margin-top: {{settingsScroll}}">
+<section style="display: flex; flex-direction: column; gap: 8px; padding: 0 0 16px">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600">Theme</h3>
+<div role="radiogroup" aria-label="Theme" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 6px; background: var(--card)">
+<span style="height: 32px; border-radius: 6px; line-height: 32px; text-align: center; background: {{lightPick}}; font-weight: {{lightWeight}}">Light</span><span style="height: 32px; border-radius: 6px; line-height: 32px; text-align: center; background: {{darkPick}}; font-weight: {{darkWeight}}">Dark</span><span style="height: 32px; border-radius: 6px; line-height: 32px; text-align: center">Follow Windows</span>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px 0; border-top: 1px solid var(--line)">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600">Working folder</h3>
+<span style="overflow-wrap: anywhere">C:\Users\Alex\Documents\Applications</span>
+<span style="color: var(--sub)">Holds Tracker Data, Job and Templates.</span>
+<button class="outline" style="margin-top: 4px; font-size: 14px; background: transparent">Change folder</button>
+</section>
+<section aria-label="Templates" style="display: flex; flex-direction: column; gap: 8px; padding: 16px 0; border-top: 1px solid var(--line)">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><h3 style="margin: 0; font-size: 14px; font-weight: 600">Templates</h3><button class="act" style="margin-right: -8px">Open folder</button></div>
+<span style="color: var(--sub)">Your files to tick when you add a job. Adding copies a file here; the original stays where it is.</span>
+<sc-for list="{{tplGroups}}" as="g" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; margin: 0 -8px; padding: 4px 8px; border-radius: 6px; background: {{g.bg}}; box-shadow: {{g.ring}}">
+<div style="display: flex; justify-content: space-between; align-items: center; min-height: 32px"><span style="font-weight: 600">{{g.label}}</span><button class="act" style="margin-right: -8px">Add files</button></div>
+<sc-for list="{{g.files}}" as="t" hint-placeholder-count="2">
+<div class="frow" style="display: flex; align-items: center; gap: 12px; min-height: 36px; border-top: 1px solid var(--line)"><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{t.name}}</span><span style="font-size: 12px; color: var(--sub)">{{t.size}}</span><button class="act more" style="margin-right: -8px">Remove</button></div>
+</sc-for>
+<sc-if value="{{g.empty}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; min-height: 36px; border-top: 1px solid var(--line); font-size: 12px; color: {{g.emptyColor}}; font-weight: {{g.emptyWeight}}">{{g.emptyText}}</div></sc-if>
+</div>
+</sc-for>
+</section>
+<section style="display: flex; flex-direction: column; gap: 4px; padding: 16px 0 24px; border-top: 1px solid var(--line)">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600">Backups</h3>
+<span style="color: var(--sub)">Last backup today at 09:12. The last 30 days are kept.</span>
+</section>
+</div>
+</div>
+<div style="display: flex; justify-content: flex-end; gap: 12px; padding: 16px 28px; border-top: 1px solid var(--line)">
+<button style="height: 32px; padding: 0 20px; border: 0; border-radius: 6px; background: var(--accent); color: var(--onaccent); font-weight: 600">Done</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{setup}}" hint-placeholder-val="{{false}}">
+<div role="dialog" aria-label="Choose your working folder" style="--card: var(--dcard); display: flex; flex-direction: column; width: 560px; border-radius: 10px; background: var(--sheet); box-shadow: 0 24px 60px rgba(0,0,0,0.24)">
+<h2 style="margin: 0; padding: 24px 28px 16px; font-size: 20px; font-weight: 600">Choose your working folder</h2>
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 0 28px 24px">
+<p style="margin: 0; color: var(--sub)">Your records, job folders and templates are kept here. You can change it later.</p>
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)">Suggested folder
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text)"><span style="display: flex; flex: 1; align-items: center; min-width: 0; min-height: 32px; box-sizing: border-box; padding: 4px 12px; border: 1px solid var(--line2); border-radius: 6px; overflow-wrap: anywhere">C:\Users\Alex\Documents\Job Application Tracker</span><button style="height: 32px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--card)">Choose…</button></div>
+</div>
+<ul style="display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none">
+<li style="display: flex; align-items: flex-start; gap: 8px; font-weight: 600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Job Application Tracker</span></li>
+<sc-for list="{{tree}}" as="n" hint-placeholder-count="3">
+<li style="display: flex; align-items: flex-start; gap: 8px; margin-left: 8px; padding-left: 16px; border-left: 1px solid var(--line)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span style="flex: 0 0 104px">{{n.name}}</span><span style="min-width: 0; color: var(--sub)">{{n.what}}</span></li>
+</sc-for>
+</ul>
+</div>
+<div style="display: flex; justify-content: flex-end; gap: 12px; padding: 16px 28px; border-top: 1px solid var(--line)">
+<button style="height: 32px; padding: 0 20px; border: 0; border-radius: 6px; background: var(--accent); color: var(--onaccent); font-weight: 600">Use this folder</button>
+</div>
+</div>
+</sc-if>
+
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"screen":{"editor":"enum","options":["job","jobAdded","jobDrop","jobPicker","newPrinting","newReady","newPdfFailed","newNeedsCompany","saveRefused","noWorking","sameName","calendar","calMonths","calYears","settings","settingsEmpty","settingsDrop","setup"],"default":"job"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1280,"height":960}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { off: {} };
+  }
+  renderVals() {
+    const screen = this.props.screen ?? 'job';
+    const dark = (this.props.theme ?? 'light') === 'dark';
+    const is = (...names) => names.includes(screen);
+    const jobOnly = is('job', 'jobAdded', 'jobDrop');
+    const form = is('newPrinting', 'newReady', 'newPdfFailed', 'newNeedsCompany', 'saveRefused', 'calendar', 'calMonths', 'calYears');
+    const settingsLike = is('settings', 'settingsEmpty', 'settingsDrop');
+    const drop = is('jobDrop');
+    const added = is('jobAdded');
+
+    const rows = [
+      ['Optics Engineer (m/w/d)', 'Lumen Werke', 'No answer', 'wait'],
+      ['Laser Systems Engineer', 'Kestrel Optik', 'Interview 1', 'talk'],
+      ['Embedded Firmware Developer', 'Halde Robotics', 'No answer', 'wait'],
+      ['Test Engineer Photonics', 'Brightfield Labs', 'Rejected', 'no'],
+      ['Lens Coating Specialist', 'Mosswood Instruments', 'Accepted', 'yes'],
+      ['Hardware Engineer Sensors', 'Tannery Analytics', 'No answer', 'wait'],
+      ['Optical Design Engineer', 'Kestrel Optik', 'Interview 2', 'talk'],
+      ['Product Owner Imaging', 'Fernglas Studio', 'Rejected', 'no'],
+      ['Calibration Technician', 'Lumen Werke', 'No answer', 'wait'],
+      ['Metrology Engineer', 'Halde Robotics', 'No answer', 'wait'],
+      ['Application Engineer Lasers', 'Brightfield Labs', 'Rejected', 'no']
+    ].map(([title, company, status, kind], i) => ({
+      title, company, status, on: i === 0,
+      bg: i === 0 ? 'var(--sel)' : 'transparent',
+      titleColor: kind === 'no' ? 'var(--sub)' : 'var(--text)',
+      color: kind === 'talk' ? 'var(--talk)' : kind === 'yes' ? 'var(--yes)' : 'var(--sub)'
+    }));
+
+    const pdfs = [
+      { name: '[Berlin] Optics Engineer (m-w-d).pdf', info: 'Posting · 412 KB' },
+      { name: 'Resume_Alex_Kim_EN.pdf', info: '184 KB' },
+      { name: 'Certificate_Optics_Course.pdf', info: '1,2 MB' }
+    ];
+    if (added) pdfs.splice(2, 0, { name: 'Resume_Alex_Kim_EN (2).pdf', info: '186 KB · just added' }, { name: 'Language_certificate_C1.pdf', info: '640 KB · just added' });
+    const others = [
+      { name: 'Cover_letter_Lumen_Werke.docx', info: 'Word · 41 KB', file: true, folder: false },
+      { name: 'Interview notes', info: 'Folder · 2 files', file: false, folder: true },
+      { name: 'Posting screenshot.png', info: 'Picture · 310 KB', file: true, folder: false }
+    ];
+
+    const tpl = [
+      { key: 'resume', label: 'Resume', files: [['Resume_Alex_Kim_EN.pdf', '184 KB', true], ['Resume_Alex_Kim_DE.pdf', '191 KB', false]] },
+      { key: 'cover', label: 'Cover letter', files: [['Cover_letter_general_EN.docx', '38 KB', true], ['Cover_letter_general_DE.docx', '40 KB', false]] },
+      { key: 'cert', label: 'Certificates', files: [['Certificate_Optics_Course.pdf', '1,2 MB', true], ['Language_certificate_C1.pdf', '640 KB', false]] },
+      { key: 'other', label: 'Other', files: [['Portfolio_2026.pdf', '4,8 MB', false]] }
+    ];
+    const off = this.state.off;
+    const isOn = (k, d) => (k in off ? off[k] : d);
+    let ticked = 0;
+    const groups = tpl.map((g) => ({
+      label: g.label,
+      files: g.files.map(([name, size, d]) => {
+        const k = g.key + '/' + name;
+        const on = isOn(k, d);
+        if (on) ticked += 1;
+        return { name, size, on, toggle: () => this.setState({ off: { ...this.state.off, [k]: !on } }) };
+      })
+    }));
+
+    const emptyAll = is('settingsEmpty');
+    const dropCat = is('settingsDrop') ? 'cert' : '';
+    const tplGroups = tpl.map((g) => {
+      const files = emptyAll ? [] : g.files.map(([name, size]) => ({ name, size }));
+      const target = g.key === dropCat;
+      const empty = files.length === 0 || target;
+      return {
+        label: g.label, files, empty,
+        bg: target ? 'var(--sel)' : 'transparent',
+        ring: target ? 'inset 0 0 0 2px var(--accent)' : 'none',
+        emptyText: target ? 'Drop to add 1 file to Certificates' : 'No files yet. Add them, or drop them here.',
+        emptyColor: target ? 'var(--accent)' : 'var(--sub)',
+        emptyWeight: target ? '600' : '400'
+      };
+    });
+
+    // Calendar: December 2026, today the 24th, the field holds the 18th.
+    const today = new Date(2026, 11, 24);
+    const picked = new Date(2026, 11, 18);
+    const first = new Date(2026, 11, 1);
+    const start = new Date(first);
+    start.setDate(1 - ((first.getDay() + 6) % 7));
+    const days = [];
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      const inMonth = d.getMonth() === 11;
+      const isToday = d.getTime() === today.getTime();
+      const isPicked = d.getTime() === picked.getTime();
+      days.push({
+        n: String(d.getDate()),
+        aria: d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+        current: isToday ? 'date' : 'false',
+        picked: isPicked,
+        bg: isPicked ? 'var(--accent)' : 'transparent',
+        color: isPicked ? 'var(--onaccent)' : isToday ? 'var(--accent)' : inMonth ? 'var(--text)' : 'var(--sub)',
+        weight: isPicked || isToday ? '600' : '400',
+        ring: isToday && !isPicked ? 'inset 0 0 0 1px var(--accent)' : 'none'
+      });
+    }
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const cell = (label, isPicked, isNow) => ({
+      label, picked: isPicked, current: isNow ? 'date' : 'false',
+      bg: isPicked ? 'var(--accent)' : 'transparent',
+      color: isPicked ? 'var(--onaccent)' : isNow ? 'var(--accent)' : 'var(--text)',
+      weight: isPicked || isNow ? '600' : '400',
+      ring: isNow && !isPicked ? 'inset 0 0 0 1px var(--accent)' : 'none'
+    });
+    const monthCells = months.map((m, i) => cell(m, i === 11, false));
+    const yearCells = [];
+    for (let y = 2019; y <= 2030; y++) yearCells.push(cell(String(y), y === 2026, false));
+    const calMonths = is('calMonths');
+    const calYears = is('calYears');
+    const calOpen = is('calendar', 'calMonths', 'calYears');
+
+    const needsCompany = is('newNeedsCompany');
+    const behind = !jobOnly;
+    return {
+      themeClass: dark ? 't-dark' : 't-light',
+      behindFilter: behind ? 'blur(14px)' : 'none',
+      behindTransform: behind ? 'scale(1.06)' : 'none',
+      rows,
+      folds: [
+        { label: 'Company profile', hint: '2 paragraphs' },
+        { label: 'Tasks', hint: '6 points' },
+        { label: 'Qualifications', hint: '7 points' }
+      ],
+      pdfs, others, pdfCount: String(pdfs.length), jobAdded: added,
+      dropBg: drop ? 'var(--sel)' : 'transparent',
+      dropRing: drop ? 'inset 0 0 0 2px var(--accent)' : 'none',
+      dropLine: drop ? 'transparent' : 'var(--line2)',
+      dropText: drop ? 'var(--accent)' : 'var(--sub)',
+      dropWeight: drop ? '600' : '400',
+      dropLabel: drop ? 'Drop to copy 2 files into this folder' : 'Drop files from Explorer here to copy them in',
+      overlay: !jobOnly,
+      form,
+      scrollBy: is('newReady') ? '-236px' : '0px',
+      pdfPrinting: is('newPrinting', 'newNeedsCompany', 'calendar', 'calMonths', 'calYears'),
+      pdfReady: is('newReady'),
+      pdfFailed: is('newPdfFailed'),
+      refused: is('saveRefused'),
+      needsCompany,
+      companyValue: needsCompany ? '' : 'Lumen Werke',
+      companyLine: needsCompany ? 'var(--text)' : 'var(--line2)',
+      companyLabel: needsCompany ? 'var(--text)' : 'var(--sub)',
+      groups,
+      keep: () => {},
+      calOpen,
+      calTop: '414px',
+      postedLine: calOpen ? 'var(--accent)' : 'var(--line2)',
+      postedRing: calOpen ? '0 0 0 1px var(--accent)' : 'none',
+      calDays: !calMonths && !calYears,
+      calGrid: calMonths || calYears,
+      calMonths, calYears,
+      cells: calYears ? yearCells : monthCells,
+      calMonthLabel: 'December',
+      calYearLabel: calYears ? '2019–2030' : '2026',
+      monthBtnBg: calMonths ? 'var(--sel)' : 'transparent',
+      yearBtnBg: calYears ? 'var(--sel)' : 'transparent',
+      prevLabel: calYears ? 'Earlier years' : calMonths ? 'Year before' : 'Month before',
+      nextLabel: calYears ? 'Later years' : calMonths ? 'Year after' : 'Month after',
+      calFoot: calYears ? 'Pick a year' : calMonths ? 'Pick a month' : 'Today is 24.12.2026',
+      days,
+      picker: is('jobPicker'),
+      copyLabel: ticked === 1 ? 'Copy 1 file' : 'Copy ' + ticked + ' files',
+      sameName: is('sameName'),
+      noWorking: is('noWorking'),
+      settings: settingsLike,
+      settingsScroll: is('settingsEmpty') ? '0px' : '-85px',
+      tplGroups,
+      lightPick: dark ? 'transparent' : 'var(--sheet)',
+      lightWeight: dark ? '400' : '600',
+      darkPick: dark ? 'var(--sheet)' : 'transparent',
+      darkWeight: dark ? '600' : '400',
+      setup: is('setup'),
+      tree: [
+        { name: 'Tracker Data', what: 'Records and backups' },
+        { name: 'Job', what: 'One folder per job, as Company › [City] Job title' },
+        { name: 'Templates', what: 'Your resume, cover letters, certificates and other files, to copy into a job' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
