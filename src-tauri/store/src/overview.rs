@@ -4,10 +4,15 @@
 use chrono::{Datelike, Days, NaiveDate};
 use serde::Serialize;
 
-use crate::{dates, find::counts, Counts, Result, Store};
+use crate::{find::counts, Application, Counts, Error, Result, Store};
 
 /// Whole weeks before this one that the calendar shows.
 const WEEKS_BACK: u64 = 51;
+/// Days without an answer after which an application counts as No reply.
+pub const NO_REPLY_DAYS: i64 = 60;
+/// How many of the longest waits are listed.
+const WAITS: usize = 5;
+const INTERVIEWS: [&str; 3] = ["interview_1", "interview_2", "interview_3"];
 
 #[derive(Debug, Serialize)]
 pub struct Overview {
@@ -20,6 +25,12 @@ pub struct Overview {
     pub counts: Counts,
     /// Every day from a Monday 51 weeks back to today, oldest first.
     pub days: Vec<Day>,
+    /// How far the applications of the period got, as the Sankey diagram's bands.
+    pub flows: Vec<Flow>,
+    /// Up to five applications without an answer and under 60 days, longest first.
+    pub waits: Vec<Wait>,
+    /// Applications without an answer for 60 days or more.
+    pub no_reply: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -30,15 +41,34 @@ pub struct Day {
     pub ids: Vec<String>,
 }
 
+/// One band: from `applied` or an interview, to the next interview or an end:
+/// `accepted`, `open`, `no_reply` or `rejected`.
+#[derive(Debug, Serialize)]
+pub struct Flow {
+    pub from: &'static str,
+    pub to: &'static str,
+    pub ids: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Wait {
+    pub id: String,
+    pub days: i64,
+}
+
 impl Store {
-    pub fn overview(&self) -> Result<Overview> {
+    /// `period` is `all`, `90` or `30`: the days back from today, by applied date.
+    pub fn overview(&self, period: &str) -> Result<Overview> {
+        let back = match period {
+            "all" => None,
+            "90" => Some(90),
+            "30" => Some(30),
+            _ => return Err(Error::refused("Unknown period")),
+        };
         let apps = self.list()?;
-        let today = dates::today((self.outside.clock)());
+        let today = crate::dates::today((self.outside.clock)());
         let day = NaiveDate::parse_from_str(&today, "%Y-%m-%d").expect("today is a date");
         let monday = day - Days::new(u64::from(day.weekday().num_days_from_monday()));
-        let applied = |app: &crate::Application| {
-            app.applied_date.as_deref().and_then(|date| NaiveDate::parse_from_str(date, "%Y-%m-%d").ok())
-        };
         let between = |from: NaiveDate, to: NaiveDate| {
             apps.iter().filter_map(applied).filter(|date| *date >= from && *date < to).count()
         };
@@ -51,12 +81,74 @@ impl Store {
                 ids: apps.iter().filter(|app| applied(app) == Some(date)).map(|app| app.id.clone()).collect(),
             })
             .collect();
+
+        let since = back.map(|back| day - Days::new(back));
+        let in_period: Vec<&Application> = apps
+            .iter()
+            .filter(|app| since.is_none_or(|since| applied(app).is_some_and(|date| date >= since)))
+            .collect();
+
+        let mut waiting: Vec<Wait> = apps
+            .iter()
+            .filter(|app| silent(app))
+            .filter_map(|app| Some(Wait { id: app.id.clone(), days: app.waiting_days? }))
+            .collect();
+        waiting.sort_by_key(|wait| std::cmp::Reverse(wait.days));
+        let (no_reply, waits): (Vec<Wait>, Vec<Wait>) = waiting.into_iter().partition(|w| w.days >= NO_REPLY_DAYS);
+
         Ok(Overview {
             this_week: between(monday, day + Days::new(1)),
             last_week: between(monday - Days::new(7), monday),
             counts: counts(&apps),
             today,
             days,
+            flows: flows(&in_period),
+            waits: waits.into_iter().take(WAITS).collect(),
+            no_reply: no_reply.into_iter().map(|w| w.id).collect(),
         })
     }
+}
+
+fn applied(app: &Application) -> Option<NaiveDate> {
+    app.applied_date.as_deref().and_then(|date| NaiveDate::parse_from_str(date, "%Y-%m-%d").ok())
+}
+
+/// No answer and never an interview: waiting, or after 60 days No reply.
+fn silent(app: &Application) -> bool {
+    app.status == "no_answer" && reached(app) == 0
+}
+
+/// The furthest interview the timeline or the status shows. A later one passes the earlier.
+fn reached(app: &Application) -> usize {
+    let level = |status: &str| INTERVIEWS.iter().position(|i| *i == status).map_or(0, |at| at + 1);
+    app.events.iter().map(|e| level(&e.status)).chain([level(&app.status)]).max().unwrap_or(0)
+}
+
+/// Where an application ends: its status, with a long silence counted as No reply.
+fn end(app: &Application) -> &'static str {
+    match app.status.as_str() {
+        "accepted" => "accepted",
+        "rejected" => "rejected",
+        _ if silent(app) && app.waiting_days.is_some_and(|days| days >= NO_REPLY_DAYS) => "no_reply",
+        _ => "open",
+    }
+}
+
+fn flows(apps: &[&Application]) -> Vec<Flow> {
+    let stages = ["applied", INTERVIEWS[0], INTERVIEWS[1], INTERVIEWS[2]];
+    let mut flows: Vec<Flow> = Vec::new();
+    let mut add = |from: &'static str, to: &'static str, id: &str| {
+        match flows.iter_mut().find(|flow| flow.from == from && flow.to == to) {
+            Some(flow) => flow.ids.push(id.to_string()),
+            None => flows.push(Flow { from, to, ids: vec![id.to_string()] }),
+        }
+    };
+    for app in apps {
+        let level = reached(app);
+        for step in 0..level {
+            add(stages[step], stages[step + 1], &app.id);
+        }
+        add(stages[level], end(app), &app.id);
+    }
+    flows
 }

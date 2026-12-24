@@ -271,8 +271,8 @@ pub fn find(state: Shared, query: Query) -> Result<Found, String> {
 
 /// The figures for the home screen.
 #[tauri::command]
-pub fn overview(state: Shared) -> Result<Overview, String> {
-    with(&state, |s| s.overview())
+pub fn overview(state: Shared, period: String) -> Result<Overview, String> {
+    with(&state, |s| s.overview(&period))
 }
 
 #[tauri::command]
