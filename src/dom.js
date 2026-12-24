@@ -29,7 +29,7 @@ function icon(path) {
 }
 
 /** Limits and statuses as the store defines them; filled once at start. */
-const rules = { limits: {}, statuses: [] };
+const rules = { limits: {}, statuses: [], kinds: [] };
 const statusName = (key) => rules.statuses.find(([k]) => k === key)?.[1] ?? key;
 const statusColor = (key) => ({ rejected: 'var(--no)', accepted: 'var(--yes)', no_answer: 'var(--sub)' }[key] ?? 'var(--talk)');
 

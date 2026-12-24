@@ -28,6 +28,11 @@ pub fn run() {
             commands::set_status,
             commands::remove_event,
             commands::open_link,
+            commands::add_document,
+            commands::remove_document,
+            commands::open_document,
+            commands::pick_pdfs,
+            commands::save_copy,
         ])
         .run(tauri::generate_context!())
         .expect("the app could not start");
