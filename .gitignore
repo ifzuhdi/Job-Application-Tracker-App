@@ -27,5 +27,15 @@ node_modules/
 *.exe
 *.msi
 *.log
-*.bak
 *.tmp
+
+# Made by Tauri on every build
+src-tauri/gen/
+
+# Editors and the operating system
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store
