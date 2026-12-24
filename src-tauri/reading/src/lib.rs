@@ -4,6 +4,8 @@
 
 pub mod model;
 mod page;
+pub mod runner;
+mod sort;
 mod web;
 
 pub use web::{Web, MOST_RENDERED};
@@ -30,6 +32,22 @@ pub trait Outside {
     fn fetch(&self, url: &str) -> Result<Fetched, Failure>;
     /// The page as a browser shows it after its scripts ran, from a hidden window.
     fn render(&self, url: &str) -> Result<String, Failure>;
+    /// Whether the model is on this PC, so sorting is only announced when it can happen.
+    fn has_model(&self) -> bool {
+        false
+    }
+    /// The model's answer, or `None` when the model is not on this PC after all.
+    fn ask(&self, _question: &Question) -> Result<Option<String>, Failure> {
+        Ok(None)
+    }
+}
+
+/// What the model is asked: numbered lines of one posting, and the shape of its answer.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Question {
+    pub system: &'static str,
+    pub lines: String,
+    pub schema: serde_json::Value,
 }
 
 /// Why a posting could not be read. Each says what to do next.
@@ -82,7 +100,7 @@ pub struct Draft {
 /// What reading has to say while it works, so the form can show it.
 #[derive(Debug, Clone, PartialEq)]
 pub enum News<'a> {
-    /// `downloading`, then `rendering` if the page needs a browser.
+    /// `downloading`, `rendering` if the page needs a browser, and `sorting` while the model works.
     Stage(&'static str),
     /// A field by its form name, as soon as it is known.
     Field(&'static str, &'a str),
@@ -97,19 +115,24 @@ pub fn read(source: Source, outside: &dyn Outside, news: &mut dyn FnMut(News)) -
             let fetched = outside.fetch(&link)?;
             let mut draft = Draft { source: host(&fetched.url).or_else(|| host(&link)).unwrap_or_default(), link, ..Draft::default() };
             page::declared(&fetched.html, &mut draft, &mut |name, value| news(News::Field(name, value)));
+            let mut html = fetched.html;
             // A page that shows nothing without scripts is read again as a browser shows it.
-            if draft.job_title.is_none() && page::words(&fetched.html) < page::FEW_WORDS {
+            if draft.job_title.is_none() && page::words(&html) < page::FEW_WORDS {
                 news(News::Stage("rendering"));
-                let rendered = outside.render(&fetched.url)?;
-                page::declared(&rendered, &mut draft, &mut |name, value| news(News::Field(name, value)));
+                html = outside.render(&fetched.url)?;
+                page::declared(&html, &mut draft, &mut |name, value| news(News::Field(name, value)));
             }
+            let title = draft.job_title.clone().or_else(|| page::heading(&html));
+            sort::sort(page::lines(&html), title.as_deref(), &mut draft, outside, news);
             Ok(draft)
         }
         Source::Text(text) => {
             if text.trim().is_empty() {
                 return Err(Failure::NoText);
             }
-            Ok(Draft { source: "text".into(), ..Draft::default() })
+            let mut draft = Draft { source: "text".into(), ..Draft::default() };
+            sort::sort(page::text_lines(&text), None, &mut draft, outside, news);
+            Ok(draft)
         }
     }
 }

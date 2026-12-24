@@ -26,6 +26,7 @@
     "targets": ["nsis"],
     "publisher": "ifzuhdi",
     "icon": ["icons/icon.ico", "icons/icon.png"],
+    "resources": { "runner/": "runner/" },
     "windows": {
       "nsis": { "installMode": "currentUser", "installerHooks": "windows/hooks.nsh" }
     }
