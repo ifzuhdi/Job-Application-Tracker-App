@@ -120,27 +120,36 @@ impl Store {
         let now = (self.outside.clock)();
         app.updated_at = stamp(now);
         let chosen = app.status != before;
-        let mut cleared = None;
-        if app.status == before && app.status != "no_answer" && app.status_date.is_none() && dated.is_some() {
+        // A date cleared or changed for the same status is a change to the timeline.
+        let redated = !chosen && app.status != "no_answer" && app.status_date != dated;
+        let (mut cleared, mut corrected, mut missing) = (None, None, false);
+        if redated && app.status_date.is_none() {
             // The entry that dated the status, or the newest one of that status.
             let at = app.events.iter().rposition(|e| e.status == before && dated.as_ref() == Some(&e.date));
             let at = at.or_else(|| app.events.iter().rposition(|e| e.status == before));
             cleared = at.map(|at| app.events.remove(at).id);
             follow_timeline(&mut app);
+        } else if redated {
+            corrected = app.events.iter().rfind(|e| e.status == before).map(|e| e.id.clone());
+            missing = corrected.is_none();
         }
         let change = self.db.transaction()?;
         write(&change, &app)?;
         if let Some(event) = cleared {
             change.execute("DELETE FROM events WHERE id = ?1", params![event])?;
         }
-        if chosen {
+        if let Some(event) = &corrected {
+            change.execute("UPDATE events SET date = ?2 WHERE id = ?1", params![event, app.status_date])?;
+        }
+        if chosen || missing {
             add_event(&change, id, &app.status, app.status_date.as_deref(), "", now)?;
         }
         change.commit()?;
         self.get(id)
     }
 
-    /// Sets the status on a date (today when empty) and records it in the timeline.
+    /// Sets the status on a date (today when empty) and records it in the timeline. Setting the
+    /// status the job already has corrects its newest entry instead of adding one.
     pub fn set_status(&mut self, id: &str, status: &str, date: &str, note: &str) -> Result<Application> {
         let status = checks::status(status)?;
         let date = checks::date("status date", date)?;
@@ -150,13 +159,20 @@ impl Store {
         let date = date.unwrap_or_else(|| dates::today(now));
         // Choosing "No answer" again is not a change.
         let records = status != "no_answer" || app.status != "no_answer";
+        let again = app.status == status;
+        let entry = app.events.iter().rfind(|e| again && e.status == status).map(|e| e.id.clone());
         app.status = status.into();
         app.status_date = (status != "no_answer").then(|| date.clone());
         app.updated_at = stamp(now);
         let change = self.db.transaction()?;
         write(&change, &app)?;
         if records {
-            add_event(&change, id, status, Some(&date), &note, now)?;
+            match entry {
+                Some(entry) => {
+                    change.execute("UPDATE events SET date = ?2, note = ?3 WHERE id = ?1", params![entry, date, note])?;
+                }
+                None => add_event(&change, id, status, Some(&date), &note, now)?,
+            }
         }
         change.commit()?;
         self.get(id)
