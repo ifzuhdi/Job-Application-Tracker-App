@@ -75,16 +75,99 @@ impl Store {
 
     /// Makes the job's folder if it has a company and none yet, and records it. Saving the job
     /// does not depend on this: a folder that cannot be made, or is already there, is left out.
+    /// A same-named folder that belongs to no job is left for the user to decide; one that
+    /// belongs to another job gets a new folder marked with the month.
     pub(crate) fn make_folder(&self, app: &mut Application) {
         if app.folder.is_some() || app.company.is_empty() {
             return;
         }
         let Some(working) = self.working() else { return };
-        let Ok(relative) = make(working, app) else { return };
+        let Ok(used) = self.used_folders() else { return };
+        let Ok(Some(relative)) = make(working, app, &self.month(), &used, IfThere::Offer) else { return };
         let saved = self.db.execute("UPDATE applications SET folder = ?2 WHERE id = ?1", (&app.id, &relative));
         if saved.is_ok() {
             app.folder = Some(relative);
         }
+    }
+
+    /// "Make folder": a folder for a job without one, marked with the month if the name is taken.
+    pub fn make_new_folder(&mut self, id: &str) -> Result<Application> {
+        let app = self.get(id)?;
+        if app.folder.is_some() {
+            return Err(Error::refused("This job already has a folder"));
+        }
+        if app.company.is_empty() {
+            return Err(Error::refused("Add the company to make a folder"));
+        }
+        let working = self.working().ok_or_else(|| Error::refused("Choose a working folder first"))?;
+        let made = make(working, &app, &self.month(), &self.used_folders()?, IfThere::New)
+            .map_err(|e| Error::refused(format!("The folder could not be made: {e}")))?
+            .ok_or_else(|| Error::refused("The folder could not be made"))?;
+        self.set_folder(id, &made)
+    }
+
+    /// The folder with this job's name when it is there and belongs to no job, to be offered.
+    pub fn same_named_folder(&self, id: &str) -> Result<Option<String>> {
+        let app = self.get(id)?;
+        let Some(working) = self.working() else { return Ok(None) };
+        if app.folder.is_some() || app.company.is_empty() {
+            return Ok(None);
+        }
+        let named = plain(working, &app);
+        let used = self.used_folders()?;
+        Ok((working.join(&named).is_dir() && !used.contains(&named.to_lowercase())).then_some(named))
+    }
+
+    /// "Choose folder": connects a folder inside the working folder that is no other job's.
+    pub fn use_folder(&mut self, id: &str, chosen: &Path) -> Result<Application> {
+        let app = self.get(id)?;
+        let working = self.working().ok_or_else(|| Error::refused("Choose a working folder first"))?;
+        // A folder the app offered comes relative to the working folder.
+        let chosen = &working.join(chosen);
+        let base = working.canonicalize().unwrap_or_else(|_| working.to_path_buf());
+        let full = chosen.canonicalize().unwrap_or_else(|_| chosen.to_path_buf());
+        let relative = full
+            .strip_prefix(&base)
+            .or_else(|_| chosen.strip_prefix(working))
+            .ok()
+            .filter(|r| r.components().next().is_some() && r.components().all(|c| matches!(c, Component::Normal(_))))
+            .map(Path::to_path_buf);
+        let Some(relative) = relative else {
+            return Err(Error::refused("Choose a folder inside your working folder"));
+        };
+        let named: Vec<String> = relative.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect();
+        if named[0].eq_ignore_ascii_case(crate::folder::DATA) {
+            return Err(Error::refused("The app's own records cannot be a job folder"));
+        }
+        if !working.join(&relative).is_dir() {
+            return Err(Error::refused("That folder is not there"));
+        }
+        let named = named.join("/");
+        let owner = self.list()?.into_iter().find(|other| {
+            other.id != app.id && other.folder.as_deref().is_some_and(|f| f.eq_ignore_ascii_case(&named))
+        });
+        if let Some(owner) = owner {
+            let company = if owner.company.is_empty() { String::new() } else { format!(" at {}", owner.company) };
+            return Err(Error::refused(format!("That folder belongs to {}{company}", owner.job_title)));
+        }
+        self.set_folder(id, &named)
+    }
+
+    fn set_folder(&mut self, id: &str, relative: &str) -> Result<Application> {
+        self.db.execute("UPDATE applications SET folder = ?2 WHERE id = ?1", (id, relative))?;
+        self.get(id)
+    }
+
+    /// Every job's folder, in lower case.
+    fn used_folders(&self) -> Result<Vec<String>> {
+        let mut query = self.db.prepare("SELECT folder FROM applications WHERE folder IS NOT NULL")?;
+        let rows = query.query_map([], |row| row.get::<_, String>(0))?;
+        Ok(rows.collect::<rusqlite::Result<Vec<String>>>()?.iter().map(|f| f.to_lowercase()).collect())
+    }
+
+    /// `YYYY-MM` in German time, for marking a second folder.
+    fn month(&self) -> String {
+        crate::dates::today((self.outside.clock)())[..7].to_string()
     }
 
     /// Connects the folders named in the map file, once. None when there is nothing to do:
@@ -182,12 +265,19 @@ fn under_job(named: &str) -> Option<String> {
     (!parts.is_empty() && parts.iter().all(plain)).then(|| format!("{JOB}/{}", parts.join("/")))
 }
 
-/// Makes `Job/company/[City] Job name` and returns it relative to the working folder.
-fn make(working: &Path, app: &Application) -> std::io::Result<String> {
-    let jobs = working.join(JOB);
+/// What to do when a folder with the job's name is already there.
+#[derive(Clone, Copy, PartialEq)]
+enum IfThere {
+    /// Leave it to be offered, unless another job has it; then make one marked with the month.
+    Offer,
+    /// Make one marked with the month.
+    New,
+}
+
+/// The company folder to use: one already there in any case, or the safe name.
+fn company_folder(working: &Path, app: &Application) -> String {
     let wanted = safe(&app.company, COMPANY_CHARS);
-    // One company has one folder, whatever case it was typed in.
-    let company = fs::read_dir(&jobs)
+    fs::read_dir(working.join(JOB))
         .ok()
         .and_then(|entries| {
             entries
@@ -195,18 +285,54 @@ fn make(working: &Path, app: &Application) -> std::io::Result<String> {
                 .map(|entry| entry.file_name().to_string_lossy().into_owned())
                 .find(|name| name.to_lowercase() == wanted.to_lowercase())
         })
-        .unwrap_or(wanted);
+        .unwrap_or(wanted)
+}
+
+/// `[City] Job name`, cut to `most` characters before `suffix`.
+fn job_name(app: &Application, most: usize, suffix: &str) -> String {
     let named = if app.city.is_empty() { app.job_title.clone() } else { format!("[{}] {}", app.city, app.job_title) };
-    let base = jobs.join(&company);
-    let room = LONGEST_PATH.saturating_sub(base.to_string_lossy().chars().count() + 1).max(16);
-    let job = safe(&named, JOB_CHARS.min(room));
+    format!("{}{suffix}", safe(&named, most.saturating_sub(suffix.chars().count()).max(8)))
+}
+
+/// How long the job's folder name may be in this company folder.
+fn room(working: &Path, company: &str) -> usize {
+    let base = working.join(JOB).join(company);
+    LONGEST_PATH.saturating_sub(base.to_string_lossy().chars().count() + 1).clamp(16, JOB_CHARS)
+}
+
+/// The job's folder without a month mark, relative to the working folder.
+fn plain(working: &Path, app: &Application) -> String {
+    let company = company_folder(working, app);
+    format!("{JOB}/{company}/{}", job_name(app, room(working, &company), ""))
+}
+
+/// Makes `Job/company/[City] Job name`, or with " (YYYY-MM)", then " 2", when that is taken,
+/// and returns it relative to the working folder. Never takes over a folder already there.
+fn make(working: &Path, app: &Application, month: &str, used: &[String], if_there: IfThere) -> std::io::Result<Option<String>> {
+    let company = company_folder(working, app);
+    let most = room(working, &company);
+    let base = working.join(JOB).join(&company);
     fs::create_dir_all(&base)?;
-    // Never takes over a folder that is already there.
-    match fs::create_dir(base.join(&job)) {
-        Err(error) if error.kind() == ErrorKind::AlreadyExists => Err(error),
-        other => other,
-    }?;
-    Ok(format!("{JOB}/{company}/{job}"))
+    for n in 0..100 {
+        let suffix = match n {
+            0 => String::new(),
+            1 => format!(" ({month})"),
+            n => format!(" ({month}) {n}"),
+        };
+        let job = job_name(app, most, &suffix);
+        let relative = format!("{JOB}/{company}/{job}");
+        match fs::create_dir(base.join(&job)) {
+            Ok(()) => return Ok(Some(relative)),
+            Err(error) if error.kind() == ErrorKind::AlreadyExists => {
+                // A folder with this name that is nobody's is offered, not passed over.
+                if n == 0 && if_there == IfThere::Offer && !used.contains(&relative.to_lowercase()) {
+                    return Ok(None);
+                }
+            }
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(None)
 }
 
 /// A name Windows accepts: forbidden characters become "_", no trailing dot or space, no

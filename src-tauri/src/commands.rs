@@ -306,6 +306,24 @@ pub fn connect_folders(state: Shared) -> Result<Option<Connected>, String> {
     with(&state, |s| s.connect_folders())
 }
 
+/// "Make folder" on a job without one.
+#[tauri::command]
+pub fn make_new_folder(state: Shared, id: String) -> Result<Application, String> {
+    with(&state, |s| s.make_new_folder(&id))
+}
+
+/// A folder with the job's name that belongs to no job, to offer.
+#[tauri::command]
+pub fn same_named_folder(state: Shared, id: String) -> Result<Option<String>, String> {
+    with(&state, |s| s.same_named_folder(&id))
+}
+
+/// Connects a folder chosen in the picker, or the one offered.
+#[tauri::command]
+pub fn use_folder(state: Shared, id: String, folder: PathBuf) -> Result<Application, String> {
+    with(&state, |s| s.use_folder(&id, &folder))
+}
+
 /// What is in a job's folder.
 #[tauri::command]
 pub fn job_folder(state: Shared, id: String) -> Result<JobFolder, String> {

@@ -97,22 +97,79 @@ function folderRow(name, info, label, onclick, open) {
     h('button', { type: 'button', class: open ? 'quiet open' : 'quiet', onclick }, label));
 }
 
+/** Swaps in the job as the store returns it after a folder change. */
+function folderChanged(changed) {
+  state.apps = state.apps.map((other) => (other.id === changed.id ? changed : other));
+  render();
+}
+
+/** "Choose folder": connects or repairs, through the Windows folder picker. */
+const chooseFolder = (app) => documentAction(async () => {
+  const folder = await invoke('pick_folder');
+  if (folder) folderChanged(await invoke('use_folder', { id: app.id, folder }));
+});
+
+/** "Make folder", or the same-named folder offered first when one is there. */
+async function makeFolder(app) {
+  const same = await invoke('same_named_folder', { id: app.id }).catch(() => null);
+  if (same) return offerFolder(app, same);
+  return documentAction(async () => folderChanged(await invoke('make_new_folder', { id: app.id })));
+}
+
+let offered = null;
+function offerFolder(app, folder) {
+  offered = { id: app.id, folder };
+  $('#same-folder-text').textContent = `${folder.replaceAll('/', '\\')} belongs to no application.`;
+  $('#same-folder-problem').hidden = true;
+  $('#same-folder-dialog').showModal();
+}
+
+for (const [button, act] of [
+  ['#same-folder-new', () => invoke('make_new_folder', { id: offered.id })],
+  ['#same-folder-use', () => invoke('use_folder', { id: offered.id, folder: offered.folder })],
+]) {
+  $(button).addEventListener('click', async () => {
+    try {
+      const changed = await act();
+      $('#same-folder-dialog').close();
+      folderChanged(changed);
+    } catch (message) {
+      $('#same-folder-problem').textContent = String(message);
+      $('#same-folder-problem').hidden = false;
+    }
+  });
+}
+
+/** A job without a folder: make one or connect one, above the attached documents. */
+function noFolderCard(app) {
+  return h('div', { class: 'folder-card' },
+    h('span', { class: 'folder-card-text' },
+      h('b', {}, 'This job has no folder'),
+      h('span', { class: 'sub' }, app.company ? 'Make one, or connect one you already have.' : 'Add the company to make one, or connect one you already have.')),
+    h('span', { class: 'folder-card-actions' },
+      h('button', { type: 'button', class: 'outline', onclick: () => chooseFolder(app) }, 'Choose folder'),
+      app.company && h('button', { type: 'button', class: 'outline', onclick: () => makeFolder(app) }, 'Make folder')));
+}
+
 function folderSection(app) {
   const problems = state.problems.id === app.id ? state.problems.texts : [];
   const body = h('div', { class: 'folder-body' });
   const section = h('section', { class: 'job-folder', 'aria-label': 'Job folder' },
     h('div', { class: 'folder-head' },
       h('h3', {}, 'Job folder'),
-      h('button', { type: 'button', class: 'outline', onclick: () => documentAction(() => invoke('open_job_folder', { id: app.id })) }, 'Open folder')),
+      h('span', { class: 'folder-card-actions' },
+        h('button', { type: 'button', class: 'quiet', onclick: () => chooseFolder(app) }, 'Choose folder'),
+        h('button', { type: 'button', class: 'outline', onclick: () => documentAction(() => invoke('open_job_folder', { id: app.id })) }, 'Open folder'))),
     problems.length > 0 && h('div', { class: 'problems', role: 'alert' }, problems.map((text) => h('span', {}, text))),
     body);
   invoke('job_folder', { id: app.id }).then((folder) => {
     if (!folder.there) {
-      section.querySelector('.folder-head button').remove();
+      section.querySelector('.folder-head .folder-card-actions').remove();
       body.replaceChildren(h('div', { class: 'folder-card', role: 'alert' },
         h('span', { class: 'folder-card-text' },
           h('b', {}, 'This folder is not there any more'),
-          h('span', { class: 'folder-path' }, folder.path))));
+          h('span', { class: 'folder-path' }, folder.path)),
+        h('button', { type: 'button', class: 'outline', onclick: () => chooseFolder(app) }, 'Choose folder')));
       return;
     }
     const open = (name) => documentAction(() => invoke('open_folder_file', { id: app.id, name }));

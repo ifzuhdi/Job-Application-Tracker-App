@@ -123,3 +123,13 @@ screen can judge. Tick each line, and write what went wrong under it.
 - [ ] Type the same company, city and title with "(m/w/d)" or one typo: the warning shows.
       A different city or "Junior" in place of "Senior": no warning.
 
+## Same-named and missing folders
+
+- [ ] Save the same job twice: the second folder ends in "(YYYY-MM)", a third in "(YYYY-MM) 2".
+- [ ] Make a folder by hand with a new job's name, then save that job: "A folder with this name
+      is already there" offers it. "Use this folder" connects it; "Make a new one" makes a marked one.
+- [ ] A job without a folder: "Make folder" and "Choose folder" both work. A folder outside the
+      working folder, or another job's folder, is refused with a plain reason.
+- [ ] Rename a job folder, then "Choose folder" on the missing card connects the renamed one.
+- [ ] Move the working folder in Settings: the jobs still list their folders.
+
