@@ -54,6 +54,7 @@ pub fn run() {
             commands::connect_folders,
             commands::earlier,
             commands::job_folder,
+            commands::read_link,
             commands::make_new_folder,
             commands::same_named_folder,
             commands::use_folder,
