@@ -11,6 +11,8 @@ pub struct Application {
     pub status: String,
     /// `YYYY-MM-DD`, empty while there is no answer.
     pub status_date: Option<String>,
+    /// The timeline entry that dates the status, worked out on reading.
+    pub status_event: Option<String>,
     /// Days since applying, while there is no answer.
     pub waiting_days: Option<i64>,
     /// Oldest first by their date.
