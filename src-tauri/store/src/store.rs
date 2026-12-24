@@ -1,9 +1,9 @@
 use std::path::Path;
 
 use chrono::{DateTime, SecondsFormat, Utc};
-use rusqlite::{params, Connection, Row};
+use rusqlite::{params, Connection, OptionalExtension, Row};
 
-use crate::{dates, schema, Application, Error, NewApplication, Result};
+use crate::{checks, dates, schema, Application, Error, Fields, Result};
 
 /// The current time, handed in from outside so tests can set it.
 pub type Clock = Box<dyn Fn() -> DateTime<Utc> + Send>;
@@ -39,35 +39,111 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    pub fn create(&mut self, new: NewApplication) -> Result<Application> {
-        let job_title = new.job_title.trim().to_string();
-        if job_title.is_empty() {
-            return Err(Error::refused("Add a job title to save"));
-        }
+    pub fn create(&mut self, fields: Fields) -> Result<Application> {
         let now = (self.clock)();
-        let stamp = now.to_rfc3339_opts(SecondsFormat::Millis, true);
-        let app = Application {
+        let stamp = stamp(now);
+        let mut app = Application {
             id: uuid::Uuid::new_v4().to_string(),
-            job_title,
             status: "no_answer".into(),
-            applied_date: Some(dates::today(now)),
-            currency: "EUR".into(),
             created_at: stamp.clone(),
             updated_at: stamp,
+            ..Application::default()
         };
-        self.db.execute(
-            "INSERT INTO applications (id, job_title, status, applied_date, currency, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-            params![app.id, app.job_title, app.status, app.applied_date, app.currency, app.created_at, app.updated_at],
+        apply(&mut app, fields)?;
+        app.applied_date.get_or_insert_with(|| dates::today(now));
+        // One transaction, so a failure never leaves a half-made record.
+        let change = self.db.transaction()?;
+        change.execute(
+            "INSERT INTO applications (id, status, created_at, updated_at, job_title, currency) VALUES (?1, ?2, ?3, ?3, '', '')",
+            params![app.id, app.status, app.created_at],
         )?;
+        write(&change, &app)?;
+        change.commit()?;
         Ok(app)
     }
+
+    /// Replaces every field the form holds.
+    pub fn update(&mut self, id: &str, fields: Fields) -> Result<Application> {
+        let mut app = self.get(id)?;
+        apply(&mut app, fields)?;
+        app.updated_at = stamp((self.clock)());
+        write(&self.db, &app)?;
+        Ok(app)
+    }
+
+    pub fn remove(&mut self, id: &str) -> Result<()> {
+        match self.db.execute("DELETE FROM applications WHERE id = ?1", params![id])? {
+            0 => Err(gone()),
+            _ => Ok(()),
+        }
+    }
+
+    fn get(&self, id: &str) -> Result<Application> {
+        self.db
+            .query_row("SELECT * FROM applications WHERE id = ?1", params![id], application)
+            .optional()?
+            .ok_or_else(gone)
+    }
+}
+
+fn gone() -> Error {
+    Error::refused("That application no longer exists")
+}
+
+fn stamp(now: DateTime<Utc>) -> String {
+    now.to_rfc3339_opts(SecondsFormat::Millis, true)
+}
+
+/// Checks every field before changing any, so a refusal changes nothing.
+fn apply(app: &mut Application, fields: Fields) -> Result<()> {
+    let job_title = checks::text("job_title", "job title", &fields.job_title)?;
+    if job_title.is_empty() {
+        return Err(Error::refused("Add a job title to save"));
+    }
+    let company = checks::text("company", "company", &fields.company)?;
+    let city = checks::text("city", "city", &fields.city)?;
+    let link = checks::text("link", "posting link", &fields.link)?;
+    let notes = checks::text("notes", "notes", &fields.notes)?;
+    let salary = checks::salary(&fields.salary)?;
+    let applied_date = checks::date("applied date", &fields.applied_date)?;
+    let offer_date = checks::date("offer issued date", &fields.offer_date)?;
+    let currency = fields.currency.trim().to_uppercase();
+
+    app.job_title = job_title;
+    app.company = company;
+    app.city = city;
+    app.link = link;
+    app.notes = notes;
+    app.salary = salary;
+    app.applied_date = applied_date;
+    app.offer_date = offer_date;
+    app.currency = if currency.is_empty() { "EUR".into() } else { currency.chars().take(8).collect() };
+    Ok(())
+}
+
+fn write(db: &Connection, app: &Application) -> Result<()> {
+    db.execute(
+        "UPDATE applications SET job_title = ?2, company = ?3, city = ?4, link = ?5, status = ?6, salary = ?7,
+             currency = ?8, applied_date = ?9, offer_date = ?10, notes = ?11, updated_at = ?12
+         WHERE id = ?1",
+        params![
+            app.id, app.job_title, app.company, app.city, app.link, app.status, app.salary,
+            app.currency, app.applied_date, app.offer_date, app.notes, app.updated_at
+        ],
+    )?;
+    Ok(())
 }
 
 fn application(row: &Row) -> rusqlite::Result<Application> {
     Ok(Application {
         id: row.get("id")?,
         job_title: row.get("job_title")?,
+        company: row.get("company")?,
+        city: row.get("city")?,
+        link: row.get("link")?,
+        salary: row.get("salary")?,
+        offer_date: row.get("offer_date")?,
+        notes: row.get("notes")?,
         status: row.get("status")?,
         applied_date: row.get("applied_date")?,
         currency: row.get("currency")?,

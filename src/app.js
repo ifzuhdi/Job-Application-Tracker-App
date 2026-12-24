@@ -1,23 +1,8 @@
 'use strict';
 
-const { invoke } = window.__TAURI__.core;
-const $ = (selector) => document.querySelector(selector);
-
-/** Builds an element. Text always goes in as text, never as markup. */
-function h(tag, props = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [name, value] of Object.entries(props)) {
-    if (name.startsWith('on')) node.addEventListener(name.slice(2), value);
-    else if (value !== false && value !== null && value !== undefined) node.setAttribute(name, value === true ? '' : value);
-  }
-  node.append(...children.flat().filter((child) => child !== null && child !== undefined && child !== false));
-  return node;
-}
+/* The list on the left and the chosen application on the right. */
 
 const state = { apps: [], selected: null };
-
-/** `YYYY-MM-DD` as DD.MM.YYYY. */
-const showDate = (iso) => (iso ? iso.split('-').reverse().join('.') : '');
 
 function renderList() {
   $('#list').replaceChildren(...state.apps.map((app) => h('button', {
@@ -26,7 +11,8 @@ function renderList() {
   },
   h('span', { class: 'row-top' },
     h('span', { class: 'row-title' }, app.job_title),
-    h('span', { class: 'row-date' }, showDate(app.applied_date).slice(0, 6))))));
+    h('span', { class: 'row-date' }, showDate(app.applied_date).slice(0, 6))),
+  h('span', { class: 'row-sub' }, [app.company, app.city].filter(Boolean).join(' · ')))));
 }
 
 function renderDetail() {
@@ -35,13 +21,27 @@ function renderDetail() {
     $('#detail').replaceChildren(h('div', { class: 'empty' },
       h('h2', {}, 'No applications yet'),
       h('p', {}, 'Add your first one by hand.'),
-      h('button', { type: 'button', class: 'primary', onclick: openNew }, 'New application')));
+      h('button', { type: 'button', class: 'primary', onclick: () => form.open() }, 'New application')));
     return;
   }
+  const meta = [
+    app.applied_date && `Applied ${showDate(app.applied_date)}`,
+    showMoney(app.salary, app.currency),
+    app.offer_date && `Offer issued ${showDate(app.offer_date)}`,
+  ].filter(Boolean).join(' · ');
+
   $('#detail').replaceChildren(h('div', { class: 'sheet' },
     h('header', { class: 'head' },
+      h('div', { class: 'head-top' },
+        h('span', { class: 'sub' }, [app.company, app.city].filter(Boolean).join(' · ')),
+        h('span', { class: 'head-actions' },
+          h('button', { type: 'button', class: 'quiet', onclick: () => form.open(app) }, 'Edit'),
+          h('button', { type: 'button', class: 'quiet del', onclick: () => askDelete(app) }, 'Delete'))),
       h('h2', {}, app.job_title),
-      h('span', { class: 'sub' }, `Applied ${showDate(app.applied_date)}`))));
+      h('span', { class: 'sub' }, meta)),
+    h('section', { 'aria-label': 'Notes' },
+      h('h3', {}, 'Notes'),
+      h('p', { class: app.notes ? 'text' : 'sub' }, app.notes || 'No notes yet.'))));
 }
 
 function render() {
@@ -50,53 +50,56 @@ function render() {
   renderDetail();
 }
 
-async function reload() {
-  state.apps = await invoke('list');
-  render();
-}
-
-/* New application */
-
-const dialog = $('#new-dialog');
-const form = $('#new-form');
-const problem = form.querySelector('.problem');
-
-function openNew() {
-  form.reset();
-  problem.hidden = true;
-  dialog.showModal();
-}
-
-form.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const save = form.querySelector('[type="submit"]');
-  save.disabled = true;
-  try {
-    const created = await invoke('create', { fields: Object.fromEntries(new FormData(form)) });
-    state.selected = created.id;
-    dialog.close();
-    await reload().catch(showUnreadable);
-  } catch (message) {
-    problem.textContent = message;
-    problem.hidden = false;
-  } finally {
-    save.disabled = false;
-  }
-});
-
-form.addEventListener('input', () => { problem.hidden = true; });
-document.querySelectorAll('[data-new]').forEach((button) => button.addEventListener('click', openNew));
-document.querySelectorAll('[data-close]').forEach((button) => button.addEventListener('click', () => button.closest('dialog').close()));
-
-document.addEventListener('keydown', (event) => {
-  if (event.ctrlKey && event.key.toLowerCase() === 'n') {
-    event.preventDefault();
-    if (!document.querySelector('dialog[open]')) openNew();
-  }
-});
-
 function showUnreadable(message) {
   $('#detail').replaceChildren(h('div', { class: 'empty' }, h('h2', {}, 'Your applications could not be read'), h('p', {}, String(message))));
 }
 
-start(reload).catch(showUnreadable);
+async function reload() {
+  try {
+    state.apps = await invoke('list');
+    render();
+  } catch (message) {
+    showUnreadable(message);
+  }
+}
+
+/* Delete */
+
+const deleting = { id: null };
+
+function askDelete(app) {
+  deleting.id = app.id;
+  const at = app.company ? ` at ${app.company}` : '';
+  $('#delete-text').textContent = `${app.job_title}${at}. This cannot be undone.`;
+  $('#delete-problem').hidden = true;
+  $('#delete-dialog').showModal();
+}
+
+$('#delete-confirm').addEventListener('click', async () => {
+  try {
+    await invoke('remove', { id: deleting.id });
+    $('#delete-dialog').close();
+    await reload();
+  } catch (message) {
+    $('#delete-problem').textContent = message;
+    $('#delete-problem').hidden = false;
+  }
+});
+
+/* Start */
+
+document.querySelectorAll('[data-new]').forEach((button) => button.addEventListener('click', () => form.open()));
+
+document.addEventListener('keydown', (event) => {
+  if (event.ctrlKey && event.key.toLowerCase() === 'n') {
+    event.preventDefault();
+    if (!document.querySelector('dialog[open]')) form.open();
+  }
+});
+
+form.setUp(async (app) => {
+  state.selected = app.id;
+  await reload();
+})
+  .then(() => start(reload))
+  .catch(showUnreadable);

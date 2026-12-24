@@ -1,7 +1,6 @@
 mod common;
 use common::*;
 use std::fs;
-use std::path::Path;
 use tempfile::{tempdir, TempDir};
 use tracker_store::{Opened, Places, Store};
 

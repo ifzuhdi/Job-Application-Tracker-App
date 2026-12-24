@@ -22,20 +22,63 @@
   <main id="detail"></main>
 </div>
 
-<dialog id="new-dialog" aria-labelledby="new-heading">
-  <form id="new-form" novalidate>
-    <h2 id="new-heading">New application</h2>
-    <div class="dialog-body">
-      <label class="field">Job title · Required
-        <input name="job_title" placeholder="Optics Engineer (m/w/d)" autocomplete="off">
-      </label>
-      <p class="problem" role="alert" hidden></p>
+<dialog id="form-dialog" aria-labelledby="form-heading">
+  <form id="form" novalidate autocomplete="off">
+    <h2 id="form-heading">New application</h2>
+    <div class="dialog-body form-body">
+      <p class="problem" id="form-problem" role="alert" hidden></p>
+      <div class="grid">
+        <label class="field wide">Job title · Required
+          <input name="job_title" data-name="job title" placeholder="Optics Engineer (m/w/d)">
+        </label>
+        <label class="field">Company
+          <input name="company" data-name="company">
+        </label>
+        <label class="field">City
+          <input name="city" data-name="city" placeholder="Berlin or Remote">
+        </label>
+        <label class="field wide">Posting link
+          <input name="link" data-name="posting link" placeholder="https://">
+        </label>
+      </div>
+      <details id="tracking">
+        <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><b>Tracking</b><span id="tracking-hint"></span></summary>
+        <div class="grid">
+          <label class="field">Applied date
+            <input name="applied_date" placeholder="DD.MM.YYYY">
+          </label>
+          <label class="field">Offer issued date
+            <input name="offer_date" placeholder="DD.MM.YYYY">
+          </label>
+          <label class="field">Salary
+            <input name="salary" placeholder="52000" inputmode="decimal">
+          </label>
+          <label class="field">Currency
+            <select name="currency"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option><option>PLN</option></select>
+          </label>
+          <label class="field wide">Notes
+            <textarea name="notes" data-name="notes" rows="3" placeholder="Recruiter, referral, expectations"></textarea>
+          </label>
+        </div>
+      </details>
     </div>
     <div class="dialog-buttons">
       <button type="button" data-close>Cancel</button>
-      <button type="submit" class="primary">Save</button>
+      <button type="submit" class="primary" id="save">Save</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="delete-dialog" class="small" role="alertdialog" aria-labelledby="delete-heading">
+  <h2 id="delete-heading">Delete this application?</h2>
+  <div class="dialog-body">
+    <p class="sub" id="delete-text"></p>
+    <p class="problem" id="delete-problem" role="alert" hidden></p>
+  </div>
+  <div class="dialog-buttons">
+    <button type="button" data-close>Cancel</button>
+    <button type="button" id="delete-confirm" class="danger">Delete</button>
+  </div>
 </dialog>
 
 <dialog id="setup-dialog" aria-labelledby="setup-heading">
@@ -73,7 +116,9 @@
   </div>
 </dialog>
 
+<script src="dom.js"></script>
 <script src="setup.js"></script>
+<script src="form.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
