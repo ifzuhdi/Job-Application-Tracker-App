@@ -504,3 +504,23 @@ fn correcting_a_date_keeps_the_line_breaks_of_a_note() {
 
     assert_eq!(app.events[0].note, "By mail.\nAsk in May.");
 }
+
+#[test]
+fn imported_records_count_in_the_answer_times_by_their_status_date() {
+    let dir = tempdir().unwrap();
+    let mut rejected = record("r1", "Sample Rejected", vec![]);
+    rejected["status"] = json!("rejected");
+    rejected["status_date"] = json!("2026-02-01");
+    let mut talked = record("r2", "Sample Interview", vec![]);
+    talked["status"] = json!("interview_1");
+    talked["status_date"] = json!("2026-01-20");
+    let old = old_app(&dir, vec![rejected, talked], &[]);
+    let mut store = new_store(&dir);
+    store.import(&old).unwrap();
+
+    let overview = store.overview("all").unwrap();
+    let median = |from: &str, to: &str| overview.answers.iter().find(|a| a.from == from && a.to == to).unwrap().median;
+    // Both were applied for on 10 January.
+    assert_eq!(median("applied", "rejected"), Some(22.0));
+    assert_eq!(median("applied", "interview"), Some(10.0));
+}

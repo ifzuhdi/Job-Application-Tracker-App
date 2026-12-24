@@ -33,6 +33,19 @@ pub struct Overview {
     pub no_reply: Vec<String>,
     /// How many applications go out on a day, for the box plot.
     pub per_day: PerDay,
+    /// How long answers take: applied to an interview, applied to a rejection without an
+    /// interview, and the last interview to a rejection.
+    pub answers: Vec<Answer>,
+}
+
+/// The calendar days from `from` to `to`, as the median over the applications counted.
+#[derive(Debug, Serialize)]
+pub struct Answer {
+    pub from: &'static str,
+    pub to: &'static str,
+    /// None when no application has taken this step yet.
+    pub median: Option<f64>,
+    pub ids: Vec<String>,
 }
 
 /// Applications per day, every calendar day in German time, over the period. A day
@@ -133,6 +146,7 @@ impl Store {
             waits: waits.into_iter().take(WAITS).collect(),
             no_reply: no_reply.into_iter().map(|w| w.id).collect(),
             per_day: per_day(&apps, since, day),
+            answers: answers(&in_period),
         })
     }
 }
@@ -179,6 +193,50 @@ fn flows(apps: &[&Application]) -> Vec<Flow> {
         add(stages[level], end(app), &app.id);
     }
     flows
+}
+
+/// When `app` reached `status`: its newest timeline entry for it, or else its status date. Old
+/// records brought in from the first app may carry only the status date.
+fn reached_on(app: &Application, status: &str) -> Option<NaiveDate> {
+    let entry = app.events.iter().filter(|e| e.status == status).map(|e| e.date.as_str()).max();
+    let date = entry.or_else(|| app.status_date.as_deref().filter(|_| app.status == status))?;
+    NaiveDate::parse_from_str(date, "%Y-%m-%d").ok()
+}
+
+/// One answer time while it is counted: from, to, and each application with its days.
+type Step = (&'static str, &'static str, Vec<(String, i64)>);
+
+fn answers(apps: &[&Application]) -> Vec<Answer> {
+    let mut steps: [Step; 3] =
+        [("applied", "interview", Vec::new()), ("applied", "rejected", Vec::new()), ("interview", "rejected", Vec::new())];
+    for app in apps {
+        let Some(sent) = applied(app) else { continue };
+        let interviews: Vec<NaiveDate> = INTERVIEWS.iter().filter_map(|status| reached_on(app, status)).collect();
+        let rejected = reached_on(app, "rejected").filter(|_| app.status == "rejected");
+        let mut add = |step: usize, from: NaiveDate, to: NaiveDate| {
+            let days = (to - from).num_days();
+            if days >= 0 {
+                steps[step].2.push((app.id.clone(), days));
+            }
+        };
+        if let Some(first) = interviews.iter().min() {
+            add(0, sent, *first);
+        }
+        match (rejected, interviews.iter().filter(|date| Some(**date) <= rejected).max()) {
+            (Some(rejected), None) if interviews.is_empty() => add(1, sent, rejected),
+            (Some(rejected), Some(last)) => add(2, *last, rejected),
+            _ => {}
+        }
+    }
+    steps
+        .into_iter()
+        .map(|(from, to, taken)| {
+            let mut days: Vec<usize> = taken.iter().map(|(_, days)| *days as usize).collect();
+            days.sort_unstable();
+            let median = (!days.is_empty()).then(|| quantile(&days, 0.5));
+            Answer { from, to, median, ids: taken.into_iter().map(|(id, _)| id).collect() }
+        })
+        .collect()
 }
 
 /// From the first applied date, or the period's first day if later, to today.

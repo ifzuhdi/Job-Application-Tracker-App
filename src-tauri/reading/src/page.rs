@@ -106,13 +106,23 @@ fn city(job: &Value) -> Option<String> {
         Value::Null => Vec::new(),
         place => vec![place.clone()],
     };
-    let named = places.iter().find_map(|place| match &place["address"] {
-        Value::Object(_) => text(&place["address"]["addressLocality"]),
-        Value::String(_) => None,
-        _ => text(&place["addressLocality"]),
-    });
+    // A job offered in several offices names each of them once, in the posting's order.
+    let mut named: Vec<String> = Vec::new();
+    for place in &places {
+        let city = match &place["address"] {
+            Value::Object(_) => text(&place["address"]["addressLocality"]),
+            Value::String(_) => None,
+            _ => text(&place["addressLocality"]),
+        };
+        if let Some(city) = city.filter(|city| !named.contains(city)) {
+            named.push(city);
+        }
+    }
     let remote = text(&job["jobLocationType"]).is_some_and(|kind| kind.eq_ignore_ascii_case("TELECOMMUTE"));
-    named.or_else(|| remote.then(|| "Remote".to_string()))
+    if named.is_empty() {
+        return remote.then(|| "Remote".to_string());
+    }
+    Some(named.join(", "))
 }
 
 /// A yearly amount, or the lower end of a yearly range. Other periods would need guessing.
