@@ -7,7 +7,7 @@ use tauri::{Emitter, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tracker_store::{
-    Application, BackupState, ChangePreview, ChangeReport, Changed, Fields, FolderPreview, Found, How, ImportReport,
+    Application, BackupState, ChangePreview, ChangeReport, Changed, Fields, FolderPreview, Found, How, ImportReport, JobFolder,
     Opened, Outside, Overview, Places, Query, Sidebar, Store, KINDS, LIMITS, SORTS, STATUSES,
 };
 
@@ -292,6 +292,37 @@ pub fn open_document(app: tauri::AppHandle, state: Shared, document: String) -> 
     app.opener()
         .open_path(path.to_string_lossy(), None::<&str>)
         .map_err(|e| format!("The file could not be opened: {e}"))
+}
+
+/// What is in a job's folder.
+#[tauri::command]
+pub fn job_folder(state: Shared, id: String) -> Result<JobFolder, String> {
+    with(&state, |s| s.job_folder(&id))
+}
+
+/// Opens a job's folder in Explorer.
+#[tauri::command]
+pub fn open_job_folder(app: tauri::AppHandle, state: Shared, id: String) -> Result<(), String> {
+    let folder = with(&state, |s| s.job_folder(&id))?;
+    if !folder.there {
+        return Err(format!("This folder is not there any more: {}", folder.path.display()));
+    }
+    app.opener()
+        .open_path(folder.path.to_string_lossy(), None::<&str>)
+        .map_err(|e| format!("The folder could not be opened: {e}"))
+}
+
+/// Opens a document, picture or folder from a job's folder. Anything else, such as a program,
+/// is only highlighted in Explorer so it never runs from here.
+#[tauri::command]
+pub fn open_folder_file(app: tauri::AppHandle, state: Shared, id: String, name: String) -> Result<(), String> {
+    let (path, opens) = with(&state, |s| s.folder_file(&id, &name))?;
+    let opened = if opens || path.is_dir() {
+        app.opener().open_path(path.to_string_lossy(), None::<&str>)
+    } else {
+        app.opener().reveal_item_in_dir(&path)
+    };
+    opened.map_err(|e| format!("The file could not be opened: {e}"))
 }
 
 /// PDF files chosen in the Windows file picker.

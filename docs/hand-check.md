@@ -102,3 +102,15 @@ screen can judge. Tick each line, and write what went wrong under it.
 
 - [ ] Run the setup file again over the top. Your records are still there.
 - [ ] Uninstall in Windows Settings. The working folder and everything in it are still there.
+
+## Job folders
+
+- [ ] Before the first start of this version, `Tracker Data\backups` gets a copy of the records.
+- [ ] Save a new job with company and city: `Job\Company\[City] Job name` appears; without a
+      city there are no brackets. A company folder that is already there, in any case, is used.
+- [ ] A job saved without a company has no folder; add the company and it gets one.
+- [ ] The job page lists the folder. Open folder opens Explorer; a PDF, Word file and picture
+      open; a program is only highlighted in Explorer.
+- [ ] Delete the job: its folder and files are still there.
+- [ ] Rename the job folder in Explorer: the page says it is not there any more.
+

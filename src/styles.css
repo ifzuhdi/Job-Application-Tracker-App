@@ -321,3 +321,19 @@ button.add { align-self: flex-start; margin: 4px 0 0 -8px; }
 .modes input { margin: 3px 0 0; accent-color: var(--accent); }
 .hidden-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 progress { width: 100%; height: 8px; accent-color: var(--accent); }
+
+/* The job folder: listed and opened, never changed. */
+.job-folder, .attached { display: flex; flex-direction: column; gap: 8px; }
+.attached { gap: 4px; }
+.attached h3 { font-size: 14px; }
+.folder-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
+.folder-body { display: flex; flex-direction: column; gap: 8px; }
+.folder-path { font-size: 12px; color: var(--sub); overflow-wrap: anywhere; }
+.file-rows { border-top: 1px solid var(--line); }
+.file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 48px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.file-name { flex: 1 1 200px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-info { font-size: 12px; color: var(--sub); }
+.file-row button.open { color: var(--accent); }
+.folder-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 6px; background: var(--card); }
+.folder-card-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.folder-card-text b { font-weight: 600; }

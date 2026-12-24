@@ -253,6 +253,8 @@ impl Store {
             waiting_days: None,
             events: Vec::new(),
             documents: Vec::new(),
+            // Importing again leaves a connected folder as it is; write() never touches it.
+            folder: before.as_ref().and_then(|app| app.folder.clone()),
             salary,
             currency: old.currency.unwrap_or_default(),
             applied_date: old.applied_date,
