@@ -88,6 +88,56 @@ function documentsSection(app) {
     h('div', { class: 'docs' }, rows, addMore));
 }
 
+/* A job with a folder shows the folder in place of the slots. The app only lists and opens. */
+
+function folderRow(name, info, label, onclick, open) {
+  return h('div', { class: 'file-row' },
+    h('span', { class: 'file-name', title: name }, name),
+    h('span', { class: 'file-info' }, info),
+    h('button', { type: 'button', class: open ? 'quiet open' : 'quiet', onclick }, label));
+}
+
+function folderSection(app) {
+  const problems = state.problems.id === app.id ? state.problems.texts : [];
+  const body = h('div', { class: 'folder-body' });
+  const section = h('section', { class: 'job-folder', 'aria-label': 'Job folder' },
+    h('div', { class: 'folder-head' },
+      h('h3', {}, 'Job folder'),
+      h('button', { type: 'button', class: 'outline', onclick: () => documentAction(() => invoke('open_job_folder', { id: app.id })) }, 'Open folder')),
+    problems.length > 0 && h('div', { class: 'problems', role: 'alert' }, problems.map((text) => h('span', {}, text))),
+    body);
+  invoke('job_folder', { id: app.id }).then((folder) => {
+    if (!folder.there) {
+      section.querySelector('.folder-head button').remove();
+      body.replaceChildren(h('div', { class: 'folder-card', role: 'alert' },
+        h('span', { class: 'folder-card-text' },
+          h('b', {}, 'This folder is not there any more'),
+          h('span', { class: 'folder-path' }, folder.path))));
+      return;
+    }
+    const open = (name) => documentAction(() => invoke('open_folder_file', { id: app.id, name }));
+    const rows = folder.files.map((file) => {
+      const opens = file.opens || file.kind === 'Folder';
+      const info = file.kind === 'Folder' ? 'Folder' : opens ? `${file.kind} · ${showSize(file.size)}` : `${file.kind} · shown, not opened`;
+      return folderRow(file.name, info, opens ? 'Open' : 'Show in Explorer', () => open(file.name), opens);
+    });
+    body.replaceChildren(
+      h('span', { class: 'folder-path' }, folder.path),
+      rows.length ? h('div', { class: 'file-rows' }, rows) : h('p', { class: 'sub' }, 'Nothing here yet. Put what you send for this job in the folder.'));
+  }).catch((message) => body.replaceChildren(h('div', { class: 'problems', role: 'alert' }, h('span', {}, String(message)))));
+  return section;
+}
+
+/** Files attached in the app before the job had a folder: kept and still openable. */
+function attachedSection(app) {
+  if (!app.documents.length) return null;
+  const kindName = (kind) => rules.kinds.find(([key]) => key === kind)?.[1] ?? kind;
+  return h('section', { class: 'attached', 'aria-label': 'Attached in the app' },
+    h('h3', {}, 'Attached in the app before'),
+    h('div', { class: 'file-rows' }, app.documents.map((document) => folderRow(
+      document.name, `${kindName(document.kind)} · ${showSize(document.size)}`, 'Open', () => openDocument(document.id), true))));
+}
+
 /* Dropping files from Explorer. The window reports paths and where they landed. */
 
 window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(({ payload }) => {

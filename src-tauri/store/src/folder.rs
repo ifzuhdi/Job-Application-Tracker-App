@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{backups, Error, Outside, Result, Store};
 
-const DATA: &str = "Tracker Data";
+pub(crate) const DATA: &str = "Tracker Data";
 const JOB: &str = "Job";
 /// Made inside a chosen folder that holds other things, so a later move takes only our files.
 const OWN_SUBFOLDER: &str = "Job Application";
