@@ -163,10 +163,17 @@ pub struct Web {
 
 impl Default for Web {
     fn default() -> Self {
+        Web::with_idle_limit(Duration::from_secs(60))
+    }
+}
+
+impl Web {
+    /// A mirror that gives up when the connection takes 20 s to open or the data stops for
+    /// `idle`. The file as a whole takes as long as it takes.
+    pub fn with_idle_limit(idle: Duration) -> Self {
         let agent = ureq::Agent::config_builder()
-            // Only the connection has a time limit; a 2.5 GB file takes as long as it takes.
             .timeout_connect(Some(Duration::from_secs(20)))
-            .timeout_recv_body(Some(Duration::from_secs(60)))
+            .timeout_per_read(Some(idle))
             .max_redirects(8)
             .http_status_as_error(false)
             .build()
