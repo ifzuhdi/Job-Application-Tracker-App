@@ -82,7 +82,7 @@ pub struct FolderFile {
 
 impl Store {
     /// The working folder, when the records sit in its `Tracker Data` as the app lays them out.
-    fn working(&self) -> Option<&Path> {
+    pub(crate) fn working(&self) -> Option<&Path> {
         self.dir
             .file_name()
             .filter(|name| name.eq_ignore_ascii_case(crate::folder::DATA))
