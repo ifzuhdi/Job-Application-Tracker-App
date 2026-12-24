@@ -7,7 +7,7 @@ use tauri::{Emitter, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tracker_store::{
-    Application, BackupState, ChangePreview, ChangeReport, Connected, Fields, FolderPreview, Found, How, JobFolder, SameNamed,
+    Added, Application, BackupState, ChangePreview, ChangeReport, Connected, Fields, FolderPreview, Found, How, JobFolder, SameNamed,
     Opened, Outside, Overview, Places, Query, Sidebar, Store, LIMITS, SORTS, STATUSES,
 };
 
@@ -124,6 +124,19 @@ pub fn dress(window: &tauri::WebviewWindow, theme: &str) {
 #[tauri::command]
 pub async fn pick_folder(window: tauri::Window) -> Option<PathBuf> {
     window.dialog().file().set_parent(&window).blocking_pick_folder()?.into_path().ok()
+}
+
+/// Any files chosen in the Windows file picker.
+#[tauri::command]
+pub async fn pick_files(window: tauri::Window) -> Vec<PathBuf> {
+    let picked = window.dialog().file().set_parent(&window).blocking_pick_files().unwrap_or_default();
+    picked.into_iter().filter_map(|file| file.into_path().ok()).collect()
+}
+
+/// Copies files, picked or dropped, into a job's folder.
+#[tauri::command]
+pub fn add_files(state: Shared, id: String, paths: Vec<PathBuf>) -> Result<Added, String> {
+    with(&state, |s| s.add_files(&id, &paths))
 }
 
 #[tauri::command]

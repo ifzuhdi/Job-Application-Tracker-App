@@ -61,6 +61,8 @@ pub fn run() {
             commands::same_named_folder,
             commands::use_folder,
             commands::look_inside,
+            commands::pick_files,
+            commands::add_files,
             commands::open_job_folder,
             commands::open_folder_file,
             commands::find,
