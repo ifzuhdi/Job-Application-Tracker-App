@@ -163,3 +163,16 @@ screen can judge. Tick each line, and write what went wrong under it.
 - [ ] Pressing New, or pasting another link, while a form is hidden brings that form back. One link is read at a time.
 - [ ] Save while reading stops the reading and saves what is in the fields. Cancel stops it and keeps nothing.
 
+## The reading model download
+
+- [ ] After filling from a link whose page does not list its tasks and qualifications, the form asks
+      "Sorting this posting needs a model on your PC" with the size, 2,5 GB. Nothing downloads before "Download".
+- [ ] "Not now" hides the question until the app is closed. The page's declared data is still filled.
+- [ ] While downloading, the card shows how much of 2,5 GB came. The fields can be filled meanwhile,
+      and closing the form does not stop the download.
+- [ ] Pulling the network cable shows "The download stopped at …". "Resume download" carries on from there,
+      not from the start. The same after closing and reopening the app.
+- [ ] The model is in `%LOCALAPPDATA%\io.github.ifzuhdi.jobtracker\model`, not in the working folder.
+- [ ] Uninstalling asks "Also remove the reading model (2,5 GB)?". No keeps the folder, Yes removes it.
+      Installing a newer version over the old one does not ask and keeps the model.
+
