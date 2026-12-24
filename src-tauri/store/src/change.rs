@@ -1,6 +1,8 @@
-//! Moving on to another working folder. The old folder is only ever read.
+//! Changing the working folder. The old folder is only read, until a move has put
+//! everything in place; then its files go to the Recycle Bin.
 
 use std::fs;
+use std::os::windows::fs::FileTimesExt;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -13,6 +15,8 @@ use crate::{Error, FolderPreview, Outside, Places, Result};
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum How {
+    /// Everything is copied, then the old files go to the Recycle Bin.
+    Move,
     /// Everything is copied; the old folder stays as it is.
     Copy,
     /// An empty list in the new folder. Nothing is copied or removed.
@@ -29,23 +33,36 @@ pub struct ChangePreview {
     pub bytes: u64,
 }
 
+/// How far a change has got.
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct Step {
+    pub done: usize,
+    pub total: usize,
+    /// The new folder is in use and the old files are being recycled; it cannot be stopped.
+    pub recycling: bool,
+}
+
 #[derive(Debug, Serialize)]
 pub struct ChangeReport {
     pub working_folder: PathBuf,
     /// Files copied and compared with their originals.
     pub copied: usize,
+    /// Old files sent to the Recycle Bin by a move.
+    pub recycled: usize,
     /// Starting fresh found records already there and opened them.
     pub found_existing: bool,
     /// What did not go along, and why.
     pub left: Vec<String>,
 }
 
+/// Path, size and time of last change.
+type File = (PathBuf, u64, Option<SystemTime>);
+
 /// Everything under a folder, as paths relative to it.
 #[derive(Default, PartialEq)]
 struct Contents {
     folders: Vec<PathBuf>,
-    /// Path, size and time of last change.
-    files: Vec<(PathBuf, u64, Option<SystemTime>)>,
+    files: Vec<File>,
     links: Vec<PathBuf>,
 }
 
@@ -62,15 +79,15 @@ impl Places {
         })
     }
 
-    /// Changes the working folder. The records must be closed. `progress` is told how many
-    /// files are done out of how many, and stops the copy by returning false. The new folder
-    /// is only remembered once everything is in place; until then the old one stays in use.
+    /// Changes the working folder. The records must be closed. `progress` is told how far
+    /// it has got, and stops the copy by returning false. The new folder is only remembered
+    /// once everything is in place; until then the old one stays in use, untouched.
     pub fn change(
         &self,
         picked: &Path,
         how: How,
         outside: Outside,
-        progress: &mut dyn FnMut(usize, usize) -> bool,
+        progress: &mut dyn FnMut(Step) -> bool,
     ) -> Result<ChangeReport> {
         let (old, preview, contents) = self.plan(picked, how)?;
         let new = preview.working_folder;
@@ -79,37 +96,42 @@ impl Places {
             return Ok(ChangeReport {
                 working_folder: new,
                 copied: 0,
+                recycled: 0,
                 found_existing: preview.existing.is_some(),
                 left: Vec::new(),
             });
         }
 
         let mut made = Made::default();
-        let copied = copy(&old, &new, &contents, &mut made, progress).and_then(|count| {
+        let copied = copy(&old, &new, &contents, &mut made, progress).and_then(|done| {
             // Anything added or saved since the copy started would be missing from it.
             if list(&old)? != contents {
                 return Err(Error::refused("Files changed while they were being copied. Try again."));
             }
             // Looking over the old folder takes a moment, in which Stop may have been pressed.
-            if !progress(contents.files.len(), contents.files.len()) {
+            if !progress(copying(contents.files.len(), contents.files.len())) {
                 return Err(Error::refused(STOPPED));
             }
             self.remember(&new)?;
-            Ok(count)
+            Ok(done)
         });
         let copied = match copied {
-            Ok(count) => count,
+            Ok(done) => done,
             Err(error) => {
                 made.clear_away();
                 return Err(error);
             }
         };
-        let left = contents
+        let mut left: Vec<String> = contents
             .links
             .iter()
             .map(|link| format!("{} is a link to another place, so it was not copied", link.display()))
             .collect();
-        Ok(ChangeReport { working_folder: new, copied, found_existing: false, left })
+        let recycled = match how {
+            How::Move => recycle(&old, &contents, &copied, &outside, &mut left, progress),
+            _ => 0,
+        };
+        Ok(ChangeReport { working_folder: new, copied: copied.len(), recycled, found_existing: false, left })
     }
 
     fn plan(&self, picked: &Path, how: How) -> Result<(PathBuf, FolderPreview, Contents)> {
@@ -125,10 +147,10 @@ impl Places {
         }
         // Starting fresh leaves the old files alone, so it does not depend on reading them.
         let contents = match how {
-            How::Copy => list(&old)?,
+            How::Move | How::Copy => list(&old)?,
             How::Fresh => Contents::default(),
         };
-        if how == How::Copy {
+        if how != How::Fresh {
             let taken: Vec<String> = fs::read_dir(&old)?
                 .filter_map(|entry| Some(entry.ok()?.file_name()))
                 .filter(|name| !name.eq_ignore_ascii_case("desktop.ini") && new.join(name).symlink_metadata().is_ok())
@@ -223,22 +245,27 @@ impl Made {
     }
 }
 
-/// Copies every file and compares it with its original; returns how many.
-fn copy(
+fn copying(done: usize, total: usize) -> Step {
+    Step { done, total, recycling: false }
+}
+
+/// Copies every file and compares it with its original; returns those copied.
+fn copy<'a>(
     old: &Path,
     new: &Path,
-    contents: &Contents,
+    contents: &'a Contents,
     made: &mut Made,
-    progress: &mut dyn FnMut(usize, usize) -> bool,
-) -> Result<usize> {
-    let mut copied = 0;
+    progress: &mut dyn FnMut(Step) -> bool,
+) -> Result<Vec<&'a File>> {
+    let mut copied = Vec::new();
     made.folder(new)?;
     for folder in &contents.folders {
         made.folder(&new.join(folder))?;
     }
     let total = contents.files.len();
-    for (done, (file, _, changed)) in contents.files.iter().enumerate() {
-        if !progress(done, total) {
+    for (done, entry) in contents.files.iter().enumerate() {
+        let (file, _, changed) = entry;
+        if !progress(copying(done, total)) {
             return Err(Error::refused(STOPPED));
         }
         let target = new.join(file);
@@ -247,12 +274,53 @@ fn copy(
         }
         copy_file(&old.join(file), &target, *changed, made)
             .map_err(|error| Error::refused(format!("{} could not be copied. {}", file.display(), why(&error))))?;
-        copied += 1;
+        copied.push(entry);
     }
-    if !progress(total, total) {
+    if !progress(copying(total, total)) {
         return Err(Error::refused(STOPPED));
     }
     Ok(copied)
+}
+
+/// Sends the copied files to the Recycle Bin and removes the folders that leaves empty.
+/// What cannot go stays where it is and is named. Returns how many went.
+fn recycle(
+    old: &Path,
+    contents: &Contents,
+    copied: &[&File],
+    outside: &Outside,
+    left: &mut Vec<String>,
+    progress: &mut dyn FnMut(Step) -> bool,
+) -> usize {
+    let mut recycled = 0;
+    for (done, (file, size, changed)) in copied.iter().copied().enumerate() {
+        progress(Step { done, total: copied.len(), recycling: true });
+        let path = old.join(file);
+        // Saved again since it was copied: the newer version must stay.
+        let as_copied = path.symlink_metadata().is_ok_and(|now| now.len() == *size && now.modified().ok() == *changed);
+        if !as_copied {
+            left.push(format!("{} changed after it was copied, so it was left where it was", file.display()));
+        } else if (outside.recycle)(&path).is_err() {
+            left.push(format!("{} could not be moved to the Recycle Bin, so it was left where it was", file.display()));
+        } else {
+            recycled += 1;
+        }
+    }
+    progress(Step { done: copied.len(), total: copied.len(), recycling: true });
+    // Saved there after the copy: nothing else would say it is still in the old folder.
+    for (file, ..) in list(old).map(|now| now.files).unwrap_or_default() {
+        if !contents.files.iter().any(|(known, ..)| *known == file) {
+            left.push(format!("{} was added after the copy, so it was left where it was", file.display()));
+        }
+    }
+    // `remove_dir` only takes empty folders. A working folder that is itself a link stays.
+    let folders = contents.folders.iter().rev().map(|folder| old.join(folder));
+    for folder in folders.chain([old.to_path_buf()]) {
+        if folder.symlink_metadata().is_ok_and(|data| data.is_dir()) {
+            let _ = fs::remove_dir(folder);
+        }
+    }
+    recycled
 }
 
 fn copy_file(source: &Path, target: &Path, changed: Option<SystemTime>, made: &mut Made) -> io::Result<()> {
@@ -260,9 +328,15 @@ fn copy_file(source: &Path, target: &Path, changed: Option<SystemTime>, made: &m
     let mut to = fs::File::create_new(target)?;
     made.files.push(target.to_path_buf());
     io::copy(&mut from, &mut to)?;
-    if let Some(changed) = changed {
-        to.set_modified(changed)?;
+    // A document keeps the dates it had, not the day it was copied.
+    let mut times = fs::FileTimes::new();
+    if let Ok(created) = from.metadata()?.created() {
+        times = times.set_created(created);
     }
+    if let Some(changed) = changed {
+        times = times.set_modified(changed);
+    }
+    to.set_times(times)?;
     to.sync_all()?;
     drop(to);
     if !same_contents(source, target)? {

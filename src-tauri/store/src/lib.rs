@@ -17,7 +17,7 @@ mod store;
 
 pub use backups::BackupState;
 pub use checks::LIMITS;
-pub use change::{ChangePreview, ChangeReport, How};
+pub use change::{ChangePreview, ChangeReport, How, Step};
 pub use documents::{Changed, Document, KINDS};
 pub use error::{Error, Result};
 pub use find::{Counts, Found, Query, SORTS};

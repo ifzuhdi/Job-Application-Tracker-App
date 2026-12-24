@@ -6,6 +6,7 @@
   const dialog = $('#settings-dialog');
   const headings = {
     home: 'Settings', choose: 'Change folder', copying: 'Copying your folder', done: 'Folder copied',
+    moving: 'Moving your folder', moved: 'Folder moved',
     fresh: 'Started fresh', found: 'Existing data opened', failed: 'Nothing was changed',
   };
   let view = 'home';
@@ -24,9 +25,10 @@
     ? `${Math.round(bytes / 1048576)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
   const files = (n) => `${n} file${n === 1 ? '' : 's'}`;
 
-  function show(name) {
+  /** `heading` is for a view that moving and copying share. */
+  function show(name, heading = name) {
     view = name;
-    $('#settings-heading').textContent = headings[name];
+    $('#settings-heading').textContent = headings[heading];
     dialog.querySelectorAll('[data-view]').forEach((part) => { part.hidden = part.dataset.view !== name; });
   }
 
@@ -45,7 +47,7 @@
   async function check() {
     const asked = ++checking;
     const start = $('#change-start');
-    start.textContent = how() === 'copy' ? 'Copy files' : 'Start fresh';
+    start.textContent = { move: 'Move files', copy: 'Copy files', fresh: 'Start fresh' }[how()];
     start.disabled = true;
     ['#change-problem', '#change-subfolder', '#change-synced', '#change-takes'].forEach((id) => note(id, ''));
     if (!picked) return;
@@ -54,7 +56,7 @@
       if (asked !== checking) return;
       note('#change-subfolder', preview.subfolder ? `This folder holds other things, so the app will use ${preview.working_folder}` : '');
       note('#change-synced', preview.synced_by ? `${preview.synced_by} syncs this folder. Syncing while the app writes can damage the database.` : '');
-      if (how() === 'copy') {
+      if (how() !== 'fresh') {
         note('#change-takes', `Everything in the folder goes along, including files you put there yourself: ${files(preview.files)}, ${size(preview.bytes)}.`);
       }
       start.disabled = false;
@@ -67,7 +69,7 @@
     picked = '';
     $('#change-from').textContent = from;
     $('#change-to').textContent = 'No folder chosen';
-    dialog.querySelector('input[value="copy"]').checked = true;
+    dialog.querySelector('input[value="move"]').checked = true;
     check();
     show('choose');
   }
@@ -97,7 +99,10 @@
     $('#change-progress').value = 0;
     $('#change-count').textContent = '';
     $('#change-stop').disabled = false;
-    show(mode === 'copy' ? 'copying' : 'choose');
+    $('#change-doing').textContent = 'Copying and checking';
+    $('#change-advice').textContent = 'Keep the app open. Your current folder stays in use until every file is checked.';
+    if (mode === 'fresh') show('choose');
+    else show('copying', mode === 'move' ? 'moving' : 'copying');
     setBusy(true);
     try {
       const report = await invoke('change_folder', { picked, how: mode });
@@ -107,9 +112,12 @@
         show(report.found_existing ? 'found' : 'fresh');
       } else {
         $('#change-copied').textContent = `${files(report.copied)} copied and checked.`;
+        $('#change-old').textContent = mode === 'move'
+          ? `${files(report.recycled)} sent to the Recycle Bin.` : 'The old folder is as it was.';
+        note('#change-behind', report.left.length ? 'Left where they were:' : '');
         $('#change-left').hidden = !report.left.length;
         $('#change-left').replaceChildren(...report.left.map((text) => h('li', {}, text)));
-        show('done');
+        show('done', mode === 'move' ? 'moved' : 'done');
       }
       from = report.working_folder;
     } catch (message) {
@@ -143,7 +151,13 @@
     showReport(report);
   }
 
-  window.__TAURI__.event.listen('change-progress', ({ payload: [done, total] }) => {
+  window.__TAURI__.event.listen('change-progress', ({ payload: { done, total, recycling } }) => {
+    if (recycling) {
+      // The new folder is in use by now, so there is nothing left to stop.
+      $('#change-stop').disabled = true;
+      $('#change-doing').textContent = 'Sending the old files to the Recycle Bin';
+      $('#change-advice').textContent = 'Keep the app open. Your new folder is already in use.';
+    }
     $('#change-progress').max = Math.max(total, 1);
     $('#change-progress').value = done;
     $('#change-count').textContent = `${done} of ${files(total)}`;
