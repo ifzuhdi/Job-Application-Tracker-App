@@ -108,3 +108,21 @@ fn removing_the_current_statuss_date_falls_back_to_the_newest_one_left() {
     assert_eq!((app.status.as_str(), app.status_date.as_deref()), ("no_answer", None));
     assert_eq!(app.waiting_days, Some(0));
 }
+
+#[test]
+fn clearing_the_status_date_while_editing_works_like_removing_it() {
+    let dir = tempdir().unwrap();
+    let mut store = open(&dir, at(2026, 3, 5, 10, 0));
+    let id = store.create(titled("Optics Engineer")).unwrap().id;
+    store.set_status(&id, "interview_1", "10.03.2026", "").unwrap();
+    store.set_status(&id, "rejected", "20.03.2026", "").unwrap();
+    let form = |status: &str| Fields { status: status.into(), ..titled("Optics Engineer") };
+
+    let app = store.update(&id, form("rejected")).unwrap();
+    assert_eq!((app.status.as_str(), app.status_date.as_deref()), ("interview_1", Some("2026-03-10")));
+    assert_eq!(app.events.len(), 1);
+
+    let app = store.update(&id, form("interview_1")).unwrap();
+    assert_eq!((app.status.as_str(), app.status_date.as_deref()), ("no_answer", None));
+    assert!(app.events.is_empty());
+}

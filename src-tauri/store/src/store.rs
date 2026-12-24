@@ -115,13 +115,25 @@ impl Store {
     /// Replaces every field the form holds.
     pub fn update(&mut self, id: &str, fields: Fields) -> Result<Application> {
         let mut app = self.get(id)?;
-        let before = app.status.clone();
+        let (before, dated) = (app.status.clone(), app.status_date.clone());
         apply(&mut app, fields)?;
         let now = (self.outside.clock)();
         app.updated_at = stamp(now);
+        let chosen = app.status != before;
+        let mut cleared = None;
+        if app.status == before && app.status != "no_answer" && app.status_date.is_none() && dated.is_some() {
+            // The entry that dated the status, or the newest one of that status.
+            let at = app.events.iter().rposition(|e| e.status == before && dated.as_ref() == Some(&e.date));
+            let at = at.or_else(|| app.events.iter().rposition(|e| e.status == before));
+            cleared = at.map(|at| app.events.remove(at).id);
+            follow_timeline(&mut app);
+        }
         let change = self.db.transaction()?;
         write(&change, &app)?;
-        if app.status != before {
+        if let Some(event) = cleared {
+            change.execute("DELETE FROM events WHERE id = ?1", params![event])?;
+        }
+        if chosen {
             add_event(&change, id, &app.status, app.status_date.as_deref(), "", now)?;
         }
         change.commit()?;
