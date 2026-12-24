@@ -186,10 +186,7 @@ fn resolved(path: &Path) -> Vec<String> {
         let rest = path.strip_prefix(folder).ok()?;
         Some(fs::canonicalize(folder).ok()?.join(rest))
     });
-    real.unwrap_or_else(|| path.to_path_buf())
-        .components()
-        .map(|c| c.as_os_str().to_string_lossy().to_lowercase())
-        .collect()
+    crate::folder::parts(&real.unwrap_or_else(|| path.to_path_buf()))
 }
 
 fn list(root: &Path) -> Result<Contents> {

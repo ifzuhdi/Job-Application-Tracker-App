@@ -1,16 +1,7 @@
 mod common;
 use common::*;
 use tempfile::tempdir;
-use tracker_store::{Fields, Query, Store};
-
-fn applied(store: &mut Store, title: &str, date: &str) -> String {
-    store.create(Fields { job_title: title.into(), applied_date: date.into(), ..Default::default() }).unwrap().id
-}
-
-/// Wednesday 16 December 2026, 11:00 in Germany.
-fn wednesday() -> chrono::DateTime<chrono::Utc> {
-    at(2026, 12, 16, 10, 0)
-}
+use tracker_store::{Fields, Query};
 
 #[test]
 fn this_week_counts_from_monday_against_the_whole_week_before() {

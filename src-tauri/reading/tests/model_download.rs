@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::io::{self, Read};
 
-use tracker_reading::model::{self, Got, ModelFile, Served, State};
+use tracker_reading::model::{self, ModelFile, Served, State};
 
 fn bytes() -> Vec<u8> {
     b"made-up model bytes ".repeat(5000)
@@ -61,7 +61,7 @@ impl model::Mirror for Mirror {
     }
 }
 
-fn get(dir: &std::path::Path, file: &ModelFile, mirror: &Mirror) -> (Result<Got, model::Failure>, Vec<u64>) {
+fn get(dir: &std::path::Path, file: &ModelFile, mirror: &Mirror) -> (Result<std::path::PathBuf, model::Failure>, Vec<u64>) {
     let mut heard = Vec::new();
     let got = model::download(dir, file, mirror, &mut |done, total| {
         assert_eq!(total, 100_000);
@@ -77,7 +77,7 @@ fn a_missing_model_is_downloaded_with_progress_and_checked() {
     let file = file(SHA);
     assert_eq!(model::state(dir.path(), &file), State::Missing);
     let (got, heard) = get(dir.path(), &file, &Mirror::new(bytes()));
-    let Got::Ready(path) = got.unwrap();
+    let path = got.unwrap();
     assert_eq!(std::fs::read(&path).unwrap(), bytes());
     assert_eq!(path, dir.path().join("made-up.gguf"));
     assert_eq!(heard.last(), Some(&100_000));
@@ -97,7 +97,7 @@ fn an_interrupted_download_carries_on_where_it_stopped() {
 
     mirror.break_after = None;
     let (got, heard) = get(dir.path(), &file, &mirror);
-    assert!(matches!(got.unwrap(), Got::Ready(_)));
+    assert!(got.is_ok());
     assert_eq!(*mirror.asked.borrow(), [0, 40_000]);
     assert!(heard[0] > 40_000, "progress counts what was already there");
 }
@@ -112,7 +112,7 @@ fn a_mirror_that_starts_over_is_followed_without_doubling_the_file() {
     mirror.break_after = None;
     mirror.ignores_ranges = true;
     let (got, _) = get(dir.path(), &file, &mirror);
-    let Got::Ready(path) = got.unwrap();
+    let path = got.unwrap();
     assert_eq!(std::fs::read(path).unwrap(), bytes());
 }
 
@@ -178,5 +178,5 @@ fn a_slow_steady_download_is_not_cut_off() {
     let web = model::Web::with_idle_limit(Duration::from_secs(1));
     let got = model::download(dir.path(), &file, &web, &mut |_, _| true);
     server.join().unwrap();
-    assert!(matches!(got, Ok(Got::Ready(_))), "{got:?}");
+    assert!(got.is_ok(), "{got:?}");
 }
