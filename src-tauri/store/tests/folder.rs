@@ -61,11 +61,12 @@ fn a_folder_with_other_things_gets_its_own_subfolder() {
 }
 
 #[test]
-fn a_folder_holding_only_job_and_the_suggested_folder_are_used_as_they_are() {
+fn a_folder_holding_only_job_and_templates_and_the_suggested_folder_are_used_as_they_are() {
     let pc = tempdir().unwrap();
     let places = places(&pc);
     let jobs_only = pc.path().join("Career");
     fs::create_dir_all(jobs_only.join("Job")).unwrap();
+    fs::create_dir_all(jobs_only.join("Templates/Resume")).unwrap();
     fs::write(jobs_only.join("desktop.ini"), "").unwrap();
     fs::create_dir_all(places.suggested.join("Old papers")).unwrap();
 

@@ -249,6 +249,7 @@
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span id="tree-root"></span></li>
       <li class="child"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Tracker Data</span><span class="what">Records and backups</span></li>
       <li class="child"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Job</span><span class="what">One folder per job, as Company › [City] Job title</span></li>
+      <li class="child"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Templates</span><span class="what">Your resume, cover letters, certificates and other files, to copy into a job</span></li>
     </ul>
   </div>
   <div class="dialog-buttons"><button type="button" id="use-folder" class="primary">Use this folder</button></div>
@@ -282,8 +283,14 @@
       <section class="setting">
         <h3>Working folder</h3>
         <span id="current-folder" class="path"></span>
-        <span class="sub">Holds Tracker Data and Job.</span>
+        <span class="sub">Holds Tracker Data, Job and Templates.</span>
         <div><button type="button" id="to-choose">Change folder</button></div>
+      </section>
+      <section class="setting templates" aria-labelledby="templates-heading">
+        <div class="templates-head"><h3 id="templates-heading">Templates</h3><button type="button" class="quiet" id="open-templates">Open folder</button></div>
+        <span class="sub">Your files to tick when you add a job. Adding copies a file here; the original stays where it is.</span>
+        <p id="templates-problem" role="alert" class="problem" hidden></p>
+        <div id="template-groups" class="template-groups"></div>
       </section>
       <section class="setting">
         <h3>Backups</h3>
