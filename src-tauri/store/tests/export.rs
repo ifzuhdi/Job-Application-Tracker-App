@@ -41,14 +41,14 @@ fn the_export_has_the_old_apps_columns_in_the_order_applications_were_added() {
     old_attached(&data, &first.id, "cover_letter", "Letter.pdf");
     old_attached(&data, &first.id, "certificate", "Degree.pdf");
     // Added later but applied earlier: still the second row. No salary, so no currency.
-    store.create(Fields { job_title: "Buyer".into(), applied_date: "01.01.2026".into(), currency: "CHF".into(), ..Default::default() }).unwrap();
+    store.create(Fields { job_title: "Buyer".into(), applied_date: "01.01.2026".into(), currency: "CHF".into(), ..rest() }).unwrap();
 
     assert_eq!(
         export(&dir, &store),
         format!(
             "{HEAD}{}\n{}\n",
             "Optics Engineer (m/w/d);\"Northwind; Robotics\";München;Interview 1;2026-03-04;62000.5;EUR;2026-02-01;2026-02-03;https://example.com/a;Resume.pdf;Letter.pdf;;\"Said \"\"soon\"\". Call again\"",
-            "Buyer;;;No answer;;;;;2026-01-01;;;;;",
+            "Buyer;Northwind Robotics;;No answer;;;;;2026-01-01;;;;;",
         )
     );
 }

@@ -35,12 +35,12 @@ fn a_second_application_to_the_same_job_gets_a_folder_marked_with_the_month() {
 #[test]
 fn a_same_named_folder_of_no_application_is_offered_then_used() {
     let dir = tempdir().unwrap();
-    fs::create_dir_all(dir.path().join("Job/Meridian Energy/Tester")).unwrap();
-    fs::write(dir.path().join("Job/Meridian Energy/Tester/Notes.txt"), "mine").unwrap();
     let mut store = working(&dir);
     let app = store.create(job("Tester", "Meridian Energy", "")).unwrap();
+    without_folder(&dir, &app.id);
+    fs::create_dir_all(dir.path().join("Job/Meridian Energy/Tester")).unwrap();
+    fs::write(dir.path().join("Job/Meridian Energy/Tester/Notes.txt"), "mine").unwrap();
 
-    assert_eq!(app.folder, None);
     assert_eq!(store.same_named_folder(&app.id).unwrap().as_deref(), Some("Job/Meridian Energy/Tester"));
 
     let app = store.use_folder(&app.id, &dir.path().join("Job/Meridian Energy/Tester")).unwrap();
@@ -52,9 +52,10 @@ fn a_same_named_folder_of_no_application_is_offered_then_used() {
 #[test]
 fn a_same_named_folder_can_be_left_for_a_new_one() {
     let dir = tempdir().unwrap();
-    fs::create_dir_all(dir.path().join("Job/Meridian Energy/Tester")).unwrap();
     let mut store = working(&dir);
     let app = store.create(job("Tester", "Meridian Energy", "")).unwrap();
+    without_folder(&dir, &app.id);
+    fs::create_dir_all(dir.path().join("Job/Meridian Energy/Tester")).unwrap();
 
     let app = store.make_new_folder(&app.id).unwrap();
     assert_eq!(app.folder.as_deref(), Some("Job/Meridian Energy/Tester (2026-12)"));
@@ -65,13 +66,13 @@ fn a_same_named_folder_can_be_left_for_a_new_one() {
 fn make_folder_gives_an_older_job_its_folder() {
     let dir = tempdir().unwrap();
     let mut store = working(&dir);
-    let app = store.create(job("Tester", "", "")).unwrap();
-    assert_eq!(store.make_new_folder(&app.id).unwrap_err().to_string(), "Add the company to make a folder");
+    let app = store.create(job("Tester", "Meridian Energy", "")).unwrap();
+    without_folder(&dir, &app.id);
 
-    store.update(&app.id, job("Tester", "Meridian Energy", "")).unwrap();
-    let made = store.make_new_folder(&app.id);
-    // The edit already made it; making it again is refused rather than making a second.
-    assert_eq!(made.unwrap_err().to_string(), "This job already has a folder");
+    let made = store.make_new_folder(&app.id).unwrap();
+    assert_eq!(made.folder.as_deref(), Some("Job/Meridian Energy/Tester"));
+    // Making it again is refused rather than making a second.
+    assert_eq!(store.make_new_folder(&app.id).unwrap_err().to_string(), "This job already has a folder");
 }
 
 #[test]
@@ -80,7 +81,8 @@ fn choose_folder_connects_only_a_folder_inside_the_working_folder_that_is_nobody
     let elsewhere = tempdir().unwrap();
     let mut store = working(&dir);
     let other = store.create(job("Lead", "Lumen Aerospace", "")).unwrap();
-    let app = store.create(job("Tester", "", "")).unwrap();
+    let app = store.create(job("Tester", "Meridian Energy", "")).unwrap();
+    without_folder(&dir, &app.id);
     fs::create_dir_all(dir.path().join("Old applications/Meridian")).unwrap();
 
     let refused = |store: &mut Store, path: &Path| store.use_folder(&app.id, path).unwrap_err().to_string();
