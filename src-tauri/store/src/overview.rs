@@ -31,18 +31,16 @@ pub struct Overview {
     pub waits: Vec<Wait>,
     /// Applications without an answer for 60 days or more.
     pub no_reply: Vec<String>,
-    /// How many applications go out on a business day, for the box plot.
+    /// How many applications go out on a day, for the box plot.
     pub per_day: PerDay,
 }
 
-/// Applications per business day, Monday to Friday in German time, over the period. A day
+/// Applications per day, every calendar day in German time, over the period. A day
 /// without any counts as 0.
 #[derive(Debug, Default, Serialize)]
 pub struct PerDay {
-    pub business_days: usize,
+    pub days: usize,
     pub with_none: usize,
-    /// Applications sent on a Saturday or Sunday in the period; not in the box.
-    pub weekend: usize,
     /// The middle half runs from `low` to `high`.
     pub low: f64,
     pub median: f64,
@@ -52,7 +50,7 @@ pub struct PerDay {
     pub whisker_high: usize,
     /// Days beyond the whiskers: how many applications, on how many days. Fewest first.
     pub outliers: Vec<Outlier>,
-    /// The busiest business day of all time, so every period shares one scale.
+    /// The busiest day of all time, so every period shares one scale.
     pub busiest: usize,
 }
 
@@ -186,11 +184,9 @@ fn flows(apps: &[&Application]) -> Vec<Flow> {
 /// From the first applied date, or the period's first day if later, to today.
 fn per_day(apps: &[Application], since: Option<NaiveDate>, today: NaiveDate) -> PerDay {
     let dates: Vec<NaiveDate> = apps.iter().filter_map(applied).filter(|date| *date <= today).collect();
-    let business = |date: &NaiveDate| date.weekday().num_days_from_monday() < 5;
     let tally = |from: NaiveDate| -> Vec<usize> {
         from.iter_days()
             .take_while(|date| *date <= today)
-            .filter(business)
             .map(|date| dates.iter().filter(|applied| **applied == date).count())
             .collect()
     };
@@ -201,9 +197,8 @@ fn per_day(apps: &[Application], since: Option<NaiveDate>, today: NaiveDate) -> 
     let from = since.map_or(first, |since| since.max(first));
     let mut values = tally(from);
     values.sort_unstable();
-    let weekend = dates.iter().filter(|date| **date >= from && !business(date)).count();
     if values.is_empty() {
-        return PerDay { weekend, busiest, ..PerDay::default() };
+        return PerDay { busiest, ..PerDay::default() };
     }
     let (low, median, high) = (quantile(&values, 0.25), quantile(&values, 0.5), quantile(&values, 0.75));
     let reach = 1.5 * (high - low);
@@ -216,9 +211,8 @@ fn per_day(apps: &[Application], since: Option<NaiveDate>, today: NaiveDate) -> 
         }
     }
     PerDay {
-        business_days: values.len(),
+        days: values.len(),
         with_none: values.iter().filter(|value| **value == 0).count(),
-        weekend,
         low,
         median,
         high,
