@@ -126,3 +126,32 @@ fn clearing_the_status_date_while_editing_works_like_removing_it() {
     assert_eq!((app.status.as_str(), app.status_date.as_deref()), ("no_answer", None));
     assert!(app.events.is_empty());
 }
+
+#[test]
+fn saving_the_status_a_job_already_has_corrects_its_date() {
+    let dir = tempdir().unwrap();
+    let mut store = open(&dir, at(2026, 3, 25, 10, 0));
+    let id = store.create(titled("Optics Engineer")).unwrap().id;
+    let entry = store.set_status(&id, "rejected", "20.03.2026", "By mail").unwrap().events[0].id.clone();
+
+    let app = store.set_status(&id, "rejected", "18.03.2026", "By phone").unwrap();
+
+    assert_eq!(app.status_date.as_deref(), Some("2026-03-18"));
+    let history: Vec<_> = app.events.iter().map(|e| (e.id.as_str(), e.date.as_str(), e.note.as_str())).collect();
+    assert_eq!(history, [(entry.as_str(), "2026-03-18", "By phone")]);
+}
+
+#[test]
+fn a_status_date_changed_while_editing_changes_in_the_timeline() {
+    let dir = tempdir().unwrap();
+    let mut store = open(&dir, at(2026, 3, 25, 10, 0));
+    let id = store.create(titled("Optics Engineer")).unwrap().id;
+    store.set_status(&id, "rejected", "20.03.2026", "By mail").unwrap();
+    let form = |date: &str| Fields { status: "rejected".into(), status_date: date.into(), ..titled("Optics Engineer") };
+
+    let app = store.update(&id, form("18.03.2026")).unwrap();
+
+    assert_eq!(app.status_date.as_deref(), Some("2026-03-18"));
+    let history: Vec<_> = app.events.iter().map(|e| (e.date.as_str(), e.note.as_str())).collect();
+    assert_eq!(history, [("2026-03-18", "By mail")]);
+}
