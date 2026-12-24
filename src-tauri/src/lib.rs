@@ -20,12 +20,18 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
-            app.manage(Mutex::new(commands::Session::new(places::find(app)?)));
+            let places = places::find(app)?;
+            if let Some(window) = app.get_webview_window("main") {
+                commands::dress(&window, places.theme());
+            }
+            app.manage(Mutex::new(commands::Session::new(places)));
             app.manage(commands::Stop::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             commands::startup,
+            commands::theme,
+            commands::set_theme,
             commands::preview_folder,
             commands::choose_folder,
             commands::pick_folder,
