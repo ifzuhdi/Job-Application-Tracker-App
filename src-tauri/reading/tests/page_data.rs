@@ -110,7 +110,15 @@ fn entities_and_tags_in_short_values_are_cleaned() {
     let draft = link(&Saved::page(&posting(json))).unwrap();
     assert_eq!(draft.job_title.as_deref(), Some("R&D Engineer – Sensors"));
     assert_eq!(draft.company.as_deref(), Some("Brückner & Söhne"));
-    assert_eq!(draft.city.as_deref(), Some("München"));
+    assert_eq!(draft.city.as_deref(), Some("München, Köln"));
+}
+
+#[test]
+fn a_job_in_several_offices_names_each_office_once() {
+    let place = |city: &str| format!(r#"{{"@type":"Place","address":{{"@type":"PostalAddress","addressLocality":"{city}"}}}}"#);
+    let places = ["Bremen", "Jena", "Bremen", "Kiel"].map(place).join(",");
+    let json = format!(r#"{{"@type":"JobPosting","title":"Optics Engineer","jobLocation":[{places}]}}"#);
+    assert_eq!(link(&Saved::page(&posting(&json))).unwrap().city.as_deref(), Some("Bremen, Jena, Kiel"));
 }
 
 #[test]
