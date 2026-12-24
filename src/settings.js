@@ -1,6 +1,6 @@
 'use strict';
 
-/* Settings: the working folder, and changing it. */
+/* Settings: the working folder and changing it, and importing again. */
 
 (() => {
   const dialog = $('#settings-dialog');
@@ -32,6 +32,7 @@
 
   async function home() {
     show('home');
+    note('#import-problem', '');
     from = await invoke('working_folder');
     $('#current-folder').textContent = from;
     const { last } = await invoke('backup_state');
@@ -88,7 +89,7 @@
 
   function setBusy(value) {
     busy = value;
-    dialog.querySelectorAll('[data-view="choose"] button, [data-view="choose"] input').forEach((control) => { control.disabled = value; });
+    dialog.querySelectorAll('[data-view="choose"] button, [data-view="choose"] input, [data-view="home"] button').forEach((control) => { control.disabled = value; });
   }
 
   async function change() {
@@ -121,6 +122,27 @@
     }
   }
 
+  async function importAgain() {
+    const folder = await invoke('pick_folder');
+    if (!folder) return;
+    note('#import-problem', '');
+    setBusy(true);
+    $('#import-busy').hidden = false;
+    let report;
+    try {
+      report = await invoke('import_old', { folder });
+    } catch (message) {
+      note('#import-problem', message);
+      return;
+    } finally {
+      setBusy(false);
+      $('#import-busy').hidden = true;
+    }
+    dialog.close();
+    await reread();
+    showReport(report);
+  }
+
   window.__TAURI__.event.listen('change-progress', ({ payload: [done, total] }) => {
     $('#change-progress').max = Math.max(total, 1);
     $('#change-progress').value = done;
@@ -131,6 +153,7 @@
     await home();
     dialog.showModal();
   });
+  $('#import-again').addEventListener('click', importAgain);
   $('#to-choose').addEventListener('click', choose);
   dialog.querySelectorAll('[data-choose]').forEach((button) => button.addEventListener('click', choose));
   dialog.querySelector('[data-home]').addEventListener('click', home);

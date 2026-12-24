@@ -149,6 +149,7 @@
   <div class="dialog-body">
     <p class="sub">Choose the data folder of your old tracker. Everything is copied, and the old app and its files stay as they are.</p>
     <p id="bring-problem" role="alert" class="problem" hidden></p>
+    <p id="bring-busy" role="status" class="sub" hidden>Importing…</p>
   </div>
   <div class="dialog-buttons">
     <button type="button" id="bring-back" class="first">Back</button>
@@ -177,6 +178,13 @@
         <span id="current-folder" class="path"></span>
         <span class="sub">Holds Tracker Data and Job.</span>
         <div><button type="button" id="to-choose">Change folder</button></div>
+      </section>
+      <section class="setting">
+        <h3>Old app</h3>
+        <span class="sub">Adds what is new there. Applications you edited here are kept.</span>
+        <p id="import-problem" role="alert" class="problem" hidden></p>
+        <p id="import-busy" role="status" class="sub" hidden>Importing…</p>
+        <div><button type="button" id="import-again">Import again</button></div>
       </section>
       <section class="setting">
         <h3>Backups</h3>
