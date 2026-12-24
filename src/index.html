@@ -182,6 +182,17 @@
   <div class="reading-bar-track" role="progressbar" aria-label="Reading"><div id="reading-bar-fill"></div></div>
 </div>
 
+<dialog id="replace-dialog" class="small" role="alertdialog" aria-labelledby="replace-heading">
+  <h2 id="replace-heading">Replace text you already have?</h2>
+  <div class="dialog-body">
+    <p class="sub" id="replace-text"></p>
+  </div>
+  <div class="dialog-buttons">
+    <button type="button" id="replace-keep">Keep my text</button>
+    <button type="button" id="replace-yes" class="primary">Replace</button>
+  </div>
+</dialog>
+
 <dialog id="same-folder-dialog" class="small" role="alertdialog" aria-labelledby="same-folder-heading">
   <h2 id="same-folder-heading">A folder with this name is already there</h2>
   <div class="dialog-body">
