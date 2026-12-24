@@ -27,7 +27,7 @@ fn this_week_counts_from_monday_against_the_whole_week_before() {
         applied(&mut store, title, date);
     }
 
-    let overview = store.overview().unwrap();
+    let overview = store.overview("all").unwrap();
     assert_eq!((overview.this_week, overview.last_week), (2, 3));
 }
 
@@ -39,7 +39,7 @@ fn a_new_week_starts_at_midnight_german_time() {
     applied(&mut store, "Sunday", "2026-12-20");
     applied(&mut store, "Monday", "2026-12-21");
 
-    let overview = store.overview().unwrap();
+    let overview = store.overview("all").unwrap();
     assert_eq!(overview.today, "2026-12-21");
     assert_eq!((overview.this_week, overview.last_week), (1, 1));
 }
@@ -52,7 +52,7 @@ fn the_calendar_runs_from_a_monday_a_year_back_to_today_and_lists_each_days_appl
     let second = applied(&mut store, "Analyst", "2026-12-15");
     applied(&mut store, "Old", "2025-01-10");
 
-    let overview = store.overview().unwrap();
+    let overview = store.overview("all").unwrap();
     // 51 whole weeks before this one, and this one up to Wednesday.
     assert_eq!(overview.days.len(), 51 * 7 + 3);
     assert_eq!(overview.days.first().unwrap().date, "2025-12-22");
@@ -77,7 +77,7 @@ fn an_application_without_an_applied_date_is_left_out_of_week_and_calendar() {
     fields.applied_date = String::new();
     store.update(&id, fields).unwrap();
 
-    let overview = store.overview().unwrap();
+    let overview = store.overview("all").unwrap();
     assert_eq!(overview.this_week, 0);
     assert!(overview.days.iter().all(|day| day.ids.is_empty()));
     assert_eq!(overview.counts.total, 1);
@@ -93,7 +93,7 @@ fn the_five_counters_match_the_lists_counters() {
     store.set_status(&a, "interview_1", "", "").unwrap();
     store.set_status(&b, "rejected", "", "").unwrap();
 
-    let counts = store.overview().unwrap().counts;
+    let counts = store.overview("all").unwrap().counts;
     let listed = store.find(&Query::default()).unwrap().counts;
     assert_eq!(
         (counts.total, counts.waiting, counts.interviews, counts.accepted, counts.rejected),
@@ -106,7 +106,7 @@ fn the_five_counters_match_the_lists_counters() {
 fn with_no_applications_everything_is_zero_and_the_calendar_is_still_there() {
     let dir = tempdir().unwrap();
     let store = open(&dir, wednesday());
-    let overview = store.overview().unwrap();
+    let overview = store.overview("all").unwrap();
     assert_eq!((overview.this_week, overview.last_week, overview.counts.total), (0, 0, 0));
     assert_eq!(overview.days.len(), 51 * 7 + 3);
 }
