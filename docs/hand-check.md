@@ -113,4 +113,5 @@ screen can judge. Tick each line, and write what went wrong under it.
       open; a program is only highlighted in Explorer.
 - [ ] Delete the job: its folder and files are still there.
 - [ ] Rename the job folder in Explorer: the page says it is not there any more.
-
+- [ ] First start of this version: a bar says how many existing folders were connected, and
+      those jobs list their folders. On the next start the bar does not come back.
