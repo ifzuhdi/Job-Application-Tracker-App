@@ -57,6 +57,35 @@ button.icon-only { width: 32px; padding: 0; }
 .side-head { display: flex; flex-direction: column; gap: 12px; padding: 20px 16px 12px; }
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .title-row button { padding: 0 12px; }
+#to-overview { margin-left: -8px; padding: 0 8px; background: transparent; font-size: 16px; font-weight: 600; }
+#to-overview[aria-current="true"] { background: var(--sel); }
+/* On the overview, New is the one thing that stands out. */
+nav:has(#to-overview[aria-current="true"]) [data-new] { background: var(--accent); color: var(--onaccent); font-weight: 600; }
+
+.overview { display: flex; flex-direction: column; gap: 24px; max-width: 1040px; margin: 0 auto; padding: 24px 32px 32px; }
+.ov-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px 32px; }
+.ov-week { display: flex; flex-direction: column; gap: 4px; }
+.ov-week h2 { font: 600 28px/1.15 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; }
+.totals { display: flex; flex-wrap: wrap; gap: 24px; margin: 0; }
+.totals > div { display: flex; flex-direction: column; align-items: flex-end; }
+.totals dd { margin: 0; font-size: 16px; font-weight: 600; }
+.totals dt { font-size: 12px; color: var(--sub); }
+.ov-days { gap: 8px; }
+.cal { display: flex; }
+.weeks { display: flex; flex: 1; justify-content: flex-end; gap: 3px; min-width: 0; overflow: hidden; container-type: inline-size; }
+.week { display: flex; flex: 1 1 0; flex-direction: column; gap: 3px; min-width: 9px; }
+@container (max-width: 620px) { .week.old { display: none; } }
+.month { height: 16px; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--sub); }
+button.day, span.day { width: 100%; height: auto; aspect-ratio: 1; padding: 0; border-radius: 3px; background: var(--text); }
+span.day { visibility: hidden; }
+button.day:hover { box-shadow: 0 0 0 2px var(--sub); }
+.day-names { display: flex; flex: none; flex-direction: column; gap: 3px; width: 104px; padding: 19px 0 0 10px; font-size: 12px; color: var(--sub); }
+.day-names span { display: flex; flex: 1 1 0; align-items: center; min-height: 0; }
+.ov-picked { gap: 8px; }
+.picked-rows { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+button.picked-row { justify-content: space-between; gap: 16px; height: auto; min-height: 40px; padding: 4px 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; text-align: left; }
+.picked-name { min-width: 0; overflow-wrap: anywhere; }
+.picked-date { flex: none; font-size: 12px; color: var(--sub); }
 #list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 8px; scroll-padding-bottom: 32px; }
 
 .row {
@@ -199,11 +228,6 @@ button.add { align-self: flex-start; margin: 4px 0 0 -8px; }
   .doc:hover .more, .doc:focus-within .more { opacity: 1; }
 }
 
-.counters { display: flex; justify-content: space-between; gap: 2px; margin: 0 -8px; }
-button.counter { flex: 1 0 auto; flex-direction: column; align-items: center; gap: 0; height: auto; padding: 4px 2px; background: transparent; }
-button.counter[aria-pressed="true"] { background: var(--raise); }
-.counter-number { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.counter-label { font-size: 12px; color: var(--sub); }
 .find-row { display: flex; gap: 8px; anchor-name: --find; }
 .find-row input { flex: 1; border-color: var(--line); }
 #filter-toggle { flex: none; width: 32px; padding: 0; border: 1px solid var(--line); background: var(--raise); }

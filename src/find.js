@@ -1,17 +1,9 @@
 'use strict';
 
-/* The sidebar: counters, search, filter, sort and the list they produce. */
+/* The sidebar: search, filter, sort and the list they produce. */
 
 const query = { search: '', status: '', sort: '' };
 let newestFind = 0;
-
-const COUNTERS = [
-  ['', 'total', 'Total'],
-  ['no_answer', 'waiting', 'Waiting'],
-  ['interviews', 'interviews', 'Interviews', 'var(--talk)'],
-  ['accepted', 'accepted', 'Accepted', 'var(--yes)'],
-  ['rejected', 'rejected', 'Rejected'],
-];
 
 /** Asks the store which applications to show and draws the sidebar. */
 async function renderList() {
@@ -19,13 +11,6 @@ async function renderList() {
   const found = await invoke('find', { query });
   // A later keystroke has already asked again.
   if (asked !== newestFind) return;
-
-  $('#counters').replaceChildren(...COUNTERS.map(([status, count, label, color]) => h('button', {
-    type: 'button', class: 'counter', 'aria-pressed': String(query.status === status), 'data-status': status,
-    onclick: () => showStatus(status),
-  },
-  h('span', { class: 'counter-number', style: `color: ${color ?? 'var(--text)'}` }, String(found.counts[count])),
-  h('span', { class: 'counter-label' }, label))));
 
   const byId = new Map(state.apps.map((app) => [app.id, app]));
   const rows = found.ids.map((id) => byId.get(id)).filter(Boolean).map(applicationRow);
@@ -42,12 +27,9 @@ async function renderList() {
 }
 
 function showStatus(status) {
-  const focused = document.activeElement?.dataset?.status;
   query.status = status;
   $('#status-filter').value = status;
-  renderList()
-    .then(() => focused !== undefined && $(`[data-status="${status}"]`)?.focus())
-    .catch(showUnreadable);
+  renderList().catch(showUnreadable);
 }
 
 /** Drops the search and the filter, so that everything is listed. */
@@ -63,8 +45,6 @@ function setUpFind() {
   $('#status-filter').replaceChildren(
     h('option', { value: '' }, 'All statuses'),
     ...rules.statuses.map(([key, name]) => h('option', { value: key }, name)),
-    // Only its counter chooses this one; it is here so the picker can show it.
-    h('option', { value: 'interviews', hidden: true }, 'Interviews'),
   );
   $('#sort').replaceChildren(...rules.sorts.map(([key, name]) => h('option', { value: key }, name)));
   query.sort = $('#sort').value;

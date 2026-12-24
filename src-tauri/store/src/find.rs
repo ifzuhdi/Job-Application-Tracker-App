@@ -49,17 +49,7 @@ pub struct Found {
 impl Store {
     pub fn find(&self, query: &Query) -> Result<Found> {
         let mut apps = self.list()?;
-        let mut counts = Counts { total: apps.len(), ..Default::default() };
-        for app in &apps {
-            match app.status.as_str() {
-                "no_answer" => counts.waiting += 1,
-                "accepted" => counts.accepted += 1,
-                "rejected" => counts.rejected += 1,
-                status if status.starts_with("interview_") => counts.interviews += 1,
-                _ => {}
-            }
-        }
-
+        let counts = counts(&apps);
         let search = query.search.trim().to_lowercase();
         apps.retain(|app| {
             let wanted = match query.status.as_str() {
@@ -75,6 +65,21 @@ impl Store {
         apps.sort_by(|a, b| compare(&query.sort, a, b));
         Ok(Found { ids: apps.into_iter().map(|app| app.id).collect(), counts })
     }
+}
+
+/// How many applications there are with each status.
+pub(crate) fn counts(apps: &[Application]) -> Counts {
+    let mut counts = Counts { total: apps.len(), ..Default::default() };
+    for app in apps {
+        match app.status.as_str() {
+            "no_answer" => counts.waiting += 1,
+            "accepted" => counts.accepted += 1,
+            "rejected" => counts.rejected += 1,
+            status if status.starts_with("interview_") => counts.interviews += 1,
+            _ => {}
+        }
+    }
+    counts
 }
 
 fn compare(sort: &str, a: &Application, b: &Application) -> Ordering {
