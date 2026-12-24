@@ -89,6 +89,24 @@
         <span class="earlier-text"><b>You applied to this job before</b><span id="form-earlier-when"></span></span>
         <button type="button" class="outline" id="form-earlier-open">Open the earlier one</button>
       </div>
+      <div class="model-card" id="model-ask" hidden>
+        <b>Sorting this posting needs a model on your PC</b>
+        <span class="sub">A <span data-model-size></span> download, once. It runs on this PC and nothing is sent anywhere. Without it, only what the page declares is filled.</span>
+        <div class="model-actions">
+          <button type="button" class="outline" id="model-download">Download</button>
+          <button type="button" class="quiet" id="model-not-now">Not now</button>
+        </div>
+      </div>
+      <div class="model-card" id="model-progress" role="status" hidden>
+        <div class="model-line"><b>Downloading the model</b><span class="sub" id="model-progress-text"></span></div>
+        <div class="model-track" role="progressbar" aria-label="Model download" aria-valuemin="0" aria-valuemax="100"><div id="model-progress-fill"></div></div>
+        <span class="sub">You can fill in the fields below meanwhile.</span>
+      </div>
+      <div class="model-card" id="model-failed" role="alert" hidden>
+        <b id="model-failed-title"></b>
+        <span class="sub" id="model-failed-text"></span>
+        <div><button type="button" class="outline" id="model-resume"></button></div>
+      </div>
       <div class="grid">
         <label class="field wide">Job title · Required
           <input name="job_title" data-name="job title" placeholder="Optics Engineer (m/w/d)">
