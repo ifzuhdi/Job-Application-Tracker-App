@@ -10,6 +10,14 @@
  },
  "pages": [
   {
+   "id": "p3",
+   "name": "Phase 3"
+  },
+  {
+   "id": "p3dark",
+   "name": "Phase 3 dark"
+  },
+  {
    "id": "light",
    "name": "Phase 2"
   },
@@ -825,6 +833,402 @@
    "is_interactive": true,
    "expand": "fill",
    "radius": 10
+  },
+  "Phase3.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 960,
+   "title": "Job page, one folder per job",
+   "page": "p3",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3JobAdded.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 1080,
+   "title": "Job page, files just added (numbered when the name is taken)",
+   "page": "p3",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3JobDrop.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 1280,
+   "h": 960,
+   "title": "Job page, dropping files from Explorer",
+   "page": "p3",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3JobPicker.dc.html": {
+   "x": 4080,
+   "y": 0,
+   "w": 1280,
+   "h": 850,
+   "title": "Add from templates",
+   "page": "p3",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3NewPrinting.dc.html": {
+   "x": 0,
+   "y": 1460,
+   "w": 1280,
+   "h": 850,
+   "title": "New application, posting being saved as PDF",
+   "page": "p3",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3NewReady.dc.html": {
+   "x": 1360,
+   "y": 1460,
+   "w": 1280,
+   "h": 850,
+   "title": "New application, PDF ready, files for this job",
+   "page": "p3",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3NewPdfFailed.dc.html": {
+   "x": 2720,
+   "y": 1460,
+   "w": 1280,
+   "h": 850,
+   "title": "New application, PDF could not be made",
+   "page": "p3",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3NewNeedsCompany.dc.html": {
+   "x": 4080,
+   "y": 1460,
+   "w": 1280,
+   "h": 850,
+   "title": "New application, company missing",
+   "page": "p3",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3SaveRefused.dc.html": {
+   "x": 5440,
+   "y": 1460,
+   "w": 1280,
+   "h": 850,
+   "title": "Save refused, folder could not be made",
+   "page": "p3",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3NoWorking.dc.html": {
+   "x": 6800,
+   "y": 1460,
+   "w": 1280,
+   "h": 850,
+   "title": "Save with no working folder",
+   "page": "p3",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3SameName.dc.html": {
+   "x": 8160,
+   "y": 1460,
+   "w": 1280,
+   "h": 850,
+   "title": "Same-named folder already there",
+   "page": "p3",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3Calendar.dc.html": {
+   "x": 0,
+   "y": 2700,
+   "w": 1280,
+   "h": 850,
+   "title": "Date field calendar",
+   "page": "p3",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3CalMonths.dc.html": {
+   "x": 1360,
+   "y": 2700,
+   "w": 1280,
+   "h": 850,
+   "title": "Calendar, jump to a month",
+   "page": "p3",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3CalYears.dc.html": {
+   "x": 2720,
+   "y": 2700,
+   "w": 1280,
+   "h": 850,
+   "title": "Calendar, jump to a year",
+   "page": "p3",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3Settings.dc.html": {
+   "x": 0,
+   "y": 3940,
+   "w": 1280,
+   "h": 850,
+   "title": "Settings with templates",
+   "page": "p3",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3SettingsEmpty.dc.html": {
+   "x": 1360,
+   "y": 3940,
+   "w": 1280,
+   "h": 850,
+   "title": "Settings, templates empty (new user)",
+   "page": "p3",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3SettingsDrop.dc.html": {
+   "x": 2720,
+   "y": 3940,
+   "w": 1280,
+   "h": 850,
+   "title": "Settings, dropping a file on a category",
+   "page": "p3",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3Setup.dc.html": {
+   "x": 4080,
+   "y": 3940,
+   "w": 1280,
+   "h": 850,
+   "title": "First run, no old-app step",
+   "page": "p3",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3JobDark.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 960,
+   "title": "Job page, one folder per job, dark",
+   "page": "p3dark",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3JobAddedDark.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 1080,
+   "title": "Job page, files just added (numbered when the name is taken), dark",
+   "page": "p3dark",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3JobDropDark.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 1280,
+   "h": 960,
+   "title": "Job page, dropping files from Explorer, dark",
+   "page": "p3dark",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3JobPickerDark.dc.html": {
+   "x": 4080,
+   "y": 0,
+   "w": 1280,
+   "h": 850,
+   "title": "Add from templates, dark",
+   "page": "p3dark",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3NewPrintingDark.dc.html": {
+   "x": 0,
+   "y": 1460,
+   "w": 1280,
+   "h": 850,
+   "title": "New application, posting being saved as PDF, dark",
+   "page": "p3dark",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3NewReadyDark.dc.html": {
+   "x": 1360,
+   "y": 1460,
+   "w": 1280,
+   "h": 850,
+   "title": "New application, PDF ready, files for this job, dark",
+   "page": "p3dark",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3NewPdfFailedDark.dc.html": {
+   "x": 2720,
+   "y": 1460,
+   "w": 1280,
+   "h": 850,
+   "title": "New application, PDF could not be made, dark",
+   "page": "p3dark",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3NewNeedsCompanyDark.dc.html": {
+   "x": 4080,
+   "y": 1460,
+   "w": 1280,
+   "h": 850,
+   "title": "New application, company missing, dark",
+   "page": "p3dark",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3SaveRefusedDark.dc.html": {
+   "x": 5440,
+   "y": 1460,
+   "w": 1280,
+   "h": 850,
+   "title": "Save refused, folder could not be made, dark",
+   "page": "p3dark",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3NoWorkingDark.dc.html": {
+   "x": 6800,
+   "y": 1460,
+   "w": 1280,
+   "h": 850,
+   "title": "Save with no working folder, dark",
+   "page": "p3dark",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3SameNameDark.dc.html": {
+   "x": 8160,
+   "y": 1460,
+   "w": 1280,
+   "h": 850,
+   "title": "Same-named folder already there, dark",
+   "page": "p3dark",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3CalendarDark.dc.html": {
+   "x": 0,
+   "y": 2700,
+   "w": 1280,
+   "h": 850,
+   "title": "Date field calendar, dark",
+   "page": "p3dark",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3CalMonthsDark.dc.html": {
+   "x": 1360,
+   "y": 2700,
+   "w": 1280,
+   "h": 850,
+   "title": "Calendar, jump to a month, dark",
+   "page": "p3dark",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3CalYearsDark.dc.html": {
+   "x": 2720,
+   "y": 2700,
+   "w": 1280,
+   "h": 850,
+   "title": "Calendar, jump to a year, dark",
+   "page": "p3dark",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3SettingsDark.dc.html": {
+   "x": 0,
+   "y": 3940,
+   "w": 1280,
+   "h": 850,
+   "title": "Settings with templates, dark",
+   "page": "p3dark",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3SettingsEmptyDark.dc.html": {
+   "x": 1360,
+   "y": 3940,
+   "w": 1280,
+   "h": 850,
+   "title": "Settings, templates empty (new user), dark",
+   "page": "p3dark",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3SettingsDropDark.dc.html": {
+   "x": 2720,
+   "y": 3940,
+   "w": 1280,
+   "h": 850,
+   "title": "Settings, dropping a file on a category, dark",
+   "page": "p3dark",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
+  },
+  "P3SetupDark.dc.html": {
+   "x": 4080,
+   "y": 3940,
+   "w": 1280,
+   "h": 850,
+   "title": "First run, no old-app step, dark",
+   "page": "p3dark",
+   "is_interactive": true,
+   "expand": "fill",
+   "radius": 10
   }
  },
  "order": [
@@ -900,7 +1304,43 @@
   "FolderFound.dc.html",
   "ImportReport.dc.html",
   "StartProblem.dc.html",
-  "Damaged.dc.html"
+  "Damaged.dc.html",
+  "Phase3.dc.html",
+  "P3JobAdded.dc.html",
+  "P3JobDrop.dc.html",
+  "P3JobPicker.dc.html",
+  "P3NewPrinting.dc.html",
+  "P3NewReady.dc.html",
+  "P3NewPdfFailed.dc.html",
+  "P3NewNeedsCompany.dc.html",
+  "P3SaveRefused.dc.html",
+  "P3NoWorking.dc.html",
+  "P3SameName.dc.html",
+  "P3Calendar.dc.html",
+  "P3CalMonths.dc.html",
+  "P3CalYears.dc.html",
+  "P3Settings.dc.html",
+  "P3SettingsEmpty.dc.html",
+  "P3SettingsDrop.dc.html",
+  "P3Setup.dc.html",
+  "P3JobDark.dc.html",
+  "P3JobAddedDark.dc.html",
+  "P3JobDropDark.dc.html",
+  "P3JobPickerDark.dc.html",
+  "P3NewPrintingDark.dc.html",
+  "P3NewReadyDark.dc.html",
+  "P3NewPdfFailedDark.dc.html",
+  "P3NewNeedsCompanyDark.dc.html",
+  "P3SaveRefusedDark.dc.html",
+  "P3NoWorkingDark.dc.html",
+  "P3SameNameDark.dc.html",
+  "P3CalendarDark.dc.html",
+  "P3CalMonthsDark.dc.html",
+  "P3CalYearsDark.dc.html",
+  "P3SettingsDark.dc.html",
+  "P3SettingsEmptyDark.dc.html",
+  "P3SettingsDropDark.dc.html",
+  "P3SetupDark.dc.html"
  ],
  "notes": {
   "n0light": {
@@ -982,6 +1422,70 @@
    "kind": "title1",
    "maxW": 1280,
    "page": "dark"
+  },
+  "p3t0p3": {
+   "x": 0,
+   "y": -260,
+   "text": "Job page: one folder, PDFs and other files",
+   "kind": "title1",
+   "maxW": 5360,
+   "page": "p3"
+  },
+  "p3t1p3": {
+   "x": 0,
+   "y": 1200,
+   "text": "New application: company, files for this job, posting PDF",
+   "kind": "title1",
+   "maxW": 9440,
+   "page": "p3"
+  },
+  "p3t2p3": {
+   "x": 0,
+   "y": 2440,
+   "text": "Calendar for every date field",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "p3"
+  },
+  "p3t3p3": {
+   "x": 0,
+   "y": 3680,
+   "text": "Settings templates and first run",
+   "kind": "title1",
+   "maxW": 5360,
+   "page": "p3"
+  },
+  "p3t0p3dark": {
+   "x": 0,
+   "y": -260,
+   "text": "Job page: one folder, PDFs and other files",
+   "kind": "title1",
+   "maxW": 5360,
+   "page": "p3dark"
+  },
+  "p3t1p3dark": {
+   "x": 0,
+   "y": 1200,
+   "text": "New application: company, files for this job, posting PDF",
+   "kind": "title1",
+   "maxW": 9440,
+   "page": "p3dark"
+  },
+  "p3t2p3dark": {
+   "x": 0,
+   "y": 2440,
+   "text": "Calendar for every date field",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "p3dark"
+  },
+  "p3t3p3dark": {
+   "x": 0,
+   "y": 3680,
+   "text": "Settings templates and first run",
+   "kind": "title1",
+   "maxW": 5360,
+   "page": "p3dark"
   }
  },
  "designSystems": []
