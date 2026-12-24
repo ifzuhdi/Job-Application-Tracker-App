@@ -248,7 +248,7 @@ impl Store {
             city: old.location.unwrap_or_default(),
             link: old.url.unwrap_or_default(),
             status: status.unwrap_or_else(|| "no_answer".into()),
-            status_date: old.status_date,
+            status_date: old.status_date.filter(|date| !date.trim().is_empty()),
             waiting_days: None,
             events: Vec::new(),
             documents: Vec::new(),

@@ -36,7 +36,8 @@ function pendingChoice(app, key, pending) {
   if (key === app.status) {
     if (key === 'no_answer') return null;
     // The status the job already has: its date and note, to correct.
-    const entry = app.events.findLast((e) => e.status === key);
+    const same = app.events.filter((e) => e.status === key);
+    const entry = same.findLast((e) => e.date === app.status_date) ?? same.at(-1);
     return { id: app.id, status: key, date: entry ? showDate(entry.date) : germanToday(), note: entry?.note ?? '' };
   }
   // What was typed for another new status is kept; the current status's own date is not.
