@@ -8,7 +8,7 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tracker_store::{
     Application, BackupState, ChangePreview, ChangeReport, Changed, Fields, FolderPreview, Found, How, ImportReport,
-    Opened, Outside, Places, Query, Store, KINDS, LIMITS, SORTS, STATUSES,
+    Opened, Outside, Places, Query, Sidebar, Store, KINDS, LIMITS, SORTS, STATUSES,
 };
 
 pub struct Session {
@@ -99,6 +99,16 @@ pub fn set_theme(state: Shared, window: tauri::WebviewWindow, theme: String) -> 
     lock(&state)?.places.set_theme(&theme).map_err(|e| e.to_string())?;
     dress(&window, &theme);
     Ok(())
+}
+
+#[tauri::command]
+pub fn sidebar(state: Shared) -> Result<Sidebar, String> {
+    Ok(lock(&state)?.places.sidebar())
+}
+
+#[tauri::command]
+pub fn set_sidebar(state: Shared, sidebar: Sidebar) -> Result<(), String> {
+    lock(&state)?.places.set_sidebar(sidebar).map_err(|e| e.to_string())
 }
 
 /// Gives the window's own frame the chosen look; `system` hands it back to Windows.

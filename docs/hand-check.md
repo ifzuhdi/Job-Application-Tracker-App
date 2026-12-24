@@ -64,6 +64,13 @@ screen can judge. Tick each line, and write what went wrong under it.
 - [ ] Starting the app a second time brings the open window forward, also when minimised.
 - [ ] Drag the window small and large. Nothing is cut off.
 - [ ] Light and dark mode.
+- [ ] The first start takes about 80% of the screen, centred. Move and size the window,
+      close it, start it: it is where you left it. Close it maximised: it starts maximised,
+      and un-maximising gives the size you had.
+- [ ] Unplug the screen the window was on, start the app: it opens on the screen you have.
+- [ ] Drag the sidebar edge (the pointer turns into the resize arrow): it stays between
+      240 and 420 px. Double-click the edge: back to 320. Restart: the width is kept.
+- [ ] Ctrl+B and the sidebar button hide and show the sidebar. Restart: it stays hidden.
 
 ## When something is wrong
 

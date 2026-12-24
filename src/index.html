@@ -31,9 +31,20 @@
     <div id="list"></div>
     <div class="side-foot">
       <button type="button" class="quiet" id="settings">Settings</button>
-      <button type="button" class="quiet" id="export">Export CSV</button>
+      <span class="foot-actions">
+        <button type="button" class="quiet" id="export">Export CSV</button>
+        <button type="button" class="quiet icon-only" id="hide-side" aria-label="Hide sidebar (Ctrl+B)" title="Hide sidebar (Ctrl+B)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 5v14"/></svg>
+        </button>
+      </span>
     </div>
+    <div id="side-edge" role="separator" aria-orientation="vertical" aria-label="Sidebar width" aria-valuemin="240" aria-valuemax="420" tabindex="0" title="Drag to resize · double-click to reset"></div>
   </nav>
+  <div id="show-side-place" hidden>
+    <button type="button" class="quiet icon-only" id="show-side" aria-label="Show sidebar (Ctrl+B)" title="Show sidebar (Ctrl+B)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 5v14"/></svg>
+    </button>
+  </div>
   <div class="content">
     <div id="backup-warning" class="banner" role="alert" hidden>
       <strong>Today’s backup could not be written</strong>
@@ -311,6 +322,7 @@
 <script src="documents.js"></script>
 <script src="find.js"></script>
 <script src="settings.js"></script>
+<script src="sidebar.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
