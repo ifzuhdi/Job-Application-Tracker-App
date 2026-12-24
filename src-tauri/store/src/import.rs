@@ -259,6 +259,9 @@ impl Store {
             currency: old.currency.unwrap_or_default(),
             applied_date: old.applied_date,
             offer_date: old.issued_date,
+            // The old app has no posting dates, so importing again keeps the ones here.
+            posted_date: before.as_ref().and_then(|app| app.posted_date.clone()),
+            deadline: before.as_ref().and_then(|app| app.deadline.clone()),
             notes: old.notes.unwrap_or_default(),
             // The old app has no such fields.
             profile: new_here(|app| &app.profile),

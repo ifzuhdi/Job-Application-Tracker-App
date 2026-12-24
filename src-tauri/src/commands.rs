@@ -391,3 +391,23 @@ pub struct Rules {
 pub fn rules() -> Rules {
     Rules { limits: LIMITS.into_iter().collect(), statuses: STATUSES, kinds: KINDS, sorts: SORTS }
 }
+
+/// Why a link could not be read: `kind` for the screen to choose what to show, `message` to say.
+#[derive(serde::Serialize)]
+pub struct ReadFailure {
+    kind: tracker_reading::Failure,
+    message: String,
+}
+
+/// Reads a posting link into a draft for the form. Runs off the window's thread and never
+/// touches the records, so the app stays usable while a site is slow.
+#[tauri::command]
+pub async fn read_link(link: String) -> Result<tracker_reading::Draft, ReadFailure> {
+    let read = tauri::async_runtime::spawn_blocking(move || {
+        tracker_reading::read(tracker_reading::Source::Link(link), &tracker_reading::Web::default(), &mut |_, _| {})
+    });
+    match read.await {
+        Ok(result) => result.map_err(|kind| ReadFailure { message: kind.to_string(), kind }),
+        Err(_) => Err(ReadFailure { kind: tracker_reading::Failure::Broken, message: tracker_reading::Failure::Broken.to_string() }),
+    }
+}

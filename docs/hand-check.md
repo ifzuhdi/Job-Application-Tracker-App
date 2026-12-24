@@ -133,3 +133,15 @@ screen can judge. Tick each line, and write what went wrong under it.
 - [ ] Rename a job folder, then "Choose folder" on the missing card connects the renamed one.
 - [ ] Move the working folder in Settings: the jobs still list their folders.
 
+
+## Fill from link: the page's own data
+
+- [ ] New shows "Link to the job posting" on top. Paste a posting link, press Fill in: the title,
+      company, city, dates and salary the page declares are filled, under "Filled in from <site>".
+- [ ] Type a company first, then Fill in: your company stays.
+- [ ] With the main window in front and no field selected, Ctrl+V with a link opens New and reads it.
+      Ctrl+V into a text field pastes as usual.
+- [ ] A link without https:// shows "Enter the full link, starting with https://".
+- [ ] A gone or blocked link shows "This link couldn't be read" with the reason; the link is kept.
+- [ ] Stop while reading returns to the link box. Nothing is saved until Save.
+- [ ] Posted date and Apply by are saved and show again on Edit.

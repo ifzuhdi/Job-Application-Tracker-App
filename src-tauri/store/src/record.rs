@@ -27,6 +27,10 @@ pub struct Application {
     pub applied_date: Option<String>,
     /// `YYYY-MM-DD`
     pub offer_date: Option<String>,
+    /// When the posting went up, `YYYY-MM-DD`.
+    pub posted_date: Option<String>,
+    /// The posting's apply-by date, `YYYY-MM-DD`.
+    pub deadline: Option<String>,
     pub notes: String,
     /// Company profile, in paragraphs.
     pub profile: String,
@@ -71,6 +75,8 @@ pub struct Fields {
     /// `DD.MM.YYYY` or `YYYY-MM-DD`
     pub applied_date: String,
     pub offer_date: String,
+    pub posted_date: String,
+    pub deadline: String,
     pub notes: String,
     /// Empty keeps the status as it is.
     pub status: String,
