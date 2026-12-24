@@ -1,6 +1,6 @@
 //! Pages that need scripts, and pasted text. Every page and company here is made up.
 use std::cell::RefCell;
-use tracker_reading::{read, Draft, Failure, Fetched, Outside, Source};
+use tracker_reading::{read, Draft, Failure, Fetched, News, Outside, Source};
 
 const EMPTY: &str = r#"<html><head><title>Careers</title><script src="/app.js"></script></head><body><div id="root"></div><noscript>Please enable JavaScript to view this site and all of its many open positions here.</noscript></body></html>"#;
 
@@ -34,7 +34,7 @@ impl Outside for Site {
 }
 
 fn link(site: &Site) -> Result<Draft, Failure> {
-    read(Source::Link("https://careers.example.com/j/77".into()), site, &mut |_, _| {})
+    read(Source::Link("https://careers.example.com/j/77".into()), site, &mut |_| {})
 }
 
 #[test]
@@ -67,7 +67,7 @@ fn a_hidden_window_that_fails_says_why() {
 #[test]
 fn pasted_text_goes_through_the_same_entrance_without_downloading() {
     let site = Site::new(EMPTY, Ok(RENDERED));
-    let draft = read(Source::Text("Firmware Developer\nOrbit Instruments, Dresden".into()), &site, &mut |_, _| {}).unwrap();
+    let draft = read(Source::Text("Firmware Developer\nOrbit Instruments, Dresden".into()), &site, &mut |_| {}).unwrap();
     assert_eq!(draft.source, "text");
     assert_eq!(draft.link, "");
     assert_eq!((*site.fetched.borrow(), site.rendered_urls.borrow().len()), (0, 0));
@@ -76,7 +76,21 @@ fn pasted_text_goes_through_the_same_entrance_without_downloading() {
 #[test]
 fn empty_pasted_text_is_refused() {
     let site = Site::new(EMPTY, Ok(RENDERED));
-    let failure = read(Source::Text(" \n ".into()), &site, &mut |_, _| {}).unwrap_err();
+    let failure = read(Source::Text(" \n ".into()), &site, &mut |_| {}).unwrap_err();
     assert_eq!(failure, Failure::NoText);
     assert_eq!(failure.to_string(), "Paste the posting text first");
+}
+
+#[test]
+fn the_news_says_each_stage_before_the_fields_found_in_it() {
+    let site = Site::new(EMPTY, Ok(RENDERED));
+    let mut heard = Vec::new();
+    read(Source::Link("https://careers.example.com/j/77".into()), &site, &mut |news| {
+        heard.push(match news {
+            News::Stage(stage) => format!("stage {stage}"),
+            News::Field(name, _) => name.to_string(),
+        })
+    })
+    .unwrap();
+    assert_eq!(heard, ["stage downloading", "stage rendering", "job_title", "company", "city"]);
 }

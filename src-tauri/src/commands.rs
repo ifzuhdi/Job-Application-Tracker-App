@@ -399,12 +399,33 @@ pub struct ReadFailure {
     message: String,
 }
 
+/// One piece of news for the form while it reads: a stage, or a field and its value.
+#[derive(Serialize, Clone)]
+pub struct Progress {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    stage: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    field: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    value: Option<String>,
+}
+
 /// Reads a posting link, or pasted posting text, into a draft for the form. Runs off the
 /// window's thread and never touches the records, so the app stays usable while a site is slow.
-async fn reading(app: tauri::AppHandle, source: tracker_reading::Source) -> Result<tracker_reading::Draft, ReadFailure> {
+/// Each stage and each field found goes to `progress` at once, so fields appear one by one.
+async fn reading(
+    app: tauri::AppHandle,
+    source: tracker_reading::Source,
+    progress: tauri::ipc::Channel<Progress>,
+) -> Result<tracker_reading::Draft, ReadFailure> {
     let read = tauri::async_runtime::spawn_blocking(move || {
         let reader = crate::hidden::Reader { web: tracker_reading::Web::default(), app };
-        tracker_reading::read(source, &reader, &mut |_, _| {})
+        tracker_reading::read(source, &reader, &mut |news| {
+            let _ = progress.send(match news {
+                tracker_reading::News::Stage(stage) => Progress { stage: Some(stage), field: None, value: None },
+                tracker_reading::News::Field(name, value) => Progress { stage: None, field: Some(name), value: Some(value.into()) },
+            });
+        })
     });
     let failed = |kind: tracker_reading::Failure| ReadFailure { message: kind.to_string(), kind };
     match read.await {
@@ -414,11 +435,19 @@ async fn reading(app: tauri::AppHandle, source: tracker_reading::Source) -> Resu
 }
 
 #[tauri::command]
-pub async fn read_link(app: tauri::AppHandle, link: String) -> Result<tracker_reading::Draft, ReadFailure> {
-    reading(app, tracker_reading::Source::Link(link)).await
+pub async fn read_link(
+    app: tauri::AppHandle,
+    link: String,
+    progress: tauri::ipc::Channel<Progress>,
+) -> Result<tracker_reading::Draft, ReadFailure> {
+    reading(app, tracker_reading::Source::Link(link), progress).await
 }
 
 #[tauri::command]
-pub async fn read_text(app: tauri::AppHandle, text: String) -> Result<tracker_reading::Draft, ReadFailure> {
-    reading(app, tracker_reading::Source::Text(text)).await
+pub async fn read_text(
+    app: tauri::AppHandle,
+    text: String,
+    progress: tauri::ipc::Channel<Progress>,
+) -> Result<tracker_reading::Draft, ReadFailure> {
+    reading(app, tracker_reading::Source::Text(text), progress).await
 }
