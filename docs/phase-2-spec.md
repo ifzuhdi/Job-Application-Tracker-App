@@ -2,6 +2,7 @@
 
 Status: test points confirmed by the owner. Written from the approved
 [phase-2-plan.md](phase-2-plan.md), which holds the decisions and their reasons. Published as issue 33.
+Updated 2026-12-24 with the status date fix (stories 79 to 86) and the box plot (87 to 92).
 
 ## Problem Statement
 
@@ -10,7 +11,8 @@ tasks and qualifications from the posting by hand. My documents for a job live i
 I have to make and name myself. The app shows many things at once with no clear priority,
 does not let me choose light or dark, resize the sidebar or keep its window size, and
 tells me nothing about how my search is going: when I was slow, how far applications get,
-or how long replies take.
+or how long replies take. There is also a bug: if I remove a job's rejected date, the job stays
+rejected and I cannot set that date again.
 
 ## Solution
 
@@ -18,7 +20,9 @@ I paste a posting link and the app fills the form for me to check and save, in t
 posting's own language, and warns me if I already applied. Each job gets one folder that I
 work in and the app only reads. The screens are calmer, with one thing standing out on
 each, and remember how I like the window and sidebar. When no job is open, an overview
-shows my week, my active days, where applications end up and how long replies take.
+shows my week, my active days, where applications end up, how long replies take and how many
+I send on a business day. A job's status and its timeline dates always agree, and I can
+correct a date.
 Everything stays on my PC, in one installed app.
 
 ## User Stories
@@ -110,7 +114,7 @@ Everything stays on my PC, in one installed app.
 68. As a job seeker, I want this week's applications against last week's, so that I see whether I am slowing down.
 69. As a job seeker, I want weeks to start on Monday in German time, so that the numbers match my calendar.
 70. As a job seeker, I want a calendar of days that is darker where I sent more, so that I see my active and quiet days.
-71. As a job seeker, I want a Sankey diagram from applied through rejection, interviews and acceptance, so that I see how far applications get.
+71. As a job seeker, I want a Sankey diagram from applied through rejection, interviews and acceptance, ending in one column on the right (Accepted, Still open, No reply, Rejected, each once), so that I see how far applications get.
 72. As a job seeker, I want an interview followed by a rejection counted as both, so that the interview is not hidden.
 73. As a job seeker, I want applications without an answer after 60 days shown as "No reply" without changing their status, so that silence is visible.
 74. As a job seeker, I want the median reply time and the longest waits, so that I know what to expect and what to chase.
@@ -119,11 +123,39 @@ Everything stays on my PC, in one installed app.
 77. As a job seeker, I want a click on a band or a day to list those applications, so that a number leads to the records.
 78. As a job seeker, I want the overview to make sense with no data or one job, so that it never looks broken.
 
+### Status and timeline dates
+
+79. As a job seeker, I want removing the date of my job's current status to set the job back to its newest remaining date, or "No answer" if none is left, so that the status never outlives its date.
+80. As a job seeker, I want removing the date of any other status to leave the status as it is, so that tidying history changes nothing else.
+81. As a job seeker, I want clearing the status date in the edit form to work like removing it from the timeline, so that both ways behave the same.
+82. As a job seeker, I want pressing the status my job already has to open its date and note, so that I can correct them.
+83. As a job seeker, I want saving that box to correct the existing timeline date, or add it if it is missing, so that I never get two entries for one event.
+84. As a job seeker, I want a status date I change in the edit form to change in the timeline too, so that the two never differ.
+85. As a job seeker, I want to reject a job again after removing its rejected date, so that a mistake can be undone.
+86. As a job seeker, I want a job that is already stuck as rejected with no date to get one when I press Rejected, so that old records can be repaired.
+
+### Box plot
+
+87. As a job seeker, I want a horizontal box plot of applications per business day, so that I see my usual amount and how much it varies.
+88. As a job seeker, I want Monday to Friday counted, with a day without an application as zero, so that quiet business days show.
+89. As a job seeker, I want weekend applications left out of the box but their number written under it, so that none seem lost.
+90. As a job seeker, I want the box to follow the all time, 90 days and 30 days switch, so that I can compare periods.
+91. As a job seeker, I want the box, the median line, the whiskers and the unusual days as dots, with the figures in words on hover, so that I can read it.
+92. As a job seeker, I want the box plot to make sense with no applications or one business day, so that it never looks broken.
+
 ## Implementation Decisions
 
-- **Order:** design mockups; the new look; measuring the model; filling from a link; job
-  folders; the overview. Each is one or more pull requests. Filling from a link waits for
-  the owner's answer on the measurement.
+- **Order:** design mockups; the status date fix, as its own pull request; the new look;
+  measuring the model; filling from a link; job folders; the overview. Each is one or more
+  pull requests. Filling from a link waits for the owner's answer on the measurement.
+- **Status follows the timeline:** one rule in the store, used by removing an entry and by
+  the edit form. After the current status's entry is removed, the status and its date come
+  from the newest remaining entry (latest date; if equal, the one added last), else "No
+  answer" with no date. Only a removal or a cleared date triggers it; existing records are
+  not changed on upgrade.
+- **Saving the current status:** setting the status a job already has corrects the newest
+  entry of that status, or adds one. The box opens filled with that entry's date and note,
+  so saving does not wipe the note. "No answer" has no date; pressing it again does nothing.
 - **Modules:** a new **reading** module; folder rules, duplicate matching and overview
   figures join the **store**; two new screen parts (filling, overview). The app module
   exposes the new commands.
@@ -164,6 +196,12 @@ Everything stays on my PC, in one installed app.
   timeline. Reply time is days from applied date to the first timeline entry; jobs with no
   reply are not in the median. Charts are drawn by the app itself, with no chart library
   and no network.
+- **Box plot:** one value per business day (Monday to Friday, German time), the number of
+  applications with that applied date, zero included. It runs from the first applied date,
+  or the start of the chosen period, to today. The box is the middle half with the median
+  line; whiskers reach 1.5 times the box width; days beyond are dots. Weekend applications
+  are counted beside it; applications without an applied date are left out. The store works
+  out the figures and the app draws them.
 
 ## Testing Decisions
 
@@ -178,6 +216,12 @@ Everything stays on my PC, in one installed app.
   changed; folders still linked after moving the working folder; connecting from a missing
   or partly wrong map file; duplicate matching; which file types may be opened; week,
   calendar, Sankey, no-reply and reply-time figures, including dates around midnight.
+- **Also at the store:** removing the current status's entry falls back to the newest
+  remaining one, then to "No answer"; removing another keeps the status; clearing the date
+  in the edit form does the same; saving the current status keeps one entry and corrects
+  it; a stuck rejected job gets its date; repeat import does not bring back a removed date;
+  box plot figures for no applications, one business day, mostly zeros, weekends, 30 days
+  and a clock change.
 - **Reading's one entrance**, with made-up saved pages and stand-ins for fetch, window and
   model: declared job data; none; empty without scripts; blocked; broken; over the size or
   time limit; pasted text; model line numbers copied exactly; short values refused unless
@@ -186,7 +230,7 @@ Everything stays on my PC, in one installed app.
 - **By hand:** an extended screen checklist: themes, window and sidebar memory, paste
   shortcut, the form filling, typed fields surviving, hiding and returning, warning,
   folder buttons, opening a document and another file type, overview with no data and
-  with data, uninstall question. **No automated screen tests.**
+  with data, the current status's date box, the box plot, uninstall question. **No automated screen tests.**
 - **Prior art:** the store's existing tests for folders, changing the working folder,
   import, find and safety.
 - Test data is made up.
@@ -200,6 +244,10 @@ publishing an installer release (still open from Phase 1).
 ## Further Notes
 
 - How fast and accurate the model is on this PC is unknown until measured.
+- Public holidays count as business days, since they differ by federal state.
+- If most business days have no application, the box sits at zero. That is what the data
+  says.
+- The mockups do not show the box plot yet.
 - Not settled by the plan, to decide when the tickets are cut (suggested answer first):
   - An application with no company: make no folder until there is one.
   - Save pressed while the posting is still being read: stop reading and save what is in
