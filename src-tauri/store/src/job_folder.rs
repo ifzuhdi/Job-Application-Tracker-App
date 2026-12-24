@@ -1,6 +1,7 @@
 //! Each job's folder under `Job` in the working folder. The app makes folders and reads what
 //! is in them; it never writes, moves, renames or deletes anything inside one.
 
+use std::collections::HashMap;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
@@ -10,6 +11,10 @@ use serde::Serialize;
 use crate::{Application, Error, Result, Store};
 
 const JOB: &str = "Job";
+/// Written when the existing folders were copied by hand: application id to a folder under
+/// `Job`, such as `Company\\[City] Job name`. Read once, never changed.
+const MAP: &str = "folder-map.json";
+const MAP_READ: &str = "folder-map";
 const COMPANY_CHARS: usize = 50;
 const JOB_CHARS: usize = 80;
 /// The longest folder path made, so a file name still fits under Word's limit of 218.
@@ -38,6 +43,14 @@ pub struct JobFolder {
     pub there: bool,
     /// By name, ignoring case.
     pub files: Vec<FolderFile>,
+}
+
+/// What reading the map file did.
+#[derive(Debug, PartialEq, Serialize)]
+pub struct Connected {
+    pub connected: usize,
+    /// Entries in the map file.
+    pub listed: usize,
 }
 
 #[derive(Debug, Serialize)]
@@ -72,6 +85,45 @@ impl Store {
         if saved.is_ok() {
             app.folder = Some(relative);
         }
+    }
+
+    /// Connects the folders named in the map file, once. None when there is nothing to do:
+    /// no map file, or it was read before. Only a folder that is there under `Job`, claimed by
+    /// exactly one job without a folder, and nobody's folder yet, is connected.
+    pub fn connect_folders(&mut self) -> Result<Option<Connected>> {
+        let Some(working) = self.working().map(Path::to_path_buf) else { return Ok(None) };
+        let read: bool =
+            self.db.query_row("SELECT EXISTS (SELECT 1 FROM done WHERE step = ?1)", [MAP_READ], |r| r.get(0))?;
+        if read {
+            return Ok(None);
+        }
+        let Ok(text) = fs::read_to_string(self.dir.join(MAP)) else { return Ok(None) };
+        // A file that cannot be read connects nothing; it is not tried again.
+        let entries: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&text).unwrap_or_default();
+        let apps = self.list()?;
+        let waiting = |id: &str| apps.iter().any(|app| app.id == id && app.folder.is_none());
+        let used: Vec<String> = apps.iter().filter_map(|app| app.folder.as_deref()).map(str::to_lowercase).collect();
+        let claims: Vec<(&String, String)> = entries
+            .iter()
+            .filter(|(id, _)| waiting(id))
+            .filter_map(|(id, value)| Some((id, under_job(value.as_str()?)?)))
+            .collect();
+        let mut claimed: HashMap<String, usize> = HashMap::new();
+        for (_, folder) in &claims {
+            *claimed.entry(folder.to_lowercase()).or_default() += 1;
+        }
+        let change = self.db.transaction()?;
+        let mut connected = 0;
+        for (id, folder) in &claims {
+            let key = folder.to_lowercase();
+            if claimed[&key] == 1 && !used.contains(&key) && working.join(folder).is_dir() {
+                connected +=
+                    change.execute("UPDATE applications SET folder = ?2 WHERE id = ?1 AND folder IS NULL", (id, folder))?;
+            }
+        }
+        change.execute("INSERT INTO done (step) VALUES (?1)", [MAP_READ])?;
+        change.commit()?;
+        Ok(Some(Connected { connected, listed: entries.len() }))
     }
 
     /// What is in a job's folder.
@@ -120,6 +172,14 @@ impl Store {
         let working = self.working().ok_or_else(|| Error::refused("This job has no folder"))?;
         Ok(working.join(relative))
     }
+}
+
+/// A folder named relative to `Job` as `Job/...` with "/" between parts; none if it would
+/// leave `Job`.
+fn under_job(named: &str) -> Option<String> {
+    let parts: Vec<&str> = named.split(['\\', '/']).filter(|part| !part.is_empty()).collect();
+    let plain = |part: &&str| *part != "." && *part != ".." && !part.contains(':');
+    (!parts.is_empty() && parts.iter().all(plain)).then(|| format!("{JOB}/{}", parts.join("/")))
 }
 
 /// Makes `Job/company/[City] Job name` and returns it relative to the working folder.

@@ -337,3 +337,4 @@ progress { width: 100%; height: 8px; accent-color: var(--accent); }
 .folder-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 6px; background: var(--card); }
 .folder-card-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .folder-card-text b { font-weight: 600; }
+.connected-bar { position: fixed; left: 50%; bottom: 24px; z-index: 5; display: flex; align-items: center; gap: 16px; padding: 8px 16px; transform: translateX(-50%); border: 1px solid var(--line); border-radius: 10px; background: var(--raise); box-shadow: 0 12px 32px rgba(0,0,0,0.18); white-space: nowrap; }

@@ -64,9 +64,22 @@ const start = (() => {
   /** `2026-03-05T09:30` as `05.03.2026, 09:30`. */
   const showTime = (stamp) => `${showDate(stamp.slice(0, 10))}, ${stamp.slice(11)}`;
 
+  /** A small bar at the bottom saying how many existing folders were connected. */
+  function showConnected({ connected, listed }) {
+    const bar = h('div', { class: 'connected-bar', role: 'status' },
+      h('span', {}, connected === listed
+        ? `Connected the folders of ${connected} application${connected === 1 ? '' : 's'}`
+        : `Connected the folders of ${connected} of ${listed} applications`),
+      h('button', { type: 'button', class: 'quiet', onclick: () => bar.remove() }, 'Close'));
+    document.body.append(bar);
+  }
+
   /** Records are open: hand over, then say if this start's backup is missing. */
   async function opened() {
+    // Once, before the list is drawn, so connected folders show at once.
+    const connected = await invoke('connect_folders').catch(() => null);
     await ready();
+    if (connected) showConnected(connected);
     const backup = await invoke('backup_state');
     get('backup-warning').hidden = !backup.failed;
     get('backup-warning-text').textContent = `Your changes are saved. ${backup.last
