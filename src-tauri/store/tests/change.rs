@@ -27,7 +27,7 @@ fn in_use(pc: &TempDir) -> (Places, PathBuf) {
     let folder = pc.path().join("Work");
     let mut store = places.choose(&folder, clock()).unwrap();
     let app = store.create(titled("Optics Engineer")).unwrap();
-    store.add_document(&app.id, "resume", &pdf(pc, "Resume.pdf")).unwrap();
+    old_attached(&folder.join("Tracker Data"), &app.id, "resume", "Resume.pdf");
     drop(store);
     // A second start takes a backup.
     drop(places.open(clock()).unwrap());

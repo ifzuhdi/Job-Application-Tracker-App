@@ -69,3 +69,19 @@ pub fn pdf(dir: &TempDir, name: &str) -> PathBuf {
     fs::write(&path, format!("%PDF-1.4\nmade-up {name}\n%%EOF\n")).unwrap();
     path
 }
+
+/// A file attached in the app before job folders, as it sits in the records: a row in the
+/// database and the file under `files`. Returns the file's path.
+pub fn old_attached(data_dir: &Path, application: &str, kind: &str, name: &str) -> PathBuf {
+    let relative = format!("files/{application}-{kind}/{name}");
+    let path = data_dir.join(&relative);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, format!("%PDF-1.4\nmade-up {name}\n%%EOF\n")).unwrap();
+    let db = rusqlite::Connection::open(data_dir.join(tracker_store::DATABASE_FILE)).unwrap();
+    db.execute(
+        "INSERT INTO documents (id, application_id, kind, name, size, added, path) VALUES (?1, ?2, ?3, ?4, 30, '2026-11-02', ?5)",
+        rusqlite::params![format!("{application}-{kind}-{name}"), application, kind, name, relative],
+    )
+    .unwrap();
+    path
+}

@@ -1,4 +1,4 @@
-//! The list as a spreadsheet file, in the form the old app wrote it.
+//! The list as a spreadsheet file that Excel opens directly.
 
 use std::fs;
 use std::path::Path;

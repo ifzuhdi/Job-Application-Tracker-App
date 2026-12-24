@@ -214,19 +214,12 @@ impl Store {
         checks::web_link(&self.get(id)?.link)
     }
 
-    /// Deletes an application and recycles its documents. Returns what had to be kept.
+    /// Deletes an application and recycles the files attached to it before job folders. Returns what had to be kept.
     pub fn remove(&mut self, id: &str) -> Result<Vec<String>> {
         let files = documents::paths(&self.db, "application_id = ?1", params![id])?;
-        let change = self.db.transaction()?;
-        // Remembered, so importing again does not bring it back.
-        change.execute(
-            "INSERT OR IGNORE INTO removed (id) SELECT id FROM applications WHERE id = ?1 AND imported_stamp IS NOT NULL",
-            params![id],
-        )?;
-        if change.execute("DELETE FROM applications WHERE id = ?1", params![id])? == 0 {
+        if self.db.execute("DELETE FROM applications WHERE id = ?1", params![id])? == 0 {
             return Err(gone());
         }
-        change.commit()?;
         Ok(self.recycle(files))
     }
 
@@ -411,7 +404,7 @@ fn application(row: &Row) -> rusqlite::Result<Application> {
         offer_date: row.get("offer_date")?,
         posted_date: row.get("posted_date")?,
         deadline: row.get("deadline")?,
-        // An imported record may hold an empty date, which is none.
+        // An older record may hold an empty date, which is none.
         status_date: row.get::<_, Option<String>>("status_date")?.filter(|date| !date.trim().is_empty()),
         status_event: None,
         waiting_days: None,

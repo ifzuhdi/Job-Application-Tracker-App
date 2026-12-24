@@ -118,25 +118,3 @@ fn without_a_map_nothing_happens_and_it_is_looked_for_again() {
     map(&dir, &format!(r#"{{"{id}": "Meridian Energy\\Tester"}}"#));
     assert_eq!(store.connect_folders().unwrap(), Some(Connected { connected: 1, listed: 1 }));
 }
-
-#[test]
-fn importing_again_keeps_a_connected_folder() {
-    let dir = tempdir().unwrap();
-    let mut store = working(&dir);
-    let old = dir.path().join("Old Tracker");
-    fs::create_dir_all(old.join("data")).unwrap();
-    fs::write(
-        old.join("data/db.json"),
-        r#"{"version": 1, "applications": [{"id": "imp-1", "job_name": "Tester", "company": "", "location": "",
-            "status": "no_answer", "applied_date": "2026-11-02", "url": "", "notes": "", "events": [], "files": [],
-            "created_at": "2026-11-02T08:00:00.000Z", "updated_at": "2026-11-02T08:00:00.000Z"}]}"#,
-    )
-    .unwrap();
-    store.import(&old).unwrap();
-    made(&dir, "Meridian Energy/Tester");
-    map(&dir, r#"{"imp-1": "Meridian Energy\\Tester"}"#);
-    assert_eq!(store.connect_folders().unwrap(), Some(Connected { connected: 1, listed: 1 }));
-
-    store.import(&old).unwrap();
-    assert_eq!(folder_of(&store, "imp-1").as_deref(), Some("Job/Meridian Energy/Tester"));
-}

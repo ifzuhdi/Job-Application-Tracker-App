@@ -7,8 +7,8 @@ use tauri::{Emitter, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tracker_store::{
-    Application, BackupState, ChangePreview, ChangeReport, Changed, Connected, Fields, FolderPreview, Found, How, ImportReport, JobFolder,
-    Opened, Outside, Overview, Places, Query, Sidebar, Store, KINDS, LIMITS, SORTS, STATUSES,
+    Application, BackupState, ChangePreview, ChangeReport, Connected, Fields, FolderPreview, Found, How, JobFolder,
+    Opened, Outside, Overview, Places, Query, Sidebar, Store, LIMITS, SORTS, STATUSES,
 };
 
 pub struct Session {
@@ -179,12 +179,6 @@ pub async fn export_csv(window: tauri::Window, state: Shared<'_>) -> Result<bool
     with(&state, |s| s.export_csv(&destination)).map(|()| true)
 }
 
-/// Copies the old app's records and PDFs in. The old folder is only read.
-#[tauri::command]
-pub async fn import_old(state: Shared<'_>, folder: PathBuf) -> Result<ImportReport, String> {
-    with(&state, |s| s.import(&folder))
-}
-
 #[tauri::command]
 pub fn working_folder(state: Shared) -> Result<Option<PathBuf>, String> {
     Ok(lock(&state)?.places.working_folder())
@@ -275,25 +269,6 @@ pub fn overview(state: Shared, period: String) -> Result<Overview, String> {
     with(&state, |s| s.overview(&period))
 }
 
-#[tauri::command]
-pub fn add_document(state: Shared, id: String, kind: String, source: PathBuf) -> Result<Changed, String> {
-    with(&state, |s| s.add_document(&id, &kind, &source))
-}
-
-#[tauri::command]
-pub fn remove_document(state: Shared, document: String) -> Result<Changed, String> {
-    with(&state, |s| s.remove_document(&document))
-}
-
-/// Opens a document in the usual PDF program.
-#[tauri::command]
-pub fn open_document(app: tauri::AppHandle, state: Shared, document: String) -> Result<(), String> {
-    let path = with(&state, |s| s.document_path(&document))?;
-    app.opener()
-        .open_path(path.to_string_lossy(), None::<&str>)
-        .map_err(|e| format!("The file could not be opened: {e}"))
-}
-
 /// Earlier applications that look like the job in the form, newest first.
 #[tauri::command]
 pub fn earlier(state: Shared, fields: Fields, except: Option<String>) -> Result<Vec<String>, String> {
@@ -355,41 +330,18 @@ pub fn open_folder_file(app: tauri::AppHandle, state: Shared, id: String, name: 
     opened.map_err(|e| format!("The file could not be opened: {e}"))
 }
 
-/// PDF files chosen in the Windows file picker.
-#[tauri::command]
-pub async fn pick_pdfs(window: tauri::Window, several: bool) -> Vec<PathBuf> {
-    let dialog = window.dialog().file().set_parent(&window).add_filter("PDF", &["pdf"]);
-    let picked = if several {
-        dialog.blocking_pick_files().unwrap_or_default()
-    } else {
-        dialog.blocking_pick_file().into_iter().collect()
-    };
-    picked.into_iter().filter_map(|file| file.into_path().ok()).collect()
-}
-
-/// Asks where to save a copy, then saves it. Nothing happens if the user cancels.
-#[tauri::command]
-pub async fn save_copy(window: tauri::Window, state: Shared<'_>, document: String, name: String) -> Result<(), String> {
-    let chosen = window.dialog().file().set_parent(&window).add_filter("PDF", &["pdf"]).set_file_name(name).blocking_save_file();
-    let Some(destination) = chosen.and_then(|file| file.into_path().ok()) else {
-        return Ok(());
-    };
-    with(&state, |s| s.save_copy(&document, &destination))
-}
-
 /// What the screen needs to know of the store's rules, so they are written once.
 #[derive(Serialize)]
 pub struct Rules {
     limits: std::collections::BTreeMap<&'static str, usize>,
     /// Keys and names, in the order they are offered.
     statuses: [(&'static str, &'static str); 6],
-    kinds: [(&'static str, &'static str); 4],
     sorts: [(&'static str, &'static str); 7],
 }
 
 #[tauri::command]
 pub fn rules() -> Rules {
-    Rules { limits: LIMITS.into_iter().collect(), statuses: STATUSES, kinds: KINDS, sorts: SORTS }
+    Rules { limits: LIMITS.into_iter().collect(), statuses: STATUSES, sorts: SORTS }
 }
 
 /// Why a link could not be read: `kind` for the screen to choose what to show, `message` to say.

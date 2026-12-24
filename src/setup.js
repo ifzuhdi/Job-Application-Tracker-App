@@ -8,20 +8,12 @@ const start = (() => {
   const setup = get('setup-dialog');
   const missing = get('missing-dialog');
   const damaged = get('damaged-dialog');
-  const bring = get('bring-dialog');
   const problem = get('setup-problem');
   const use = get('use-folder');
   let ready = () => {};
   let suggested = '';
   let picked = '';
   let settled = false;
-  let bringing = false; // the step that offers the old records is up
-
-  const leaveBring = () => {
-    bringing = false;
-    bring.close();
-    get('bring-problem').hidden = true;
-  };
 
   const note = (id, text) => {
     get(id).textContent = text || '';
@@ -132,12 +124,7 @@ const start = (() => {
       await invoke('choose_folder', { picked });
       settled = true;
       setup.close();
-      // An empty folder is offered the old app's records.
-      if ((await invoke('list')).length) await opened();
-      else {
-        bringing = true;
-        bring.showModal();
-      }
+      await opened();
     } catch (message) {
       problem.textContent = message;
       problem.hidden = false;
@@ -154,41 +141,6 @@ const start = (() => {
   get('missing-retry').addEventListener('click', () => ask().catch((message) => {
     get('missing-path').textContent = message;
   }));
-
-  get('bring-back').addEventListener('click', () => {
-    leaveBring();
-    settled = false;
-    chooseFolder(picked);
-  });
-  get('bring-skip').addEventListener('click', () => {
-    leaveBring();
-    opened().catch(showUnreadable);
-  });
-  get('bring-choose').addEventListener('click', async () => {
-    const folder = await invoke('pick_folder');
-    if (!folder) return;
-    const buttons = bring.querySelectorAll('button');
-    buttons.forEach((button) => { button.disabled = true; });
-    get('bring-problem').hidden = true;
-    get('bring-busy').hidden = false;
-    try {
-      const report = await invoke('import_old', { folder });
-      leaveBring();
-      await opened();
-      showReport(report);
-    } catch (message) {
-      get('bring-problem').textContent = message;
-      get('bring-problem').hidden = false;
-    } finally {
-      buttons.forEach((button) => { button.disabled = false; });
-      get('bring-busy').hidden = true;
-    }
-  });
-  // Leaving is by one of the three buttons, even if Escape gets through.
-  bring.addEventListener('cancel', (event) => event.preventDefault());
-  bring.addEventListener('close', () => {
-    queueMicrotask(() => { if (bringing && !bring.open) bring.showModal(); });
-  });
 
   get('damaged-close').addEventListener('click', () => invoke('quit'));
   get('damaged-show').addEventListener('click', () => invoke('show_backups').catch((message) => {
