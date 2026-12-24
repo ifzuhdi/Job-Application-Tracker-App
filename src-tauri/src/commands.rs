@@ -8,7 +8,7 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tracker_store::{
     Application, BackupState, ChangePreview, ChangeReport, Changed, Fields, FolderPreview, Found, How, ImportReport,
-    Opened, Outside, Places, Query, Sidebar, Store, KINDS, LIMITS, SORTS, STATUSES,
+    Opened, Outside, Overview, Places, Query, Sidebar, Store, KINDS, LIMITS, SORTS, STATUSES,
 };
 
 pub struct Session {
@@ -267,6 +267,12 @@ pub fn quit(app: tauri::AppHandle) {
 #[tauri::command]
 pub fn find(state: Shared, query: Query) -> Result<Found, String> {
     with(&state, |s| s.find(&query))
+}
+
+/// The figures for the home screen.
+#[tauri::command]
+pub fn overview(state: Shared) -> Result<Overview, String> {
+    with(&state, |s| s.overview())
 }
 
 #[tauri::command]

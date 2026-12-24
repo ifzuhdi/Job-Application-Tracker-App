@@ -53,6 +53,7 @@ pub fn run() {
             commands::open_document,
             commands::pick_pdfs,
             commands::find,
+            commands::overview,
             commands::export_csv,
             commands::backup_state,
             commands::import_old,

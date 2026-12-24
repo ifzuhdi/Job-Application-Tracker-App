@@ -7,12 +7,32 @@ const state = { apps: [], selected: null, pending: null, open: new Set(), proble
 function applicationRow(app) {
   return h('button', {
     type: 'button', class: app.status === 'rejected' ? 'row dim' : 'row', 'data-id': app.id, 'aria-current': String(app.id === state.selected),
-    onclick: () => { state.selected = app.id; state.pending = null; state.problems = { id: null, texts: [] }; state.notice = []; render(); },
+    onclick: () => showJob(app.id),
   },
   h('span', { class: 'row-title' }, app.job_title),
   h('span', { class: 'row-bottom' },
     h('span', { class: 'row-company' }, app.company),
     h('span', { style: `color: ${statusColor(app.status)}` }, statusName(app.status))));
+}
+
+/** Opens one application in the main pane. */
+function showJob(id) {
+  state.selected = id;
+  state.pending = null;
+  state.problems = { id: null, texts: [] };
+  state.notice = [];
+  render();
+  $('#detail').scrollTop = 0;
+}
+
+/** Goes back to the overview, the home screen. */
+function showOverview() {
+  if (state.selected === null) return;
+  state.selected = null;
+  state.pending = null;
+  state.notice = [];
+  render();
+  $('#detail').scrollTop = 0;
 }
 
 /** Replaces one application with what the store returned. */
@@ -154,20 +174,15 @@ function timelineSection(app) {
 /** What stayed behind after a delete; shown whatever the pane holds. */
 const notice = () => state.notice.length > 0 && h('div', { class: 'problems', role: 'alert' }, state.notice.map((text) => h('span', {}, text)));
 
-function renderDetail() {
-  renderApplication();
+async function renderDetail() {
+  $('#to-overview').setAttribute('aria-current', String(state.selected === null));
+  if (state.selected === null) await overview.draw();
+  else renderApplication();
   if (state.notice.length) $('#detail').prepend(notice());
 }
 
 function renderApplication() {
   const app = state.apps.find((a) => a.id === state.selected);
-  if (!app) {
-    $('#detail').replaceChildren(h('div', { class: 'empty' },
-      h('h2', {}, 'No applications yet'),
-      h('p', {}, 'Add your first one by hand.'),
-      h('button', { type: 'button', class: 'primary', onclick: () => form.open() }, 'New application')));
-    return;
-  }
   const meta = [
     app.applied_date && `Applied ${showDate(app.applied_date)}`,
     app.waiting_days !== null && `waiting ${app.waiting_days} day${app.waiting_days === 1 ? '' : 's'}`,
@@ -195,9 +210,10 @@ function renderApplication() {
 }
 
 function render() {
-  if (!state.apps.some((a) => a.id === state.selected)) state.selected = state.apps[0]?.id ?? null;
+  // An application that has gone leaves the overview in its place.
+  if (!state.apps.some((a) => a.id === state.selected)) state.selected = null;
   renderList().catch(showUnreadable);
-  renderDetail();
+  renderDetail().catch(showUnreadable);
 }
 
 function showUnreadable(message) {
@@ -207,8 +223,6 @@ function showUnreadable(message) {
 async function reload() {
   try {
     state.apps = await invoke('list');
-    // With nothing chosen, the first application shown is.
-    if (!state.apps.some((a) => a.id === state.selected)) state.selected = (await invoke('find', { query })).ids[0] ?? null;
     render();
   } catch (message) {
     showUnreadable(message);
@@ -245,6 +259,15 @@ $('#delete-confirm').addEventListener('click', async () => {
 /* Start */
 
 document.querySelectorAll('[data-new]').forEach((button) => button.addEventListener('click', () => form.open()));
+$('#to-overview').addEventListener('click', showOverview);
+
+// Esc goes home, unless it is closing a popup or leaving a field being typed in.
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open], :popover-open')) return;
+  if (event.target.closest?.('input, textarea, select')) return;
+  showOverview();
+  $('#to-overview').focus();
+});
 
 document.addEventListener('keydown', (event) => {
   if (event.ctrlKey && event.key.toLowerCase() === 'n') {
