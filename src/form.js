@@ -420,7 +420,7 @@ const form = (() => {
     $('#form-heading').textContent = app ? 'Edit application' : 'New application';
     const shown = app ? values(app) : { applied_date: germanToday(), status: 'no_answer' };
     opened = { status: shown.status, date: shown.status_date ?? '' };
-    // An imported record may use a currency that is not in the list.
+    // An older record may use a currency that is not in the list.
     const currency = element.elements.currency;
     if (shown.currency && ![...currency.options].some((o) => o.value === shown.currency)) currency.add(new Option(shown.currency));
     for (const [name, value] of Object.entries(shown)) element.elements[name].value = value ?? '';

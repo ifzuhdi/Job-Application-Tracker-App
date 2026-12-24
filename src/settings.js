@@ -1,6 +1,6 @@
 'use strict';
 
-/* Settings: the theme, the working folder and changing it, and importing again. */
+/* Settings: the theme, the working folder and changing it, and the backups. */
 
 (() => {
   const dialog = $('#settings-dialog');
@@ -51,7 +51,6 @@
 
   async function home() {
     show('home');
-    note('#import-problem', '');
     note('#theme-problem', '');
     from = await invoke('working_folder');
     $('#current-folder').textContent = from;
@@ -148,27 +147,6 @@
     }
   }
 
-  async function importAgain() {
-    const folder = await invoke('pick_folder');
-    if (!folder) return;
-    note('#import-problem', '');
-    setBusy(true);
-    $('#import-busy').hidden = false;
-    let report;
-    try {
-      report = await invoke('import_old', { folder });
-    } catch (message) {
-      note('#import-problem', message);
-      return;
-    } finally {
-      setBusy(false);
-      $('#import-busy').hidden = true;
-    }
-    dialog.close();
-    await reread();
-    showReport(report);
-  }
-
   window.__TAURI__.event.listen('change-progress', ({ payload: { done, total, recycling } }) => {
     if (recycling) {
       // The new folder is in use by now, so there is nothing left to stop.
@@ -187,7 +165,6 @@
   });
   invoke('theme').then(showTheme);
   dialog.querySelectorAll('input[name="theme"]').forEach((radio) => radio.addEventListener('change', () => chooseTheme(radio.value)));
-  $('#import-again').addEventListener('click', importAgain);
   $('#to-choose').addEventListener('click', choose);
   dialog.querySelectorAll('[data-choose]').forEach((button) => button.addEventListener('click', choose));
   dialog.querySelector('[data-home]').addEventListener('click', home);

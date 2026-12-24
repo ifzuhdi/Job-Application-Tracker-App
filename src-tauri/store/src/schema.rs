@@ -105,7 +105,7 @@ pub(crate) fn migrate(db: &Connection, found: i64) -> Result<()> {
         )?;
     }
     if found < 6 {
-        // The update time an imported record arrived with; empty for records made here.
+        // No longer used; kept so older records open unchanged.
         db.execute_batch(
             "BEGIN;
              ALTER TABLE applications ADD COLUMN imported_stamp TEXT;
@@ -114,7 +114,7 @@ pub(crate) fn migrate(db: &Connection, found: i64) -> Result<()> {
         )?;
     }
     if found < 7 {
-        // Imported records deleted here.
+        // No longer used; kept so older records open unchanged.
         db.execute_batch(
             "BEGIN;
              CREATE TABLE removed (id TEXT PRIMARY KEY);

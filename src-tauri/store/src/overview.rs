@@ -199,8 +199,8 @@ fn flows(apps: &[&Application]) -> Vec<Flow> {
     flows
 }
 
-/// When `app` reached `status`: its newest timeline entry for it, or else its status date. Old
-/// records brought in from the first app may carry only the status date.
+/// When `app` reached `status`: its newest timeline entry for it, or else its status date.
+/// Older records may carry only the status date.
 fn reached_on(app: &Application, status: &str) -> Option<NaiveDate> {
     let entry = app.events.iter().filter(|e| e.status == status).map(|e| e.date.as_str()).max();
     let date = entry.or_else(|| app.status_date.as_deref().filter(|_| app.status == status))?;
