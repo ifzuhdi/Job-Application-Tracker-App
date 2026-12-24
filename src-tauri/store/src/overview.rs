@@ -31,6 +31,35 @@ pub struct Overview {
     pub waits: Vec<Wait>,
     /// Applications without an answer for 60 days or more.
     pub no_reply: Vec<String>,
+    /// How many applications go out on a business day, for the box plot.
+    pub per_day: PerDay,
+}
+
+/// Applications per business day, Monday to Friday in German time, over the period. A day
+/// without any counts as 0.
+#[derive(Debug, Default, Serialize)]
+pub struct PerDay {
+    pub business_days: usize,
+    pub with_none: usize,
+    /// Applications sent on a Saturday or Sunday in the period; not in the box.
+    pub weekend: usize,
+    /// The middle half runs from `low` to `high`.
+    pub low: f64,
+    pub median: f64,
+    pub high: f64,
+    /// The furthest days within one and a half box widths of the box.
+    pub whisker_low: usize,
+    pub whisker_high: usize,
+    /// Days beyond the whiskers: how many applications, on how many days. Fewest first.
+    pub outliers: Vec<Outlier>,
+    /// The busiest business day of all time, so every period shares one scale.
+    pub busiest: usize,
+}
+
+#[derive(Debug, PartialEq, Serialize)]
+pub struct Outlier {
+    pub count: usize,
+    pub days: usize,
 }
 
 #[derive(Debug, Serialize)]
@@ -105,6 +134,7 @@ impl Store {
             flows: flows(&in_period),
             waits: waits.into_iter().take(WAITS).collect(),
             no_reply: no_reply.into_iter().map(|w| w.id).collect(),
+            per_day: per_day(&apps, since, day),
         })
     }
 }
@@ -151,4 +181,57 @@ fn flows(apps: &[&Application]) -> Vec<Flow> {
         add(stages[level], end(app), &app.id);
     }
     flows
+}
+
+/// From the first applied date, or the period's first day if later, to today.
+fn per_day(apps: &[Application], since: Option<NaiveDate>, today: NaiveDate) -> PerDay {
+    let dates: Vec<NaiveDate> = apps.iter().filter_map(applied).filter(|date| *date <= today).collect();
+    let business = |date: &NaiveDate| date.weekday().num_days_from_monday() < 5;
+    let tally = |from: NaiveDate| -> Vec<usize> {
+        from.iter_days()
+            .take_while(|date| *date <= today)
+            .filter(business)
+            .map(|date| dates.iter().filter(|applied| **applied == date).count())
+            .collect()
+    };
+    let Some(first) = dates.iter().min().copied() else {
+        return PerDay::default();
+    };
+    let busiest = tally(first).into_iter().max().unwrap_or(0);
+    let from = since.map_or(first, |since| since.max(first));
+    let mut values = tally(from);
+    values.sort_unstable();
+    let weekend = dates.iter().filter(|date| **date >= from && !business(date)).count();
+    if values.is_empty() {
+        return PerDay { weekend, busiest, ..PerDay::default() };
+    }
+    let (low, median, high) = (quantile(&values, 0.25), quantile(&values, 0.5), quantile(&values, 0.75));
+    let reach = 1.5 * (high - low);
+    let inside = |value: &&usize| (low - reach..=high + reach).contains(&(**value as f64));
+    let mut outliers: Vec<Outlier> = Vec::new();
+    for value in values.iter().filter(|value| !inside(value)) {
+        match outliers.last_mut() {
+            Some(last) if last.count == *value => last.days += 1,
+            _ => outliers.push(Outlier { count: *value, days: 1 }),
+        }
+    }
+    PerDay {
+        business_days: values.len(),
+        with_none: values.iter().filter(|value| **value == 0).count(),
+        weekend,
+        low,
+        median,
+        high,
+        whisker_low: values.iter().find(inside).copied().unwrap_or(0),
+        whisker_high: values.iter().rev().find(inside).copied().unwrap_or(0),
+        outliers,
+        busiest,
+    }
+}
+
+/// The value a share of the way along sorted values, between neighbours where it falls between.
+fn quantile(sorted: &[usize], share: f64) -> f64 {
+    let at = share * (sorted.len() - 1) as f64;
+    let (below, above) = (sorted[at.floor() as usize] as f64, sorted[at.ceil() as usize] as f64);
+    below + (above - below) * at.fract()
 }
