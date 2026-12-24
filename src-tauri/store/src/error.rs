@@ -1,0 +1,42 @@
+use std::fmt;
+
+/// Every error carries a message a person can act on.
+#[derive(Debug)]
+pub enum Error {
+    /// The request was refused and nothing changed.
+    Refused(String),
+    Database(rusqlite::Error),
+    Io(std::io::Error),
+}
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+impl Error {
+    pub(crate) fn refused(message: impl Into<String>) -> Self {
+        Error::Refused(message.into())
+    }
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Error::Refused(message) => f.write_str(message),
+            Error::Database(e) => write!(f, "The database could not be used: {e}"),
+            Error::Io(e) => write!(f, "A file could not be used: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for Error {}
+
+impl From<rusqlite::Error> for Error {
+    fn from(e: rusqlite::Error) -> Self {
+        Error::Database(e)
+    }
+}
+
+impl From<std::io::Error> for Error {
+    fn from(e: std::io::Error) -> Self {
+        Error::Io(e)
+    }
+}
