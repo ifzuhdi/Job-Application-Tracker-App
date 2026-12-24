@@ -195,3 +195,14 @@ fn job_data_written_into_the_page_itself_is_read_too() {
     assert_eq!((draft.posted_date.as_deref(), draft.deadline.as_deref()), (Some("2026-11-30"), Some("2027-01-31")));
     assert_eq!((draft.salary.as_deref(), draft.currency.as_deref()), (Some("61000"), Some("EUR")));
 }
+
+#[test]
+fn soft_hyphens_are_removed_from_read_text() {
+    let json = "{\"@type\":\"JobPosting\",\"title\":\"Mess&shy;wunder\u{ad}kisten&#173;bauer\",\"hiringOrganization\":{\"name\":\"Lumen\u{ad}werke\"},\
+        \"description\":\"<p>Wir ent&shy;wickeln Optiken.</p><p>Line two</p><p>Line three</p><p>Line four</p><p>Mess\u{ad}technik</p>\"}";
+    let draft = link(&Saved::page(&posting(json))).unwrap();
+    assert_eq!(draft.job_title.as_deref(), Some("Messwunderkistenbauer"));
+    assert_eq!(draft.company.as_deref(), Some("Lumenwerke"));
+    let all = format!("{draft:?}");
+    assert!(!all.contains('\u{ad}') && !all.contains("shy;"), "{all}");
+}

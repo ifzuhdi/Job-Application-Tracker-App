@@ -192,7 +192,7 @@ pub(crate) fn decode(raw: &str) -> String {
 
 fn named(name: &str) -> Option<u32> {
     Some(match name {
-        "amp" => 38, "lt" => 60, "gt" => 62, "quot" => 34, "apos" => 39, "nbsp" => 160,
+        "amp" => 38, "lt" => 60, "gt" => 62, "quot" => 34, "apos" => 39, "nbsp" => 160, "shy" => 173,
         "auml" => 228, "ouml" => 246, "uuml" => 252, "Auml" => 196, "Ouml" => 214, "Uuml" => 220, "szlig" => 223,
         "eacute" => 233, "egrave" => 232, "agrave" => 224, "ccedil" => 231, "euro" => 8364,
         "ndash" => 8211, "mdash" => 8212, "bull" => 8226, "hellip" => 8230, "middot" => 183,
@@ -267,7 +267,8 @@ pub(crate) fn heading(html: &str) -> Option<String> {
     H1.captures(html).or_else(|| TITLE.captures(html)).and_then(|found| text(&Value::String(found[1].to_string())))
 }
 
-/// Runs of spaces, tabs and line breaks become one space, with none at the ends.
+/// Runs of spaces, tabs and line breaks become one space, with none at the ends. Soft hyphens
+/// go, so titles and folder names come out clean.
 fn squash(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+    text.replace('\u{ad}', "").split_whitespace().collect::<Vec<_>>().join(" ")
 }

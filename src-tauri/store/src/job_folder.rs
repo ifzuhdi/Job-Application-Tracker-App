@@ -321,7 +321,7 @@ impl Store {
         path.ok_or_else(|| Error::refused("That folder is not there"))
     }
 
-    fn folder_path(&self, id: &str) -> Result<PathBuf> {
+    pub(crate) fn folder_path(&self, id: &str) -> Result<PathBuf> {
         let relative = self.get(id)?.folder.ok_or_else(|| Error::refused("This job has no folder"))?;
         let working = self.working().ok_or_else(|| Error::refused("This job has no folder"))?;
         Ok(working.join(relative))
@@ -360,7 +360,7 @@ fn company_folder(working: &Path, app: &Application) -> String {
 }
 
 /// `[City] Job name`, cut to `most` characters before `suffix`.
-fn job_name(app: &Application, most: usize, suffix: &str) -> String {
+pub(crate) fn job_name(app: &Application, most: usize, suffix: &str) -> String {
     let named = if app.city.is_empty() { app.job_title.clone() } else { format!("[{}] {}", app.city, app.job_title) };
     format!("{}{suffix}", safe(&named, most.saturating_sub(suffix.chars().count()).max(8)))
 }
