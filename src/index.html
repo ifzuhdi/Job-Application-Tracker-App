@@ -77,7 +77,12 @@
       </div>
       <div class="read-failed" id="read-failed" hidden>
         <div role="alert"><b>This link couldn’t be read</b><span class="sub" id="read-failed-text"></span></div>
-        <div class="read-failed-actions"><button type="button" class="outline" id="read-again">Try the link again</button></div>
+        <textarea id="pasted-text" aria-label="Posting text" rows="3" placeholder="Paste the whole posting"></textarea>
+        <div class="read-failed-actions">
+          <button type="button" class="outline" id="read-text">Fill in from text</button>
+          <button type="button" class="quiet" id="read-again">Try the link again</button>
+        </div>
+        <span class="problem" id="paste-problem" role="alert" hidden>Paste the posting text first</span>
       </div>
       <p class="problem" id="form-problem" role="alert" hidden></p>
       <div class="earlier" id="form-earlier" role="alert" hidden>

@@ -145,3 +145,12 @@ screen can judge. Tick each line, and write what went wrong under it.
 - [ ] A gone or blocked link shows "This link couldn't be read" with the reason; the link is kept.
 - [ ] Stop while reading returns to the link box. Nothing is saved until Save.
 - [ ] Posted date and Apply by are saved and show again on Edit.
+
+## Fill from link: script pages and blocked sites
+
+- [ ] A posting page that shows nothing without scripts still fills (it is read in a hidden window).
+      No extra window appears, and none is left afterwards.
+- [ ] A blocked, login, gone or too slow link shows "This link couldn't be read" with the reason,
+      a box for the posting text, "Fill in from text" and "Try the link again".
+- [ ] "Fill in from text" with an empty box says "Paste the posting text first".
+

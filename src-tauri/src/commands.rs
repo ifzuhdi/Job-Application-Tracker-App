@@ -399,15 +399,26 @@ pub struct ReadFailure {
     message: String,
 }
 
-/// Reads a posting link into a draft for the form. Runs off the window's thread and never
-/// touches the records, so the app stays usable while a site is slow.
-#[tauri::command]
-pub async fn read_link(link: String) -> Result<tracker_reading::Draft, ReadFailure> {
+/// Reads a posting link, or pasted posting text, into a draft for the form. Runs off the
+/// window's thread and never touches the records, so the app stays usable while a site is slow.
+async fn reading(app: tauri::AppHandle, source: tracker_reading::Source) -> Result<tracker_reading::Draft, ReadFailure> {
     let read = tauri::async_runtime::spawn_blocking(move || {
-        tracker_reading::read(tracker_reading::Source::Link(link), &tracker_reading::Web::default(), &mut |_, _| {})
+        let reader = crate::hidden::Reader { web: tracker_reading::Web::default(), app };
+        tracker_reading::read(source, &reader, &mut |_, _| {})
     });
+    let failed = |kind: tracker_reading::Failure| ReadFailure { message: kind.to_string(), kind };
     match read.await {
-        Ok(result) => result.map_err(|kind| ReadFailure { message: kind.to_string(), kind }),
-        Err(_) => Err(ReadFailure { kind: tracker_reading::Failure::Broken, message: tracker_reading::Failure::Broken.to_string() }),
+        Ok(result) => result.map_err(failed),
+        Err(_) => Err(failed(tracker_reading::Failure::Broken)),
     }
+}
+
+#[tauri::command]
+pub async fn read_link(app: tauri::AppHandle, link: String) -> Result<tracker_reading::Draft, ReadFailure> {
+    reading(app, tracker_reading::Source::Link(link)).await
+}
+
+#[tauri::command]
+pub async fn read_text(app: tauri::AppHandle, text: String) -> Result<tracker_reading::Draft, ReadFailure> {
+    reading(app, tracker_reading::Source::Text(text)).await
 }

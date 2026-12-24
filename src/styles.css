@@ -363,5 +363,7 @@ progress { width: 100%; height: 8px; accent-color: var(--accent); }
 .read-failed > div[role=alert] { display: flex; flex-direction: column; gap: 4px; }
 .read-failed b { font-weight: 600; }
 .read-failed-actions { display: flex; gap: 8px; }
+.read-failed textarea { font-size: 14px; resize: vertical; }
+.read-failed .problem { margin-top: -4px; }
 #city-field.missing > span { color: var(--text); }
 #city-field.missing > input { border-color: var(--text); }
