@@ -33,6 +33,7 @@ pub fn run() {
             commands::open_document,
             commands::pick_pdfs,
             commands::find,
+            commands::export_csv,
             commands::save_copy,
         ])
         .run(tauri::generate_context!())

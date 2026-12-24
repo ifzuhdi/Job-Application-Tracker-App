@@ -77,6 +77,18 @@ $('#sort').addEventListener('change', (event) => {
   renderList().catch(showUnreadable);
 });
 
+$('#export').addEventListener('click', async () => {
+  try {
+    // Nothing changes when the save dialog is cancelled.
+    if (!(await invoke('export_csv'))) return;
+    state.notice = [];
+  } catch (message) {
+    state.notice = [`The list was not exported. ${message}`];
+  }
+  render();
+  $('#detail').scrollTop = 0;
+});
+
 document.addEventListener('keydown', (event) => {
   if (event.key !== '/' || event.ctrlKey || event.altKey || document.querySelector('dialog[open]')) return;
   if (event.target.closest?.('input, textarea, select')) return;

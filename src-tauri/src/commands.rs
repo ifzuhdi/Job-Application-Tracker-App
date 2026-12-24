@@ -124,6 +124,22 @@ pub fn open_link(app: tauri::AppHandle, state: Shared, id: String) -> Result<(),
     app.opener().open_url(link, None::<&str>).map_err(|e| format!("The browser could not be opened: {e}"))
 }
 
+/// Asks where to save the list as a spreadsheet file. Returns whether it was saved.
+#[tauri::command]
+pub async fn export_csv(window: tauri::Window, state: Shared<'_>) -> Result<bool, String> {
+    let chosen = window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .add_filter("CSV", &["csv"])
+        .set_file_name("job-applications.csv")
+        .blocking_save_file();
+    let Some(destination) = chosen.and_then(|file| file.into_path().ok()) else {
+        return Ok(false);
+    };
+    with(&state, |s| s.export_csv(&destination)).map(|()| true)
+}
+
 /// Which applications to show, in what order, and the counters.
 #[tauri::command]
 pub fn find(state: Shared, query: Query) -> Result<Found, String> {
