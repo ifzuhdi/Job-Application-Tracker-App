@@ -10,8 +10,8 @@
 <helmet>
 <style>
 body{margin:0}
-.n-light{--bg:#ffffff;--card:#f0f0f3;--raise:#ffffff;--line:#e3e3e8;--line2:#d2d2d7;--text:#1d1d1f;--sub:#636368;--accent:#0066cc;--onaccent:#ffffff;--talk:#8a5300;--no:#b4232a;--veil:rgba(60,60,67,0.12)}
-.n-dark{--bg:#242426;--card:#323234;--raise:#1c1c1e;--line:#3a3a3d;--line2:#48484c;--text:#f5f5f7;--sub:#a8a8ae;--accent:#4aa3ff;--onaccent:#07121f;--talk:#f0b04d;--no:#ff8a8f;--veil:rgba(0,0,0,0.4)}
+.n-light{--bg:#ffffff;--card:#f0f0f3;--raise:#ffffff;--line:#e3e3e8;--line2:#d2d2d7;--text:#1d1d1f;--sub:#636368;--accent:#0066cc;--onaccent:#ffffff;--talk:#8a5300;--no:#1d1d1f;--veil:rgba(60,60,67,0.12)}
+.n-dark{--bg:#242426;--card:#323234;--raise:#1c1c1e;--line:#3a3a3d;--line2:#48484c;--text:#f5f5f7;--sub:#a8a8ae;--accent:#4aa3ff;--onaccent:#07121f;--talk:#f0b04d;--no:#f5f5f7;--veil:rgba(0,0,0,0.4)}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -34,11 +34,7 @@ button[aria-disabled="true"]{opacity:0.4;box-shadow:none}
 
 <div style="display: flex; flex-direction: column; gap: 16px; padding: 24px 28px 16px">
 <h1 style="margin: 0; font-size: 20px; font-weight: 600;">{{heading}}</h1>
-<sc-if value="{{choosing}}" hint-placeholder-val="{{true}}">
-<div role="group" aria-label="How to add it" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 6px; background: var(--card)">
-<sc-for list="{{modes}}" as="t" hint-placeholder-count="2"><button aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="height: 32px; border: 0; border-radius: 6px; background: {{t.bg}}; font-weight: {{t.weight}}">{{t.label}}</button></sc-for>
-</div>
-</sc-if>
+
 <sc-if value="{{filled}}" hint-placeholder-val="{{false}}">
 <div role="status" style="display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-radius: 6px; background: var(--card)">
 <span style="font-weight: 600">{{filledFrom}}</span>
@@ -47,27 +43,31 @@ button[aria-disabled="true"]{opacity:0.4;box-shadow:none}
 </sc-if>
 </div>
 
-<sc-if value="{{linkStep}}" hint-placeholder-val="{{true}}">
-<div style="display: flex; flex-direction: column; gap: 8px; padding: 4px 28px 28px">
-<label for="n-link" style="font-size: 12px; color: var(--sub)">Link to the job posting</label>
-<div style="display: flex; gap: 8px">
-<input id="n-link" type="url" value="{{f.link.value}}" onChange="{{f.link.set}}" onKeyDown="{{linkKey}}" placeholder="https://" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0; flex: 1">
-<button onClick="{{read}}" style="height: 32px; padding: 0 20px; border: 0; border-radius: 6px; background: var(--accent); color: var(--onaccent); font-weight: 600">Fill in</button>
-</div>
-<sc-if value="{{linkError}}" hint-placeholder-val="{{false}}"><span role="alert" style="font-size: 12px; color: var(--no)">Enter the full link, starting with https://</span></sc-if>
-<span style="color: var(--sub)">Fills in the job, company, city, tasks and qualifications. You check everything before it is saved.</span>
-</div>
-</sc-if>
-
-<sc-if value="{{reading}}" hint-placeholder-val="{{false}}">
-<div role="status" style="display: flex; align-items: center; gap: 12px; padding: 12px 28px 36px">
-<svg class="n-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9"/></svg>
-<span>Reading the posting on {{host}}</span>
-</div>
-</sc-if>
-
 <sc-if value="{{form}}" hint-placeholder-val="{{false}}">
 <div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 24px; padding: 4px 28px 24px">
+<sc-if value="{{linkBox}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<label for="n-link" style="font-size: 12px; color: var(--sub)">Link to the job posting</label>
+<div style="display: flex; gap: 8px"><input id="n-link" type="url" value="{{f.link.value}}" onChange="{{f.link.set}}" onKeyDown="{{linkKey}}" placeholder="https://" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0; flex: 1"><button onClick="{{read}}" style="height: 32px; padding: 0 20px; border: 0; border-radius: 6px; background: var(--accent); color: var(--onaccent); font-weight: 600; white-space: nowrap">Fill in</button></div>
+<sc-if value="{{linkError}}" hint-placeholder-val="{{false}}"><span role="alert" style="font-size: 12px; color: var(--no)">Enter the full link, starting with https://</span></sc-if>
+<span style="font-size: 12px; color: var(--sub)">Or type the fields yourself.</span>
+</div>
+</sc-if>
+<sc-if value="{{reading}}" hint-placeholder-val="{{false}}">
+<div role="status" style="display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-radius: 6px; background: var(--card)"><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="display: flex; align-items: center; gap: 12px"><svg class="n-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9"/></svg><span>Reading the posting on {{host}}. Sorting tasks and qualifications.</span></span><button onClick="{{stop}}" class="act">Stop</button></div></div>
+</sc-if>
+<sc-if value="{{dup}}" hint-placeholder-val="{{false}}">
+<div role="alert" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border: 1px solid var(--text); border-radius: 6px"><span style="display: flex; flex-direction: column"><span style="font-weight: 600">You applied to this job before</span><span style="color: var(--sub)">14.10.2026 · Rejected on 02.11.2026</span></span><a href="Main.dc.html" class="btn" style="display: flex; align-items: center; height: 32px; padding: 0 16px; border: 1px solid var(--line2); border-radius: 6px; color: var(--text)">Open the earlier one</a></div>
+</sc-if>
+<sc-if value="{{mAsk}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 6px; background: var(--card)"><span style="font-weight: 600">Sorting this posting needs a model on your PC</span><span style="color: var(--sub)">A 2,5 GB download, once. It runs on this PC and nothing is sent anywhere. Without it, only what the page declares is filled.</span><div style="display: flex; gap: 8px"><button style="height: 32px; padding: 0 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--raise); color: var(--text); white-space: nowrap; font-weight: 600">Download 2,5 GB</button><button style="height: 32px; padding: 0 12px; border: 0; background: none; color: var(--sub)">Not now</button></div></div>
+</sc-if>
+<sc-if value="{{mProgress}}" hint-placeholder-val="{{false}}">
+<div role="status" style="display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 6px; background: var(--card)"><div style="display: flex; justify-content: space-between; gap: 12px"><span style="font-weight: 600">Downloading the model</span><span style="color: var(--sub)">1,4 of 2,5 GB</span></div><div role="progressbar" aria-label="Model download" aria-valuenow="56" aria-valuemin="0" aria-valuemax="100" style="height: 4px; border-radius: 2px; background: var(--line); overflow: hidden"><div style="width: 56%; height: 100%; background: var(--accent)"></div></div><div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><span style="color: var(--sub)">You can fill in the fields below meanwhile.</span></div></div>
+</sc-if>
+<sc-if value="{{mFailed}}" hint-placeholder-val="{{false}}">
+<div role="alert" style="display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 6px; background: var(--card)"><span style="font-weight: 600">The download stopped at 1,4 GB</span><span style="color: var(--sub)">Check your connection. It carries on from where it stopped.</span><div><button style="height: 32px; padding: 0 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--raise); color: var(--text); white-space: nowrap; font-weight: 600">Resume download</button></div></div>
+</sc-if>
 <sc-if value="{{failed}}" hint-placeholder-val="{{false}}">
 <div style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 6px; background: var(--card)">
 <div role="alert" style="display: flex; flex-direction: column; gap: 4px">
@@ -83,12 +83,16 @@ button[aria-disabled="true"]{opacity:0.4;box-shadow:none}
 </div>
 </sc-if>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
-<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub); grid-column: span 2">Job title · Required<input value="{{f.title.value}}" onChange="{{f.title.set}}" placeholder="Optics Engineer (m/w/d)" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub); grid-column: span 2">Job title · Required<input value="{{f.title.value}}" onChange="{{f.title.set}}" placeholder="Telemetry Engineer (m/w/d)" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0"></label>
 <sc-if value="{{titleLong}}" hint-placeholder-val="{{false}}"><span role="alert" style="grid-column: span 2; margin-top: -8px; font-size: 12px; color: var(--no)">Shorten the job title to save: {{titleCount}} of 500 characters. Nothing is cut for you.</span></sc-if>
 <sc-if value="{{titleError}}" hint-placeholder-val="{{false}}"><span role="alert" style="grid-column: span 2; margin-top: -8px; font-size: 12px; color: var(--no)">Add a job title to save</span></sc-if>
 <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)">Company<input value="{{f.company.value}}" onChange="{{f.company.set}}" placeholder="" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0"></label>
 <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)"><span style="color: {{cityColor}}">{{cityLabel}}</span><input value="{{f.city.value}}" onChange="{{f.city.set}}" placeholder="Berlin or Remote" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0; border-color: {{cityLine}}"></label>
-<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub); grid-column: span 2">Posting link<input value="{{f.link.value}}" onChange="{{f.link.set}}" placeholder="https://" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0"></label>
+<sc-if value="{{linkField}}" hint-placeholder-val="{{false}}"><label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub); grid-column: span 2">Posting link<input value="{{f.link.value}}" onChange="{{f.link.set}}" placeholder="https://" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0"></label></sc-if>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)">Posted date<input value="{{f.posted.value}}" onChange="{{f.posted.set}}" placeholder="DD.MM.YYYY" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)">Apply by<input value="{{f.deadline.value}}" onChange="{{f.deadline.set}}" placeholder="DD.MM.YYYY" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)">Salary<input value="{{f.pay.value}}" onChange="{{f.pay.set}}" placeholder="Only if the posting shows it" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0"></label>
+
 </div>
 <div style="display: flex; flex-direction: column; gap: 16px">
 <h2 style="margin: 0; font-size: 14px; font-weight: 600">The posting</h2>
@@ -104,7 +108,7 @@ button[aria-disabled="true"]{opacity:0.4;box-shadow:none}
 <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)">Status date<input value="{{f.statusDate.value}}" onChange="{{f.statusDate.set}}" placeholder="DD.MM.YYYY" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0"></label>
 <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)">Applied date<input value="{{f.applied.value}}" onChange="{{f.applied.set}}" placeholder="DD.MM.YYYY" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0"></label>
 <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)">Offer issued date<input value="{{f.offer.value}}" onChange="{{f.offer.set}}" placeholder="DD.MM.YYYY" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0"></label>
-<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)">Salary<input value="{{f.salary.value}}" onChange="{{f.salary.set}}" placeholder="52000" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0"></label>
+
 <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)">Currency<select value="{{f.currency.value}}" onChange="{{f.currency.set}}" style="height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; min-width: 0"><option value="EUR">EUR</option><option value="USD">USD</option><option value="GBP">GBP</option><option value="CHF">CHF</option><option value="PLN">PLN</option></select></label>
 <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub); grid-column: span 2">Notes<textarea rows="3" value="{{f.notes.value}}" onChange="{{f.notes.set}}" placeholder="Recruiter, referral, expectations" style="padding: 8px 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); color: var(--text); font-size: 14px; line-height: 20px; resize: vertical"></textarea></label>
 </div>
@@ -114,29 +118,30 @@ button[aria-disabled="true"]{opacity:0.4;box-shadow:none}
 </sc-if>
 
 <div style="display: flex; justify-content: flex-end; gap: 12px; padding: 16px 28px; border-top: 1px solid var(--line)">
-<sc-if value="{{reading}}" hint-placeholder-val="{{false}}"><button onClick="{{stop}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--card); color: var(--text)">Stop</button></sc-if>
-<sc-if value="{{notReading}}" hint-placeholder-val="{{true}}"><a href="Main.dc.html" class="btn" style="display: flex; align-items: center; box-sizing: border-box; height: 32px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--card); color: var(--text); text-decoration: none">Cancel</a></sc-if>
-<sc-if value="{{canSave}}" hint-placeholder-val="{{false}}"><a href="Main.dc.html" class="btn" style="display: flex; align-items: center; box-sizing: border-box; height: 32px; padding: 0 20px; border: 0; border-radius: 6px; background: var(--accent); color: var(--onaccent); font-weight: 600; text-decoration: none">Save</a></sc-if>
+<sc-if value="{{reading}}" hint-placeholder-val="{{false}}"><a href="Main.dc.html" class="btn" style="display: flex; align-items: center; height: 32px; padding: 0 16px; margin-right: auto; border: 1px solid var(--line2); border-radius: 6px; color: var(--text)">Hide while reading</a></sc-if>
+<sc-if value="{{never}}" hint-placeholder-val="{{false}}"><button onClick="{{stop}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--card); color: var(--text)">Stop</button></sc-if>
+<sc-if value="{{yes}}" hint-placeholder-val="{{true}}"><a href="Main.dc.html" class="btn" style="display: flex; align-items: center; box-sizing: border-box; height: 32px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--card); color: var(--text); text-decoration: none">Cancel</a></sc-if>
+<sc-if value="{{canSave}}" hint-placeholder-val="{{false}}"><a href="Main.dc.html" class="btn" style="display: flex; align-items: center; box-sizing: border-box; height: 32px; padding: 0 20px; border: 0; border-radius: 6px; background: var(--accent); color: var(--onaccent); font-weight: 600; text-decoration: none">{{saveLabel}}</a></sc-if>
 <sc-if value="{{titleLong}}" hint-placeholder-val="{{false}}"><button aria-disabled="true" style="height: 32px; padding: 0 20px; border: 0; border-radius: 6px; background: var(--accent); color: var(--onaccent); font-weight: 600">Save</button></sc-if>
-<sc-if value="{{needsTitle}}" hint-placeholder-val="{{false}}"><button onClick="{{showTitleError}}" style="height: 32px; padding: 0 20px; border: 0; border-radius: 6px; background: var(--accent); color: var(--onaccent); font-weight: 600">Save</button></sc-if>
+<sc-if value="{{needsTitle}}" hint-placeholder-val="{{false}}"><button onClick="{{showTitleError}}" style="height: 32px; padding: 0 20px; border: 0; border-radius: 6px; background: {{saveBg}}; color: {{saveColor}}; font-weight: 600">Save</button></sc-if>
 </div>
 </div>
 </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"start":{"editor":null},"linkResult":{"editor":"enum","options":["works","blocked"],"default":"works"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1280,"height":850}}'>
-const EMPTY = { title: '', company: '', city: '', link: '', profile: '', tasks: '', quals: '', status: 'No answer', statusDate: '', applied: '22.12.2026', offer: '', salary: '', currency: 'EUR', notes: '' };
+const EMPTY = { title: '', company: '', city: '', link: '', profile: '', tasks: '', quals: '', status: 'No answer', statusDate: '', applied: '22.12.2026', offer: '', salary: '', currency: 'EUR', notes: '', posted: '', deadline: '', pay: '' };
 const LINK = 'https://example.com/jobs/4821';
-const POSTING = { title: 'Data Platform Engineer (m/w/d)', company: 'Halden Systems',
+const POSTING = { title: 'Data Platform Engineer (m/w/d)', company: 'Halden Systems', city: 'Bremen', posted: '15.12.2026', deadline: '15.01.2027', pay: '58000',
  profile: 'Halden Systems entwickelt Leitstände für Wind- und Solarparks. Rund 120 Mitarbeitende arbeiten an zwei Standorten in Deutschland.',
  tasks: 'Datenplattform für Messwerte aus den Anlagen weiterentwickeln\nSchnittstellen zu den Leitständen entwerfen und betreiben\nDatenqualität überwachen und Fehler mit den Teams beheben',
  quals: 'Abgeschlossenes Studium in Informatik oder einem vergleichbaren Fach\nSehr gute Kenntnisse in Python und SQL\nDeutsch B2 und gutes Englisch' };
-const SAVED = { title: 'Optics Engineer (m/w/d)', company: 'Northwind Robotics', city: 'Berlin', link: 'https://example.com/jobs', status: 'Interview 2', statusDate: '10.12.2026', applied: '24.11.2026', salary: '62000',
+const SAVED = { title: 'Telemetry Engineer (m/w/d)', company: 'Northwind Robotics', city: 'Berlin', link: 'https://example.com/jobs', status: 'Interview 2', statusDate: '10.12.2026', applied: '24.11.2026', salary: '62000', pay: '62000', posted: '18.11.2026',
  profile: 'Northwind Robotics entwickelt autonome Transportsysteme für Lager und Produktion. Rund 180 Mitarbeitende arbeiten an zwei Standorten in Deutschland.\n\nDas Datenteam baut die Plattform, auf der Flottendaten gesammelt, geprüft und für die Entwicklung bereitgestellt werden.',
  tasks: 'Datenpipelines für Flotten- und Sensordaten entwerfen und betreiben\nDatenqualität überwachen und Fehlerquellen mit den Entwicklungsteams beheben\nDas gemeinsame Datenmodell pflegen und dokumentieren\nDashboards für Betrieb und Produktmanagement bereitstellen',
  quals: 'Abgeschlossenes Studium in Informatik oder einem vergleichbaren Fach\nSehr gute Kenntnisse in Python und SQL\nErfahrung mit Orchestrierung und Containern\nDeutsch B2 und gutes Englisch',
  notes: 'Second round with the team lead. Prepare one pipeline example and questions about on-call.' };
-const FIRST = { filled: { ...POSTING, link: LINK }, failed: { link: LINK }, edit: SAVED, long: { ...SAVED, title: 'Optics Engineer (m/w/d) for fleet and sensor data platforms, '.repeat(9).trim() } };
+const FIRST = { filled: { ...POSTING, link: LINK }, partly: { ...POSTING, link: LINK, city: '', deadline: '', pay: '' }, dup: { ...POSTING, link: LINK }, reading: { link: LINK, title: POSTING.title, company: POSTING.company, city: POSTING.city }, modelAsk: { link: LINK, title: POSTING.title, company: POSTING.company }, modelProgress: { link: LINK, title: POSTING.title, company: POSTING.company }, modelFailed: { link: LINK, title: POSTING.title, company: POSTING.company }, failed: { link: LINK }, edit: SAVED, long: { ...SAVED, title: 'Telemetry Engineer (m/w/d) for fleet and sensor data platforms, '.repeat(9).trim() } };
 class Component extends DCLogic {
  state = { step: null, form: null, pasted: '', source: '', tracking: false, linkError: false, titleError: false, pasteError: false };
  componentWillUnmount() { clearTimeout(this.timer); }
@@ -158,23 +163,24 @@ class Component extends DCLogic {
     else this.setState({ step: 'filled', source: host, form: { ...form, ...POSTING } });
    }, 1600);
   };
-  const isForm = step === 'hand' || step === 'filled' || step === 'failed' || step === 'edit' || step === 'long';
-  const noCity = step === 'filled' && !form.city.trim();
+  const isForm = true;
+  const filledLike = step === 'filled' || step === 'partly' || step === 'dup';
+  const noCity = filledLike && !form.city.trim();
   const hasTitle = !!form.title.trim();
   return {
    yes: true, theme, themeClass: 'n-' + theme, f, host, read,
    heading: step === 'edit' || step === 'long' ? 'Edit application' : 'New application',
    choosing: step === 'link' || step === 'hand',
    modes: [['link', 'From a link'], ['hand', 'By hand']].map(([k, label]) => ({ label, on: step === k, bg: step === k ? 'var(--bg)' : 'transparent', weight: step === k ? 600 : 400, pick: () => go(k) })),
-   linkStep: step === 'link', reading: step === 'reading', notReading: step !== 'reading', filled: step === 'filled', failed: step === 'failed', form: isForm,
+   linkBox: ['link', 'hand'].includes(step), linkField: !['link', 'hand'].includes(step), saveBg: ['link', 'hand'].includes(step) && !hasTitle ? 'var(--card)' : 'var(--accent)', saveColor: ['link', 'hand'].includes(step) && !hasTitle ? 'var(--text)' : 'var(--onaccent)', dup: step === 'dup', mAsk: step === 'modelAsk', mProgress: step === 'modelProgress', mFailed: step === 'modelFailed', never: false, saveLabel: step === 'dup' ? 'Save anyway' : 'Save', reading: step === 'reading', filled: filledLike, failed: step === 'failed', form: isForm,
    linkError: st.linkError, linkKey: (e) => { if (e.key === 'Enter') read(); },
    stop: () => { clearTimeout(this.timer); go('link'); },
    pasted: st.pasted, setPasted: (e) => this.setState({ pasted: e.target.value, pasteError: false }), pasteError: st.pasteError,
    fillFromText: () => st.pasted.trim() ? go('filled', { source: 'text', form: { ...form, ...POSTING } }) : this.setState({ pasteError: true }),
    filledFrom: st.source === 'text' ? 'Filled in from your text' : 'Filled in from ' + (st.source || host),
-   filledHint: noCity ? 'The city wasn’t in the posting. Add it and check the rest.' : 'Check the fields, then save.',
-   cityLabel: noCity ? 'City · Not in the posting' : 'City', cityColor: noCity ? 'var(--talk)' : 'var(--sub)', cityLine: noCity ? 'var(--talk)' : 'var(--line2)',
-   areaRows: step === 'filled' || step === 'edit' ? 4 : 2,
+   filledHint: noCity ? 'The city, salary and closing date weren’t in the posting. Add what you know.' : 'Check the fields, then save.',
+   cityLabel: noCity ? 'City · Not in the posting' : 'City', cityColor: noCity ? 'var(--text)' : 'var(--sub)', cityLine: noCity ? 'var(--text)' : 'var(--line2)',
+   areaRows: filledLike || step === 'edit' ? 4 : 2,
    titleLong: form.title.length > 500, titleCount: form.title.length,
    tracking: st.tracking, toggleTracking: () => this.setState({ tracking: !st.tracking }), turn: st.tracking ? 'rotate(90deg)' : 'none',
    trackingHint: form.status + (form.applied ? ' · applied ' + form.applied : ''),

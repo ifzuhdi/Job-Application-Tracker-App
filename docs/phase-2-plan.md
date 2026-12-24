@@ -1,6 +1,7 @@
 # Phase 2 plan
 
-Status: **approved** on 2026-12-24, after the engineering review below. Nothing here is built yet.
+Status: **approved** on 2026-12-24, after the engineering review below. Updated the same day
+with a status bug fix and a box plot (see "Second review"). Nothing here is built yet.
 
 Phase 2 gives the app a calmer look, fills an application from a posting link, keeps one
 folder per job and opens on an overview. It replaces "Phase 2: automation" in
@@ -12,6 +13,7 @@ decisions").
 | Step | What | You can test |
 | --- | --- | --- |
 | 0 | Design every Phase 2 screen as mockups | Approve the mockups |
+| Fix | Status and timeline dates agree (its own pull request, first) | Remove a rejected date, then reject again |
 | 1 | New look, window, theme, sidebar | The app looks and behaves as designed |
 | 2a | Measure the local model on this PC | A report: time and accuracy per posting |
 | 2b | Fill from link | Paste a link, check, save |
@@ -20,6 +22,20 @@ decisions").
 
 Each step is one or more pull requests, built test-first. Step 2b waits for your answer
 on the 2a report.
+
+## Fix: status and timeline dates
+
+Today removing a "Rejected" date leaves the job rejected, and pressing Rejected again does
+nothing, so the date cannot be put back.
+
+- Removing the date of the current status sets the job back to its newest remaining date
+  (latest date; if equal, the one added last), or No answer if none is left. The status
+  date follows. Removing a date of another status changes nothing else (R6).
+- Clearing the status date in the edit form counts as removing that date (R6).
+- Pressing the status a job already has opens the date and note box, filled with what is
+  there. Saving corrects that date, or adds it if missing. A date changed in the edit form
+  does the same. No answer has no date, so pressing it again does nothing (R7).
+- Jobs already stuck are not changed by themselves: press Rejected and save a date.
 
 ## Step 0: design
 
@@ -141,6 +157,7 @@ bottom:
 2. A calendar of days, darker where more were sent.
 3. A Sankey diagram.
 4. Typical reply time (median), and the longest waits.
+5. A box of applications per business day, as a horizontal box plot.
 
 The five counters from the old sidebar sit here too, as quiet figures.
 
@@ -148,11 +165,25 @@ The five counters from the old sidebar sit here too, as quiet figures.
 Then Interview 1 → 2 → 3, each ending in Accepted, Rejected or still open. Taken from the
 dated timeline, so an interview followed by a rejection is counted as both.
 
+The diagram ends in one column on the right: Accepted, Still open, No reply, Rejected, each
+once, whichever stage it came from (owner request while reviewing the mockups).
+
 - **No reply:** no answer after 60 days. It changes only the chart, not the status.
 - **Reply time:** days from applied date to the first timeline entry. Applications with
   no reply are not in the median.
 - **Period:** All time (default), 90 days, 30 days, by applied date.
 - Clicking a band or a day lists those applications.
+
+**Box plot:** one horizontal box (R8, R9).
+
+- Each business day is one value: the number of applications with that applied date.
+  Business days are Monday to Friday, German time; a day with none counts as 0.
+- From the first applied date (or the start of the chosen period) to today. It follows the
+  same All time, 90 days, 30 days switch.
+- Shows the middle half as the box, the median as a line, whiskers to 1.5 times the box
+  width, and days beyond them as dots. Hovering shows the figures in words.
+- Applications sent on a weekend are not in the box; their number is written under it.
+  Applications without an applied date are left out.
 
 The figures are computed in the store, where they can be tested. The charts are drawn in
 the app itself, with no chart library and no network.
@@ -184,6 +215,17 @@ Added by the review:
 - A file type that is not a document is not opened.
 - A download over the limit, or too slow, ends with a message and the paste box.
 
+Added by the second review:
+
+- Removing the current status's date falls back to the newest remaining one, then to No
+  answer; removing another status's date keeps the status.
+- Clearing the date in the edit form behaves the same.
+- Saving the status a job already has corrects its date and keeps one timeline entry.
+- A job stuck as rejected with no date gets one by pressing Rejected.
+- "Import again" does not bring back a removed date.
+- Box plot figures: no applications, one business day, mostly zeros, weekends, the 30 day
+  period, and a clock change.
+
 ## Changes to earlier decisions
 
 | Before | Now |
@@ -207,6 +249,10 @@ documents in the app, and publishing an installer release (still open from Phase
 3. **Login-only sites** will need pasted text. No sign-in is stored or automated.
 4. **The model may be too slow** on a PC without a graphics card. Step 2a answers this
    before anything depends on it.
+5. **Public holidays** count as business days; they differ by federal state.
+6. **The box may sit at zero** if most business days have no application. That is what the
+   data says; the figures are written beside it.
+7. **The mockups** do not show the box plot yet.
 
 ---
 
@@ -557,13 +603,172 @@ Times are rough estimates.
 - Outside voice: unavailable (Codex not installed; no subagent launched without your request)
 - Lake Score: N/A
 
+## Second review (2026-12-24): a status bug and a chart
+
+Asked by the owner after the mockups: a rejected job cannot be rejected again once its
+rejected date is removed; and the days need a stock-like view of the distribution.
+
+### Decision ledger 2
+
+### R6: the status after a timeline date is removed
+Finding: 6, CRITICAL, 9/10, src-tauri/store/src/store.rs:153, review
+Plan baseline: not in the plan; Phase 1 keeps the status when an entry is removed
+Runtime evidence: `remove_event` deletes the entry and only touches `updated_at`; `status` and `status_date` stay. src/app.js:42 makes a click on the current status do nothing, so the job cannot be rejected again.
+Comparison grid:
+
+| Choice | Current | A | B |
+| --- | --- | --- | --- |
+| R6 after removing the current status's date | status stays | newest remaining entry, else No answer | status stays |
+| R7 click on the current status | pending | pending | pending |
+| R8 chart | pending | pending | pending |
+
+Question D8:
+D8 — When you remove the "Rejected" date, what should the job's status become? (store.rs:153)
+ELI10: The timeline loses the date, but the job still says Rejected. The overview diagram is built from the timeline, so the two would disagree.
+Stakes: The job stays marked Rejected with no date.
+Recommendation: Follow the timeline, because the list, the job page and the diagram then always agree.
+Header: Remove date
+Options:
+A) Status follows the dates (recommended)
+Removing the date of the current status sets the job back to its newest remaining date, or No answer. Removing an older date changes nothing, as now. About 20 minutes with tests.
+B) Keep the status
+Only the date goes, as now. You change the status yourself.
+
+State: approved
+Actual answer: D8, "Follow the dates (Recommended)"
+Accepted scope: removing the date of the current status sets the job back to its newest remaining date, or No answer; removing an older date leaves the status as it is.
+
+### R7: a click on the status a job already has
+Finding: 7, CRITICAL, 9/10, src/app.js:42, review
+Plan baseline: not in the plan
+Runtime evidence: the click clears the pending choice. In the edit form a changed status date saves to the job but not to its timeline entry (store.rs:124 adds an entry only when the status changes).
+Comparison grid:
+
+| Choice | Current | A | B |
+| --- | --- | --- | --- |
+| R7 click on the current status | nothing | date and note box; saving corrects that date | nothing |
+| R6 after removal | pending or answered | unchanged | unchanged |
+| R8 chart | pending | pending | pending |
+
+Question D9:
+D9 — Should you be able to set the date again for the status a job already has? (app.js:42)
+ELI10: Today, pressing Rejected on a rejected job does nothing, so a wrong or missing date cannot be fixed there.
+Stakes: Jobs already stuck with no date stay stuck.
+Recommendation: Yes, because it also repairs the jobs that are stuck today.
+Header: Fix date
+Options:
+A) Yes, fix the date (recommended)
+Pressing the current status opens the date and note box. Saving corrects that timeline date, or adds it if it is missing. A date changed in the edit form does the same. About 20 minutes with tests.
+B) No
+Only a change of status records a date, as now.
+
+State: approved
+Actual answer: D9, "Yes, fix the date (Recommended)"
+Accepted scope: pressing the status a job already has opens the date and note box; saving corrects that status's newest timeline date, or adds it if missing. A status date changed in the edit form does the same.
+
+### R8: the stock-like view of the days
+Finding: 8, INFORMATIONAL, 9/10, docs/phase-2-plan.md "A calendar of days", owner request
+Plan baseline: a calendar of days, darker where more were sent (step 3)
+Runtime evidence: nothing built
+Comparison grid:
+
+| Choice | Current | A | B | C |
+| --- | --- | --- | --- | --- |
+| R8 form | day calendar | price-style line per week, box on hover | volume-style bars per week, box on hover | calendar plus a box on hover |
+
+Question D10:
+D10 — What should the stock-like view of your application days look like?
+ELI10: You asked for a box that shows the distribution "like stock". That can mean a line like a share price, bars like trading volume, or a box that pops up over the calendar.
+Stakes: Building the wrong one means redrawing the overview.
+Recommendation: Weekly bars, because a count per week reads more truly as bars than as a line.
+Header: Chart
+Options:
+A) Price-style line
+B) Volume-style bars (recommended)
+C) Box over the calendar
+
+State: approved
+Actual answer: D10, the owner's own words: "it should be box plot distribution horizontal"
+Accepted scope: a horizontal box plot of how applications spread over the days. What each row is stays open (R9). This replaces the bar and line options.
+
+### R9: what each row of the box plot shows
+Finding: 9, INFORMATIONAL, 8/10, follows from D10, review
+Plan baseline: horizontal box plot (D10)
+Runtime evidence: unknown; with a few applications a week, many days have none, so a box over all days would often sit on zero
+Comparison grid:
+
+| Choice | Current | A | B | C |
+| --- | --- | --- | --- | --- |
+| R9 rows | pending | one per weekday | one per month | a single box |
+
+Question D11:
+D11 — What should each row of the horizontal box plot be?
+ELI10: A box plot shows the usual range: the lowest, the middle half, the typical value and the highest. It needs to know what is being grouped.
+Stakes: The wrong grouping draws a chart that does not show your slow days.
+Recommendation: One row per weekday, because you asked to know which days you are slow.
+Header: Box rows
+Options:
+A) One per weekday (recommended)
+B) One per month
+C) One box only
+
+State: approved
+Actual answer: D11, the owner's own words: "One box only, but what is count is busines days, not day"
+Accepted scope: a single box over business days (Monday to Friday).
+
+Approval readiness: PASS (R6 D8, R7 D9, R8 D10, R9 D11)
+
+### Findings of the second review
+
+- [P1] (confidence: 9/10) store.rs:153, removing a timeline entry leaves the status. Accepted (D8).
+- [P1] (confidence: 9/10) app.js:42, the current status cannot be saved again. Accepted (D9).
+- [P2] (confidence: 9/10) store.rs:124, a status date changed in the edit form never reaches the timeline. Accepted with D9.
+- [P2] (confidence: 8/10) status.rs:57 removes only an entry that is not the current status, so no test covers the bug. Accepted with D8.
+- Code quality: the rule "status follows the newest date" belongs in one store function, used by removal and by the edit form.
+- Performance: no issues; a few hundred records.
+- Tests: 6 cases listed under Testing are not covered today.
+
+```
+remove date ──> current status? ──no──> delete only
+                     │yes
+                     v
+          newest entry left? ──yes──> status and date from it
+                     │no
+                     v
+                 No answer, no date
+
+press status ──> same as current? ──no──> new entry (as now)
+                     │yes
+                     v
+          entry for it? ──yes──> correct date and note
+                     └──no───> add it
+```
+
+What can go wrong: a removal clicked by mistake now also changes the status; it is visible at
+once and pressing the status again restores it. No critical gaps.
+
+### Tasks added
+
+- [ ] **T9 (P1, human: ~3h / CC: ~15min)** store: status follows the timeline on removal and on a cleared date
+  - Files: src-tauri/store/src/store.rs, src-tauri/store/tests/status.rs
+  - Verify: `cargo test`
+- [ ] **T10 (P1, human: ~2h / CC: ~15min)** app: save the current status again, box prefilled
+  - Files: src/app.js, src-tauri/store/src/store.rs, src-tauri/store/tests/status.rs
+  - Verify: `cargo test`, then remove a rejected date and reject again in the app
+- [ ] **T11 (P2, human: ~1d / CC: ~30min)** overview: box plot figures in the store, drawn in the app (step 3)
+  - Files: the overview figures in the store and the overview screen
+  - Verify: `cargo test`, hand check
+
+T9 and T10 share files, so they are built one after the other in one pull request. T11 is
+part of step 3.
+
 ## GSTACK REVIEW REPORT
 
 | Review | Trigger | Why | Runs | Status | Findings |
 |--------|---------|-----|------|--------|----------|
 | CEO Review | `/plan-ceo-review` | Scope & strategy | 0 | not run | none |
 | Outside Review | codex | Independent 2nd opinion | 0 | unavailable | none |
-| Eng Review | `/plan-eng-review` | Architecture & tests (required) | 1 | ISSUES OPEN | 25 issues, 0 critical gaps; all mapped to the plan and tasks |
+| Eng Review | `/plan-eng-review` | Architecture & tests (required) | 2 | ISSUES OPEN | second run: status bug fix and box plot, 10 issues, 0 critical gaps; all mapped to the plan and tasks |
 | Design Review | `/plan-design-review` | UI/UX gaps | 0 | not run | none |
 | DX Review | `/plan-devex-review` | Developer experience gaps | 0 | not run | none |
 
