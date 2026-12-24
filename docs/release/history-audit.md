@@ -46,8 +46,7 @@ The repository is small: under 3 MB in all. The largest file versions are all of
 
 These steps are the owner's to decide and do; see the go-public checklist.
 
-1. In GitHub's email settings, turn on the private `noreply` address and use it for the new
-   commit.
+1. Make the new commit with the owner's Gmail address. The university address must not appear.
 2. Replace the folder named in `scripts/check-private.sh` with a setting that stays on the PC,
    keeping the check as strict as before.
 3. Copy the files of `main` into a new folder, make one commit there, and push it to a new
