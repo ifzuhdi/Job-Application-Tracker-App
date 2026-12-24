@@ -1,0 +1,263 @@
+//! All names, companies and files here are made up.
+mod common;
+use common::*;
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
+use tempfile::{tempdir, TempDir};
+use tracker_store::{ImportReport, Store};
+
+fn file(id: &str, kind: &str, name: &str) -> Value {
+    json!({ "id": id, "kind": kind, "name": name, "size": 1, "uploaded_at": "2026-01-15T23:30:00.000Z" })
+}
+
+fn record(id: &str, title: &str, files: Vec<Value>) -> Value {
+    json!({
+        "id": id, "job_name": title, "company": "Northwind Robotics", "location": "Berlin",
+        "status": "no_answer", "status_date": null, "salary": null, "currency": "EUR",
+        "issued_date": null, "applied_date": "2026-01-10", "url": "", "notes": "",
+        "events": [], "files": files,
+        "created_at": "2026-01-10T09:00:00.000Z", "updated_at": "2026-01-11T09:00:00.000Z",
+    })
+}
+
+/// The old app's folder, with a cache beside the records as the real one has.
+fn old_app(dir: &TempDir, records: Vec<Value>, missing: &[&str]) -> PathBuf {
+    let app = dir.path().join("Old Tracker");
+    let data = app.join("data");
+    fs::create_dir_all(data.join(".cache")).unwrap();
+    fs::write(data.join(".cache").join("index"), "cached").unwrap();
+    for record in &records {
+        for file in record["files"].as_array().into_iter().flatten() {
+            let id = file["id"].as_str().unwrap();
+            if !missing.contains(&id) {
+                let folder = data.join("files").join(record["id"].as_str().unwrap());
+                fs::create_dir_all(&folder).unwrap();
+                fs::write(folder.join(format!("{id}.pdf")), format!("%PDF-1.4 made up {id}")).unwrap();
+            }
+        }
+    }
+    let db = json!({ "version": 1, "applications": records });
+    fs::write(data.join("db.json"), serde_json::to_vec_pretty(&db).unwrap()).unwrap();
+    app
+}
+
+fn new_store(dir: &TempDir) -> Store {
+    Store::open(&dir.path().join("Tracker Data"), outside(at(2026, 3, 5, 10, 0))).unwrap()
+}
+
+fn reasons(report: &ImportReport) -> Vec<(&str, &str)> {
+    report.to_check.iter().map(|c| (c.title.as_str(), c.reason.as_str())).collect()
+}
+
+/// Every file under `folder` with its contents and time of last change.
+fn everything(folder: &Path) -> BTreeMap<PathBuf, (Vec<u8>, SystemTime)> {
+    let mut found = BTreeMap::new();
+    for entry in fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            found.extend(everything(&path));
+            found.insert(path, (Vec::new(), SystemTime::UNIX_EPOCH));
+        } else {
+            found.insert(path.clone(), (fs::read(&path).unwrap(), fs::metadata(&path).unwrap().modified().unwrap()));
+        }
+    }
+    found
+}
+
+#[test]
+fn records_timeline_and_documents_arrive_with_their_old_identifiers() {
+    let dir = tempdir().unwrap();
+    let long_note = "x".repeat(6000);
+    let mut full = record("app-1", "  Optics Engineer (m/w/d) ", vec![
+        file("f-resume", "resume", "Resume.pdf"),
+        file("f-letter", "cover_letter", "Letter.pdf"),
+        file("f-offer", "job_offer", "Posting.pdf"),
+        file("f-degree", "other", "Degree.pdf"),
+    ]);
+    full["status"] = json!("interview_1");
+    full["status_date"] = json!("2026-01-20");
+    full["salary"] = json!(62000.5);
+    full["issued_date"] = json!("2026-01-05");
+    full["url"] = json!("not a web address");
+    full["notes"] = json!(long_note);
+    full["events"] = json!([{ "id": "ev-1", "status": "interview_1", "date": "2026-01-20", "note": "Call at 10", "created_at": "2026-01-12T09:00:00.000Z" }]);
+    let old = old_app(&dir, vec![full, record("app-2", "Buyer", vec![])], &[]);
+    let mut store = new_store(&dir);
+
+    let report = store.import(&old).unwrap();
+
+    assert_eq!((report.applications, report.pdfs), (2, 4));
+    assert!(report.to_check.is_empty(), "{:?}", reasons(&report));
+    let app = store.list().unwrap().into_iter().find(|a| a.id == "app-1").unwrap();
+    assert_eq!(
+        (app.job_title.as_str(), app.company.as_str(), app.city.as_str(), app.link.as_str()),
+        ("  Optics Engineer (m/w/d) ", "Northwind Robotics", "Berlin", "not a web address")
+    );
+    assert_eq!((app.status.as_str(), app.status_date.as_deref()), ("interview_1", Some("2026-01-20")));
+    assert_eq!((app.salary, app.currency.as_str()), (Some(62000.5), "EUR"));
+    assert_eq!((app.offer_date.as_deref(), app.applied_date.as_deref()), (Some("2026-01-05"), Some("2026-01-10")));
+    assert_eq!(app.notes, long_note);
+    assert_eq!((app.created_at.as_str(), app.updated_at.as_str()), ("2026-01-10T09:00:00.000Z", "2026-01-11T09:00:00.000Z"));
+    assert_eq!((app.events[0].id.as_str(), app.events[0].date.as_str(), app.events[0].note.as_str()), ("ev-1", "2026-01-20", "Call at 10"));
+    let documents: Vec<_> = app.documents.iter().map(|d| (d.id.as_str(), d.kind.as_str(), d.name.as_str(), d.added.as_str())).collect();
+    // Added on the German date.
+    assert_eq!(documents, [
+        ("f-resume", "resume", "Resume.pdf", "2026-01-16"),
+        ("f-letter", "cover_letter", "Letter.pdf", "2026-01-16"),
+        ("f-offer", "posting", "Posting.pdf", "2026-01-16"),
+        ("f-degree", "certificate", "Degree.pdf", "2026-01-16"),
+    ]);
+    for document in &app.documents {
+        let kept = store.document_path(&document.id).unwrap();
+        assert!(kept.starts_with(dir.path().join("Tracker Data")));
+        assert_eq!(fs::read_to_string(kept).unwrap(), format!("%PDF-1.4 made up {}", document.id));
+    }
+}
+
+#[test]
+fn nothing_in_the_old_folder_is_written_moved_or_deleted() {
+    let dir = tempdir().unwrap();
+    let old = old_app(&dir, vec![record("app-1", "Buyer", vec![file("f-1", "resume", "Resume.pdf"), file("f-2", "other", "CV.pdf")])], &["f-2"]);
+    let before = everything(&old);
+    let mut store = new_store(&dir);
+
+    store.import(&old).unwrap();
+    // Changing and removing what was imported does not reach back either.
+    let app = store.list().unwrap().remove(0);
+    store.remove_document(&app.documents[0].id).unwrap();
+    store.remove(&app.id).unwrap();
+
+    assert_eq!(everything(&old), before);
+}
+
+#[test]
+fn the_report_says_what_did_not_arrive_and_what_to_look_at() {
+    let dir = tempdir().unwrap();
+    let old = old_app(
+        &dir,
+        vec![
+            record("app-1", "Optics Engineer", vec![file("gone", "resume", "Resume.pdf"), file("f-2", "other", "Max CV 2026.pdf")]),
+            record("app-2", "Buyer", vec![file("f-3", "other", "Anschreiben.pdf"), file("f-4", "other", "Reference letter.pdf"), file("f-5", "other", "Service Manual.pdf")]),
+            record("app-3", "", vec![]),
+            json!("not a record"),
+        ],
+        &["gone"],
+    );
+    let mut store = new_store(&dir);
+
+    let report = store.import(&old).unwrap();
+
+    assert_eq!((report.applications, report.pdfs), (3, 4));
+    assert_eq!(reasons(&report), [
+        ("Optics Engineer", "Resume.pdf is listed in the old app, but the file is missing"),
+        ("Optics Engineer", "Max CV 2026.pdf is under certificates, but looks like a resume"),
+        ("Buyer", "Anschreiben.pdf is under certificates, but looks like a cover letter"),
+        ("", "Has no title"),
+        ("", "Could not be read from db.json, so it was not copied"),
+    ]);
+    assert_eq!(report.to_check[0].id.as_deref(), Some("app-1"));
+}
+
+#[test]
+fn importing_the_same_records_again_does_not_double_them() {
+    let dir = tempdir().unwrap();
+    let old = old_app(&dir, vec![record("app-1", "Buyer", vec![file("f-1", "resume", "Resume.pdf")])], &[]);
+    let mut store = new_store(&dir);
+    store.import(&old).unwrap();
+
+    let again = store.import(&old).unwrap();
+
+    assert_eq!((again.applications, again.pdfs), (0, 0));
+    assert_eq!(store.list().unwrap().len(), 1);
+    assert_eq!(store.list().unwrap()[0].documents.len(), 1);
+}
+
+#[test]
+fn the_data_folder_itself_can_be_chosen_and_other_folders_are_refused() {
+    let dir = tempdir().unwrap();
+    let old = old_app(&dir, vec![record("app-1", "Buyer", vec![])], &[]);
+    let mut store = new_store(&dir);
+    let empty = dir.path().join("Empty");
+    fs::create_dir_all(&empty).unwrap();
+
+    let none = store.import(&empty).unwrap_err().to_string();
+    assert_eq!(none, "There is no db.json here. Choose the data folder of your old tracker.");
+
+    fs::write(empty.join("db.json"), "{ half a file").unwrap();
+    let broken = store.import(&empty).unwrap_err().to_string();
+    assert_eq!(broken, "db.json could not be read, so nothing was imported.");
+    assert!(store.list().unwrap().is_empty());
+
+    assert_eq!(store.import(&old.join("data")).unwrap().applications, 1);
+}
+
+#[test]
+fn identifiers_cannot_reach_outside_the_old_data() {
+    let dir = tempdir().unwrap();
+    fs::write(dir.path().join("secret.pdf"), "%PDF-1.4 not yours").unwrap();
+    let old = old_app(&dir, vec![record("app-1", "Buyer", vec![])], &[]);
+    let data = old.join("data");
+    let db = json!({ "applications": [record("..", "Sneaky", vec![file("../../../secret", "resume", "secret.pdf")])] });
+    fs::write(data.join("db.json"), db.to_string()).unwrap();
+    let mut store = new_store(&dir);
+
+    let report = store.import(&old).unwrap();
+
+    assert_eq!(report.pdfs, 0);
+    assert_eq!(reasons(&report), [("Sneaky", "secret.pdf has an unusual identifier and was not copied")]);
+    assert!(store.list().unwrap()[0].documents.is_empty());
+}
+
+#[test]
+fn repeated_identifiers_and_leftovers_lose_nothing() {
+    let dir = tempdir().unwrap();
+    // Left behind by an import that was cut off.
+    let leftover = dir.path().join("Tracker Data").join("files").join("f-1");
+    let old = old_app(
+        &dir,
+        vec![
+            record("app-1", "Buyer", vec![file("f-1", "resume", "Resume.pdf")]),
+            record("app-2", "Driver", vec![file("f-1", "resume", "Resume.pdf")]),
+            record("app-1", "Buyer copy", vec![]),
+        ],
+        &[],
+    );
+    let mut store = new_store(&dir);
+    fs::create_dir_all(&leftover).unwrap();
+    fs::write(leftover.join("Resume.pdf"), "half").unwrap();
+
+    let report = store.import(&old).unwrap();
+
+    assert_eq!((report.applications, report.pdfs), (2, 2));
+    assert_eq!(reasons(&report), [("Buyer copy", "Has the same identifier as an earlier record, so it was not copied")]);
+    for app in store.list().unwrap() {
+        let kept = store.document_path(&app.documents[0].id).unwrap();
+        assert_eq!(fs::read_to_string(kept).unwrap(), "%PDF-1.4 made up f-1");
+    }
+}
+
+#[test]
+fn nothing_is_changed_on_the_way_in_without_saying_so() {
+    let dir = tempdir().unwrap();
+    let mut typed = record("app-1", "Optics Engineer", vec![file("f-1", "resume", "A.pdf"), file("f-2", "resume", "B.pdf")]);
+    typed["salary"] = json!("62.000 €");
+    let mut unreadable = record("app-2", "Buyer", vec![]);
+    unreadable["salary"] = json!("about 60k");
+    let mut broken = record("app-3", "Driver", vec![]);
+    broken["events"] = json!(null);
+    let old = old_app(&dir, vec![typed, unreadable, broken], &[]);
+    let mut store = new_store(&dir);
+
+    let report = store.import(&old).unwrap();
+
+    assert_eq!(reasons(&report), [
+        ("Optics Engineer", "B.pdf is a second resume, so it is under certificates"),
+        ("Buyer", "Salary “about 60k” could not be read and was left empty"),
+        ("Driver", "Could not be read from db.json, so it was not copied"),
+    ]);
+    let app = store.list().unwrap().into_iter().find(|a| a.id == "app-1").unwrap();
+    assert_eq!(app.salary, Some(62000.0));
+}

@@ -6,8 +6,8 @@ use tauri::State;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tracker_store::{
-    Application, BackupState, Changed, Fields, FolderPreview, Found, Opened, Outside, Places, Query, Store, KINDS, LIMITS,
-    SORTS, STATUSES,
+    Application, BackupState, Changed, Fields, FolderPreview, Found, ImportReport, Opened, Outside, Places, Query,
+    Store, KINDS, LIMITS, SORTS, STATUSES,
 };
 
 pub struct Session {
@@ -145,6 +145,12 @@ pub async fn export_csv(window: tauri::Window, state: Shared<'_>) -> Result<bool
         return Ok(false);
     };
     with(&state, |s| s.export_csv(&destination)).map(|()| true)
+}
+
+/// Copies the old app's records and PDFs in. The old folder is only read.
+#[tauri::command]
+pub async fn import_old(state: Shared<'_>, folder: PathBuf) -> Result<ImportReport, String> {
+    with(&state, |s| s.import(&folder))
 }
 
 /// What happened to this start's backup.

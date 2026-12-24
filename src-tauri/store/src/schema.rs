@@ -3,7 +3,7 @@ use rusqlite::{Connection, ErrorCode};
 use crate::{Error, Result};
 
 /// Version of the database layout, kept in SQLite's `user_version`.
-pub(crate) const VERSION: i64 = 5;
+pub(crate) const VERSION: i64 = 6;
 
 /// The layout version of a database that reads as sound; `Error::Damaged` otherwise.
 pub(crate) fn check(db: &Connection) -> Result<i64> {
@@ -101,6 +101,15 @@ pub(crate) fn migrate(db: &Connection, found: i64) -> Result<()> {
              );
              CREATE INDEX documents_by_application ON documents(application_id);
              PRAGMA user_version = 5;
+             COMMIT;",
+        )?;
+    }
+    if found < 6 {
+        // The update time an imported record arrived with; empty for records made here.
+        db.execute_batch(
+            "BEGIN;
+             ALTER TABLE applications ADD COLUMN imported_stamp TEXT;
+             PRAGMA user_version = 6;
              COMMIT;",
         )?;
     }
