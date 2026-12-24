@@ -48,7 +48,7 @@ nav {
   display: flex; flex-direction: column; flex: 0 0 320px; min-width: 0;
   background: var(--side); border-right: 1px solid var(--line);
 }
-@media (max-width: 1000px) { nav { flex-basis: 240px; } }
+@media (max-width: 1000px) { nav { flex-basis: 260px; } }
 .side-head { display: flex; flex-direction: column; gap: 12px; padding: 20px 16px 12px; }
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .title-row button { padding: 0 12px; }
@@ -106,7 +106,6 @@ dialog h2 { padding: 24px 28px 16px; font-size: 20px; font-weight: 600; }
   border: 1px solid var(--line2); border-radius: 6px;
 }
 .note { padding: 8px 12px; border-radius: 6px; background: var(--card); }
-.note.warn { color: var(--talk); }
 .tree { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
 .tree li { display: flex; align-items: flex-start; gap: 8px; }
 .tree svg { flex: none; margin-top: 2px; color: var(--sub); }
@@ -123,7 +122,7 @@ button.danger { background: var(--text); color: var(--bg); font-weight: 600; pad
 section { display: flex; flex-direction: column; gap: 12px; }
 .text { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 64ch; user-select: text; }
 /* A question: a narrow box with no rule above its buttons. */
-dialog.small { width: 420px; background: var(--raise); }
+dialog.small { --card: light-dark(#f5f5f7, #272729); width: 420px; background: var(--raise); }
 dialog.small h2 { padding: 24px 24px 12px; }
 dialog.small .dialog-body { padding: 0 24px; }
 dialog.small .dialog-buttons { padding: 20px 24px 24px; border-top: 0; }
@@ -203,7 +202,8 @@ button.counter[aria-pressed="true"] { background: var(--raise); }
 .find-row { display: flex; gap: 8px; anchor-name: --find; }
 .find-row input { flex: 1; border-color: var(--line); }
 #filter-toggle { flex: none; width: 32px; padding: 0; border: 1px solid var(--line); background: var(--raise); }
-.find-row:has(+ #filters:popover-open) #filter-toggle { background: var(--sel); }
+#filter-toggle.on, .find-row:has(+ #filters:popover-open) #filter-toggle { background: var(--sel); }
+#filter-toggle.on { border-color: var(--accent); color: var(--accent); }
 #filters {
   position: fixed; position-anchor: --find; inset: anchor(bottom) anchor(right) auto anchor(left);
   width: auto; margin: 4px 0 0; padding: 16px; border: 1px solid var(--line); border-radius: 10px;
@@ -211,13 +211,13 @@ button.counter[aria-pressed="true"] { background: var(--raise); }
 }
 #filters:popover-open { display: flex; flex-direction: column; gap: 12px; }
 .none, .shown { padding: 24px 12px; text-align: center; color: var(--sub); }
-.shown { padding: 8px 12px 0; font-size: 12px; }
+.shown { position: sticky; bottom: -8px; padding: 8px 12px; border-top: 1px solid var(--line); background: var(--side); font-size: 12px; }
 .side-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); font-size: 12px; }
 
 .content { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .banner { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 32px; border-bottom: 1px solid var(--line); background: var(--side); }
 .banner[hidden] { display: none; }
-.banner strong { font-weight: 600; color: var(--talk); }
+.banner strong { font-weight: 600; }
 
 .dialog-buttons .first { margin-right: auto; }
 #report-dialog h3 { padding-top: 8px; font-size: 14px; }
