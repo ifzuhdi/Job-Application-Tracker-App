@@ -8,7 +8,7 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tracker_store::{
     Added, Application, BackupState, ChangePreview, ChangeReport, Connected, Fields, FolderPreview, Found, How, JobFolder, SameNamed,
-    Opened, Outside, Overview, Places, Query, Sidebar, Store, LIMITS, SORTS, STATUSES,
+    Opened, Outside, Overview, Places, Query, Sidebar, Store, Templates, LIMITS, SORTS, STATUSES,
 };
 
 pub struct Session {
@@ -137,6 +137,33 @@ pub async fn pick_files(window: tauri::Window) -> Vec<PathBuf> {
 #[tauri::command]
 pub fn add_files(state: Shared, id: String, paths: Vec<PathBuf>) -> Result<Added, String> {
     with(&state, |s| s.add_files(&id, &paths))
+}
+
+/// The templates by category.
+#[tauri::command]
+pub fn templates(state: Shared) -> Result<Templates, String> {
+    with(&state, |s| s.templates())
+}
+
+/// Copies files, picked or dropped, into a template category.
+#[tauri::command]
+pub fn add_templates(state: Shared, category: String, paths: Vec<PathBuf>) -> Result<Added, String> {
+    with(&state, |s| s.add_templates(&category, &paths))
+}
+
+/// Sends one template to the Recycle Bin.
+#[tauri::command]
+pub fn remove_template(state: Shared, category: String, name: String) -> Result<(), String> {
+    with(&state, |s| s.remove_template(&category, &name))
+}
+
+/// Opens the Templates folder in Explorer.
+#[tauri::command]
+pub fn open_templates(app: tauri::AppHandle, state: Shared) -> Result<(), String> {
+    let path = with(&state, |s| s.templates_folder())?;
+    app.opener()
+        .open_path(path.to_string_lossy(), None::<&str>)
+        .map_err(|e| format!("The folder could not be opened: {e}"))
 }
 
 #[tauri::command]
