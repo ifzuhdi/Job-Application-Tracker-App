@@ -201,12 +201,21 @@
 <dialog id="same-folder-dialog" class="small" role="alertdialog" aria-labelledby="same-folder-heading">
   <h2 id="same-folder-heading">A folder with this name is already there</h2>
   <div class="dialog-body">
-    <p class="sub" id="same-folder-text"></p>
+    <p class="sub">It belongs to no job in the list. You may have applied there before, so look inside before you choose.</p>
+    <div class="same-folder">
+      <span class="same-folder-text">
+        <span class="sub small" id="same-folder-company"></span>
+        <span id="same-folder-name"></span>
+        <span class="sub small" id="same-folder-meta"></span>
+      </span>
+      <button type="button" class="quiet open" id="same-folder-look">Look inside</button>
+    </div>
+    <p class="sub small" id="same-folder-dated"></p>
     <p class="problem" id="same-folder-problem" role="alert" hidden></p>
   </div>
   <div class="dialog-buttons">
-    <button type="button" id="same-folder-new">Make a new one</button>
-    <button type="button" id="same-folder-use" class="primary">Use this folder</button>
+    <button type="button" id="same-folder-new">Make a new dated folder</button>
+    <button type="button" id="same-folder-use" class="primary">Use that folder</button>
   </div>
 </dialog>
 

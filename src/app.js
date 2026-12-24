@@ -292,11 +292,6 @@ form.setUp(async (app) => {
   if (!state.apps.some((a) => a.id === app.id)) showEverything();
   state.selected = app.id;
   await reload();
-  // A new job whose folder name is already there, as nobody's, is offered that folder.
-  if (!app.folder && app.company) {
-    const same = await invoke('same_named_folder', { id: app.id }).catch(() => null);
-    if (same) offerFolder(app, same);
-  }
 })
   .then(() => start(reload))
   .catch(showUnreadable);

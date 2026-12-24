@@ -123,8 +123,67 @@ fn a_same_named_folder_that_is_no_jobs_stops_the_save() {
 
     let refused = store.create(job("Optics Engineer", "Lumen Werke", "Berlin")).unwrap_err();
 
-    assert!(matches!(&refused, Error::SameNamed(folder) if folder == "Job/Lumen Werke/[Berlin] Optics Engineer"), "{refused:?}");
+    let Error::SameNamed(same) = refused else { panic!("expected the same-named folder, got {refused:?}") };
+    assert_eq!(same.folder, "Job/Lumen Werke/[Berlin] Optics Engineer");
     assert!(store.list().unwrap().is_empty());
+}
+
+/// A folder made by hand that no job has, with two files in it.
+fn left_from_before(dir: &TempDir) {
+    let folder = dir.path().join("Job/Lumen Werke/[Berlin] Optics Engineer");
+    fs::create_dir_all(folder.join("Interview notes")).unwrap();
+    fs::write(folder.join("Resume.pdf"), "%PDF-1.4").unwrap();
+}
+
+#[test]
+fn the_warning_says_what_is_in_the_folder_and_what_a_new_one_would_be_called() {
+    let dir = tempdir().unwrap();
+    let mut store = working(&dir);
+    left_from_before(&dir);
+
+    let Error::SameNamed(same) = store.create(job("Optics Engineer", "Lumen Werke", "Berlin")).unwrap_err() else { panic!() };
+
+    assert_eq!((same.company.as_str(), same.name.as_str(), same.files), ("Lumen Werke", "[Berlin] Optics Engineer", 2));
+    assert_eq!(same.changed.len(), 10, "a date: {}", same.changed);
+    assert_eq!(same.dated, "[Berlin] Optics Engineer (16-12-2026)");
+}
+
+#[test]
+fn use_that_folder_saves_the_job_with_it_and_leaves_its_files() {
+    let dir = tempdir().unwrap();
+    let mut store = working(&dir);
+    left_from_before(&dir);
+
+    let app = store.create(Fields { same_named: "use".into(), ..job("Optics Engineer", "Lumen Werke", "Berlin") }).unwrap();
+
+    assert_eq!(app.folder.as_deref(), Some("Job/Lumen Werke/[Berlin] Optics Engineer"));
+    assert_eq!(fs::read_to_string(dir.path().join("Job/Lumen Werke/[Berlin] Optics Engineer/Resume.pdf")).unwrap(), "%PDF-1.4");
+}
+
+#[test]
+fn a_new_dated_folder_is_made_beside_it_and_numbered_when_that_is_taken_too() {
+    let dir = tempdir().unwrap();
+    let mut store = working(&dir);
+    left_from_before(&dir);
+    fs::create_dir_all(dir.path().join("Job/Lumen Werke/[Berlin] Optics Engineer (16-12-2026)")).unwrap();
+    let dated = || Fields { same_named: "dated".into(), ..job("Optics Engineer", "Lumen Werke", "Berlin") };
+
+    let app = store.create(dated()).unwrap();
+
+    assert_eq!(app.folder.as_deref(), Some("Job/Lumen Werke/[Berlin] Optics Engineer (16-12-2026) 2"));
+    assert!(dir.path().join("Job/Lumen Werke/[Berlin] Optics Engineer (16-12-2026) 2").is_dir());
+    assert_eq!(fs::read_dir(dir.path().join("Job/Lumen Werke/[Berlin] Optics Engineer")).unwrap().count(), 2);
+}
+
+#[test]
+fn a_folder_another_job_has_gets_a_dated_folder_without_asking() {
+    let dir = tempdir().unwrap();
+    let mut store = working(&dir);
+    store.create(job("Optics Engineer", "Lumen Werke", "Berlin")).unwrap();
+
+    let second = store.create(job("Optics Engineer", "Lumen Werke", "Berlin")).unwrap();
+
+    assert_eq!(second.folder.as_deref(), Some("Job/Lumen Werke/[Berlin] Optics Engineer (16-12-2026)"));
 }
 
 #[test]

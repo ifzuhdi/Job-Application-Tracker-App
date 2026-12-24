@@ -84,4 +84,7 @@ pub struct Fields {
     pub profile: String,
     pub tasks: String,
     pub quals: String,
+    /// When a folder with the job's name is there and belongs to no job: "use" it, or make a
+    /// "dated" one beside it. Empty asks first.
+    pub same_named: String,
 }

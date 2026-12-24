@@ -7,7 +7,7 @@ use tauri::{Emitter, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tracker_store::{
-    Application, BackupState, ChangePreview, ChangeReport, Connected, Fields, FolderPreview, Found, How, JobFolder,
+    Application, BackupState, ChangePreview, ChangeReport, Connected, Fields, FolderPreview, Found, How, JobFolder, SameNamed,
     Opened, Outside, Overview, Places, Query, Sidebar, Store, LIMITS, SORTS, STATUSES,
 };
 
@@ -137,23 +137,25 @@ pub struct SaveProblem {
     /// "no_working_folder", "same_named", "folder_not_made" or "refused".
     kind: &'static str,
     message: String,
-    /// The same-named folder, or Windows' reason the folder was not made.
+    /// Windows' reason the folder was not made.
     detail: Option<String>,
+    /// The same-named folder, for the warning.
+    same: Option<SameNamed>,
 }
 
 fn saving(state: &Shared, f: impl FnOnce(&mut Store) -> tracker_store::Result<Application>) -> Result<Application, SaveProblem> {
-    let mut session = lock(state).map_err(|message| SaveProblem { kind: "refused", message, detail: None })?;
+    let problem = |kind, message| SaveProblem { kind, message, detail: None, same: None };
+    let mut session = lock(state).map_err(|message| problem("refused", message))?;
     let Some(store) = session.store.as_mut() else {
-        let message = tracker_store::Error::NoWorkingFolder.to_string();
-        return Err(SaveProblem { kind: "no_working_folder", message, detail: None });
+        return Err(problem("no_working_folder", tracker_store::Error::NoWorkingFolder.to_string()));
     };
     f(store).map_err(|error| {
         let message = error.to_string();
         match error {
-            tracker_store::Error::NoWorkingFolder => SaveProblem { kind: "no_working_folder", message, detail: None },
-            tracker_store::Error::SameNamed(folder) => SaveProblem { kind: "same_named", message, detail: Some(folder) },
-            tracker_store::Error::FolderNotMade(reason) => SaveProblem { kind: "folder_not_made", message, detail: Some(reason) },
-            _ => SaveProblem { kind: "refused", message, detail: None },
+            tracker_store::Error::NoWorkingFolder => problem("no_working_folder", message),
+            tracker_store::Error::SameNamed(same) => SaveProblem { same: Some(*same), ..problem("same_named", message) },
+            tracker_store::Error::FolderNotMade(reason) => SaveProblem { detail: Some(reason), ..problem("folder_not_made", message) },
+            _ => problem("refused", message),
         }
     })
 }
@@ -316,7 +318,7 @@ pub fn make_new_folder(state: Shared, id: String) -> Result<Application, String>
 
 /// A folder with the job's name that belongs to no job, to offer.
 #[tauri::command]
-pub fn same_named_folder(state: Shared, id: String) -> Result<Option<String>, String> {
+pub fn same_named_folder(state: Shared, id: String) -> Result<Option<SameNamed>, String> {
     with(&state, |s| s.same_named_folder(&id))
 }
 
@@ -341,6 +343,15 @@ pub fn open_job_folder(app: tauri::AppHandle, state: Shared, id: String) -> Resu
     }
     app.opener()
         .open_path(folder.path.to_string_lossy(), None::<&str>)
+        .map_err(|e| format!("The folder could not be opened: {e}"))
+}
+
+/// Opens a same-named folder in Explorer, to look inside before choosing.
+#[tauri::command]
+pub fn look_inside(app: tauri::AppHandle, state: Shared, folder: String) -> Result<(), String> {
+    let path = with(&state, |s| s.folder_under_job(&folder))?;
+    app.opener()
+        .open_path(path.to_string_lossy(), None::<&str>)
         .map_err(|e| format!("The folder could not be opened: {e}"))
 }
 

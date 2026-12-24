@@ -445,10 +445,20 @@ const form = (() => {
     $('#company-problem').hidden = !missing;
   }
 
+  /** Saves the job; the form closes only once it is saved. */
+  async function send(fields) {
+    const app = editing ? await invoke('update', { id: editing, fields }) : await invoke('create', { fields });
+    dialog.close();
+    await saved(app);
+  }
+
   /** Shows why the job was not saved; the form keeps everything that was typed. */
-  function refused(failure) {
-    const { kind, message, detail } = typeof failure === 'string' ? { kind: 'refused', message: failure } : failure;
-    if (kind === 'no_working_folder') {
+  function refused(failure, fields) {
+    const { kind, message, detail, same } = typeof failure === 'string' ? { kind: 'refused', message: failure } : failure;
+    if (kind === 'same_named') {
+      // Saved once the user says whether to use that folder or make a dated one beside it.
+      offerFolder(same, (choice) => send({ ...fields, same_named: choice }));
+    } else if (kind === 'no_working_folder') {
       $('#no-working-dialog').showModal();
     } else if (kind === 'folder_not_made') {
       $('#form-refused-reason').textContent = `Windows said: ${detail.replace(/\.?$/, '.')} Check that the working folder can be written to, then save again.`;
@@ -493,11 +503,9 @@ const form = (() => {
         element.elements.company.focus();
         return;
       }
-      const app = editing ? await invoke('update', { id: editing, fields }) : await invoke('create', { fields });
-      dialog.close();
-      await saved(app);
+      await send(fields);
     } catch (failure) {
-      refused(failure);
+      refused(failure, fields);
     } finally {
       busy = false;
       checkLengths();
