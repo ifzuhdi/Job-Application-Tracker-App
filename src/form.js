@@ -126,7 +126,10 @@ const form = (() => {
     bar.reading(host);
     try {
       const draft = await invoke('read_link', { link, progress: progress(mine) });
-      if (mine === reading) fill(draft);
+      if (mine === reading) {
+        fill(draft);
+        model.offer(draft);
+      }
     } catch (failed) {
       if (mine !== reading) return;
       if (failed?.kind === 'NotALink') {
@@ -217,7 +220,10 @@ const form = (() => {
     bar.reading('');
     try {
       const draft = await invoke('read_text', { text, progress: progress(mine) });
-      if (mine === reading) fill({ ...draft, link: element.elements.link.value });
+      if (mine === reading) {
+        fill({ ...draft, link: element.elements.link.value });
+        model.offer(draft);
+      }
     } catch (failed) {
       if (mine === reading) showStep('failed', { message: failed?.message ?? String(failed) });
     }
@@ -266,6 +272,82 @@ const form = (() => {
     };
   })();
 
+  /**
+   * The model that sorts a posting's text. It is downloaded only when asked, the first time a
+   * posting needs it; "Not now" holds until the app is closed. The download carries on while
+   * the form is closed, and its card shows again when the form opens.
+   */
+  const model = (() => {
+    const number = (bytes) => (bytes / 1e9).toFixed(1).replace('.', ',');
+    const gb = (bytes) => `${number(bytes)} GB`;
+    let now = { state: 'missing', done: 0, total: 0 };
+    let downloading = false;
+    let notNow = false;
+    let wanted = false;
+    let problem = null;
+    const show = () => {
+      const card = wanted && now.state !== 'ready' ? (downloading ? 'progress' : problem || now.state === 'partial' ? 'failed' : notNow ? null : 'ask') : null;
+      $('#model-ask').hidden = card !== 'ask';
+      $('#model-progress').hidden = card !== 'progress';
+      $('#model-failed').hidden = card !== 'failed';
+      $('#model-ask [data-model-size]').textContent = gb(now.total);
+      $('#model-download').textContent = `Download ${gb(now.total)}`;
+      const share = now.total ? Math.round((now.done / now.total) * 100) : 0;
+      $('#model-progress-text').textContent = `${number(now.done)} of ${gb(now.total)}`;
+      $('#model-progress-fill').style.width = `${share}%`;
+      $('#model-progress').querySelector('[role=progressbar]').setAttribute('aria-valuenow', share);
+      if (problem?.kind === 'Damaged') {
+        $('#model-failed-title').textContent = 'The download was damaged';
+        $('#model-failed-text').textContent = 'It was thrown away and not used. Download it again.';
+        $('#model-resume').textContent = 'Download again';
+      } else if (problem?.kind === 'Disk') {
+        $('#model-failed-title').textContent = 'The model couldn’t be saved';
+        $('#model-failed-text').textContent = `${problem.message} What came so far is kept.`;
+        $('#model-resume').textContent = 'Resume download';
+      } else if (!now.done) {
+        $('#model-failed-title').textContent = 'The download couldn’t start';
+        $('#model-failed-text').textContent = 'Check your connection, then try again.';
+        $('#model-resume').textContent = 'Try again';
+      } else {
+        $('#model-failed-title').textContent = `The download stopped at ${gb(now.done)}`;
+        $('#model-failed-text').textContent = 'Check your connection. It carries on from where it stopped.';
+        $('#model-resume').textContent = 'Resume download';
+      }
+    };
+    const download = async () => {
+      if (downloading) return;
+      downloading = true;
+      problem = null;
+      show();
+      const Channel = window.__TAURI__?.core?.Channel;
+      const progress = Channel ? new Channel() : undefined;
+      if (progress) progress.onmessage = (done) => { now = { ...now, done }; show(); };
+      try {
+        await invoke('download_model', { progress });
+        now = { ...now, state: 'ready', done: now.total };
+      } catch (failed) {
+        problem = failed;
+        now = await invoke('model_state').catch(() => now);
+      }
+      downloading = false;
+      show();
+    };
+    $('#model-download').addEventListener('click', download);
+    $('#model-resume').addEventListener('click', download);
+    $('#model-not-now').addEventListener('click', () => { notNow = true; show(); });
+    return {
+      /** After reading: asks for the model when the posting's own data left its text unsorted. */
+      async offer(draft) {
+        if (draft.tasks || draft.quals) return;
+        if (!downloading) now = await invoke('model_state').catch(() => now);
+        wanted = true;
+        show();
+      },
+      /** A new form starts without the card, unless a download is running. */
+      reset() { wanted = downloading; show(); },
+    };
+  })();
+
   $('#hide-reading').addEventListener('click', () => {
     hiding = true;
     dialog.close();
@@ -289,6 +371,7 @@ const form = (() => {
     typed.clear();
     reading++;
     showStep(app ? 'edit' : 'link');
+    model.reset();
     $('#link-input').value = '';
     $('#pasted-text').value = '';
     problem.hidden = true;

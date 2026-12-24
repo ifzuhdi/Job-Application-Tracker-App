@@ -451,3 +451,73 @@ pub async fn read_text(
 ) -> Result<tracker_reading::Draft, ReadFailure> {
     reading(app, tracker_reading::Source::Text(text), progress).await
 }
+
+/// The model download: one at a time, and it can be stopped.
+#[derive(Default)]
+pub struct ModelDownload {
+    running: AtomicBool,
+}
+
+fn model_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    use tauri::Manager;
+    // The app's local data, outside the working folder; the uninstaller offers to remove it.
+    Ok(app.path().app_local_data_dir().map_err(|e| e.to_string())?.join("model"))
+}
+
+#[derive(Serialize)]
+pub struct ModelState {
+    state: &'static str,
+    done: u64,
+    total: u64,
+}
+
+#[tauri::command]
+pub fn model_state(app: tauri::AppHandle) -> Result<ModelState, String> {
+    let file = tracker_reading::model::QWEN3_4B;
+    let total = file.size;
+    Ok(match tracker_reading::model::state(&model_dir(&app)?, &file) {
+        tracker_reading::model::State::Missing => ModelState { state: "missing", done: 0, total },
+        tracker_reading::model::State::Partial(done) => ModelState { state: "partial", done, total },
+        tracker_reading::model::State::Ready(_) => ModelState { state: "ready", done: total, total },
+    })
+}
+
+#[derive(Serialize)]
+pub struct ModelFailure {
+    kind: &'static str,
+    message: String,
+}
+
+/// Downloads the model, carrying on from a part already there. `progress` hears the bytes
+/// done about every ten megabytes.
+#[tauri::command]
+pub async fn download_model(
+    app: tauri::AppHandle,
+    downloads: State<'_, ModelDownload>,
+    progress: tauri::ipc::Channel<u64>,
+) -> Result<(), ModelFailure> {
+    use tracker_reading::model::{self, Failure};
+    if downloads.running.swap(true, Ordering::SeqCst) {
+        return Err(ModelFailure { kind: "Running", message: "The model is already downloading.".into() });
+    }
+    let dir = model_dir(&app).map_err(|message| ModelFailure { kind: "Disk", message })?;
+    let got = tauri::async_runtime::spawn_blocking(move || {
+        let mut told = 0;
+        model::download(&dir, &model::QWEN3_4B, &model::Web::default(), &mut |done, total| {
+            if done - told >= 10_000_000 || done == total {
+                told = done;
+                let _ = progress.send(done);
+            }
+            true
+        })
+    })
+    .await;
+    downloads.running.store(false, Ordering::SeqCst);
+    match got {
+        Ok(Ok(_)) => Ok(()),
+        Ok(Err(Failure::Stopped { .. })) | Err(_) => Err(ModelFailure { kind: "Stopped", message: String::new() }),
+        Ok(Err(Failure::Damaged)) => Err(ModelFailure { kind: "Damaged", message: String::new() }),
+        Ok(Err(Failure::Disk(message))) => Err(ModelFailure { kind: "Disk", message }),
+    }
+}
+

@@ -29,6 +29,7 @@ pub fn run() {
             }
             app.manage(Mutex::new(commands::Session::new(places)));
             app.manage(commands::Stop::default());
+            app.manage(commands::ModelDownload::default());
             Ok(())
         })
         .on_window_event(window::follow)
@@ -57,6 +58,8 @@ pub fn run() {
             commands::job_folder,
             commands::read_link,
             commands::read_text,
+            commands::model_state,
+            commands::download_model,
             commands::make_new_folder,
             commands::same_named_folder,
             commands::use_folder,
