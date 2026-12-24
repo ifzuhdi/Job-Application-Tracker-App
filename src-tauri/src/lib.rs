@@ -21,6 +21,9 @@ pub fn run() {
             commands::pick_folder,
             commands::list,
             commands::create,
+            commands::update,
+            commands::remove,
+            commands::rules,
         ])
         .run(tauri::generate_context!())
         .expect("the app could not start");
