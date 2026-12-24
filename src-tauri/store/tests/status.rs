@@ -155,3 +155,18 @@ fn a_status_date_changed_while_editing_changes_in_the_timeline() {
     let history: Vec<_> = app.events.iter().map(|e| (e.date.as_str(), e.note.as_str())).collect();
     assert_eq!(history, [("2026-03-18", "By mail")]);
 }
+
+#[test]
+fn a_new_status_without_a_date_is_dated_today_like_its_entry() {
+    let dir = tempdir().unwrap();
+    let mut store = open(&dir, at(2026, 3, 5, 10, 0));
+    let rejected = Fields { status: "rejected".into(), ..titled("Optics Engineer") };
+
+    let made = store.create(rejected.clone()).unwrap();
+    assert_eq!(made.status_date.as_deref(), Some("2026-03-05"));
+
+    let id = store.create(titled("Test Engineer")).unwrap().id;
+    let edited = store.update(&id, rejected).unwrap();
+    assert_eq!(edited.status_date.as_deref(), Some("2026-03-05"));
+    assert_eq!(edited.events[0].date, "2026-03-05");
+}

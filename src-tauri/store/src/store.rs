@@ -102,6 +102,7 @@ impl Store {
         };
         apply(&mut app, fields)?;
         app.applied_date.get_or_insert_with(|| dates::today(now));
+        date_status(&mut app, now);
         // One transaction, so a failure never leaves a half-made record.
         let change = self.db.transaction()?;
         insert(&change, &app)?;
@@ -120,6 +121,9 @@ impl Store {
         let now = (self.outside.clock)();
         app.updated_at = stamp(now);
         let chosen = app.status != before;
+        if chosen {
+            date_status(&mut app, now);
+        }
         // A date cleared or changed for the same status is a change to the timeline.
         let redated = !chosen && app.status != "no_answer" && app.status_date != dated;
         let (mut cleared, mut corrected, mut missing) = (None, None, false);
@@ -274,6 +278,13 @@ impl Store {
             .as_deref()
             .filter(|_| app.status == "no_answer")
             .and_then(|applied| dates::days_between(applied, &dates::today((self.outside.clock)())));
+    }
+}
+
+/// A status chosen without a date happened today, as its timeline entry says.
+fn date_status(app: &mut Application, now: DateTime<Utc>) {
+    if app.status != "no_answer" {
+        app.status_date.get_or_insert_with(|| dates::today(now));
     }
 }
 
