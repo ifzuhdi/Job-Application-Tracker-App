@@ -22,6 +22,8 @@ static NEXT: AtomicUsize = AtomicUsize::new(1);
 pub struct Reader {
     pub web: Web,
     pub app: AppHandle,
+    /// The model runner, when both it and a checked model are on this PC.
+    pub runner: Option<tracker_reading::runner::Runner>,
 }
 
 /// Closes the hidden window however rendering ends.
@@ -36,6 +38,17 @@ impl Drop for Closing {
 impl Outside for Reader {
     fn fetch(&self, url: &str) -> Result<Fetched, Failure> {
         self.web.fetch(url)
+    }
+
+    fn has_model(&self) -> bool {
+        self.runner.is_some()
+    }
+
+    fn ask(&self, question: &tracker_reading::Question) -> Result<Option<String>, Failure> {
+        match &self.runner {
+            Some(runner) => runner.ask(question).map(Some),
+            None => Ok(None),
+        }
     }
 
     fn render(&self, url: &str) -> Result<String, Failure> {

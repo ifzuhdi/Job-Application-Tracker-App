@@ -150,6 +150,7 @@ const form = (() => {
     channel.onmessage = (news) => {
       if (mine !== reading) return;
       if (news.stage) bar.stage(news.stage);
+      if (news.stage === 'sorting') $('#reading-text').textContent += ' Sorting tasks and qualifications.';
       if (news.field) {
         setField(news.field, news.value);
         checkLengths();
