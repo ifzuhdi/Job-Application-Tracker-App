@@ -108,6 +108,7 @@ const form = (() => {
     async setUp(whenSaved) {
       saved = whenSaved;
       Object.assign(rules, await invoke('rules'));
+      setUpFind();
       element.elements.status.replaceChildren(...rules.statuses.map(([key, name]) => new Option(name, key)));
     },
   };
