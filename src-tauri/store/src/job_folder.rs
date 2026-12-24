@@ -45,6 +45,22 @@ pub struct JobFolder {
     pub files: Vec<FolderFile>,
 }
 
+/// A folder with a job's name that is there and belongs to no job, as the warning shows it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SameNamed {
+    /// Relative to the working folder.
+    pub folder: String,
+    pub company: String,
+    /// The folder's own name.
+    pub name: String,
+    /// Files and folders directly inside.
+    pub files: usize,
+    /// `YYYY-MM-DD` of the newest change in it.
+    pub changed: String,
+    /// What a new dated folder beside it would be called.
+    pub dated: String,
+}
+
 /// What reading the map file did.
 #[derive(Debug, PartialEq, Serialize)]
 pub struct Connected {
@@ -73,16 +89,23 @@ impl Store {
             .and_then(|_| self.dir.parent())
     }
 
-    /// Makes the folder a job is saved with and returns it relative to the working folder. The
-    /// job is saved only once this has worked. A same-named folder that belongs to no job is
-    /// left for the user to decide; one that belongs to another job gets a new folder marked
-    /// with the month.
-    pub(crate) fn place_folder(&self, app: &Application) -> Result<String> {
+    /// Finds or makes the folder a job is saved with: relative to the working folder, and
+    /// whether it was made now. The job is saved only once this has worked. A same-named
+    /// folder that belongs to no job is used or passed over as `same_named` says, or else
+    /// left for the user to decide; one that belongs to another job gets a dated folder.
+    pub(crate) fn place_folder(&self, app: &Application, same_named: &str) -> Result<(String, bool)> {
         let working = self.working().ok_or(Error::NoWorkingFolder)?;
         let used = self.used_folders()?;
-        match make(working, app, &self.month(), &used, IfThere::Offer) {
-            Ok(Some(relative)) => Ok(relative),
-            Ok(None) => Err(Error::SameNamed(plain(working, app))),
+        if same_named == "use" {
+            let named = plain(working, app);
+            if working.join(&named).is_dir() && !used.contains(&named.to_lowercase()) {
+                return Ok((named, false));
+            }
+        }
+        let if_there = if same_named == "dated" { IfThere::New } else { IfThere::Offer };
+        match make(working, app, &self.mark(), &used, if_there) {
+            Ok(Some(relative)) => Ok((relative, true)),
+            Ok(None) => Err(Error::SameNamed(Box::new(self.same_named(working, app)))),
             // "Access is denied. (os error 5)" reads as "Access is denied."
             Err(e) => Err(Error::FolderNotMade(e.to_string().split(" (os error").next().unwrap_or_default().to_string())),
         }
@@ -96,7 +119,7 @@ impl Store {
         }
     }
 
-    /// "Make folder": a folder for a job without one, marked with the month if the name is taken.
+    /// "Make folder": a folder for a job without one, marked with the date if the name is taken.
     pub fn make_new_folder(&mut self, id: &str) -> Result<Application> {
         let app = self.get(id)?;
         if app.folder.is_some() {
@@ -106,14 +129,14 @@ impl Store {
             return Err(Error::refused("Add the company to make a folder"));
         }
         let working = self.working().ok_or_else(|| Error::refused("Choose a working folder first"))?;
-        let made = make(working, &app, &self.month(), &self.used_folders()?, IfThere::New)
+        let made = make(working, &app, &self.mark(), &self.used_folders()?, IfThere::New)
             .map_err(|e| Error::refused(format!("The folder could not be made: {e}")))?
             .ok_or_else(|| Error::refused("The folder could not be made"))?;
         self.set_folder(id, &made)
     }
 
     /// The folder with this job's name when it is there and belongs to no job, to be offered.
-    pub fn same_named_folder(&self, id: &str) -> Result<Option<String>> {
+    pub fn same_named_folder(&self, id: &str) -> Result<Option<SameNamed>> {
         let app = self.get(id)?;
         let Some(working) = self.working() else { return Ok(None) };
         if app.folder.is_some() || app.company.is_empty() {
@@ -121,7 +144,33 @@ impl Store {
         }
         let named = plain(working, &app);
         let used = self.used_folders()?;
-        Ok((working.join(&named).is_dir() && !used.contains(&named.to_lowercase())).then_some(named))
+        let offered = working.join(&named).is_dir() && !used.contains(&named.to_lowercase());
+        Ok(offered.then(|| self.same_named(working, &app)))
+    }
+
+    /// What the warning shows of the same-named folder of `app`.
+    fn same_named(&self, working: &Path, app: &Application) -> SameNamed {
+        let folder = plain(working, app);
+        let path = working.join(&folder);
+        let entries: Vec<fs::DirEntry> = fs::read_dir(&path).map(|e| e.filter_map(|e| e.ok()).collect()).unwrap_or_default();
+        let newest = entries
+            .iter()
+            .filter_map(|e| e.metadata().ok()?.modified().ok())
+            .chain(fs::metadata(&path).ok().and_then(|m| m.modified().ok()))
+            .max()
+            .map(|time| crate::dates::today(time.into()))
+            .unwrap_or_default();
+        let mut parts = folder.rsplitn(2, '/');
+        let name = parts.next().unwrap_or_default().to_string();
+        let company = parts.next().and_then(|rest| rest.rsplit('/').next()).unwrap_or_default().to_string();
+        let mark = self.mark();
+        let company_path = path.parent().map(Path::to_path_buf).unwrap_or_default();
+        let most = room(working, &company);
+        let dated = (1..100)
+            .map(|n| job_name(app, most, &suffix(n, &mark)))
+            .find(|candidate| !company_path.join(candidate).exists())
+            .unwrap_or_default();
+        SameNamed { folder, company, name, files: entries.len(), changed: newest, dated }
     }
 
     /// "Choose folder": connects a folder inside the working folder that is no other job's.
@@ -174,9 +223,10 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<Vec<String>>>()?.iter().map(|f| f.to_lowercase()).collect())
     }
 
-    /// `YYYY-MM` in German time, for marking a second folder.
-    fn month(&self) -> String {
-        crate::dates::today((self.outside.clock)())[..7].to_string()
+    /// Today as `DD-MM-YYYY` in German time, for marking a second folder.
+    fn mark(&self) -> String {
+        let today = crate::dates::today((self.outside.clock)());
+        format!("{}-{}-{}", &today[8..10], &today[5..7], &today[..4])
     }
 
     /// Connects the folders named in the map file, once. None when there is nothing to do:
@@ -259,6 +309,15 @@ impl Store {
         Ok((path, opens))
     }
 
+    /// Where a folder under `Job` is, given as `Job/...`, so it can be looked into before it is
+    /// chosen. Nothing outside `Job` is given.
+    pub fn folder_under_job(&self, relative: &str) -> Result<PathBuf> {
+        let working = self.working().ok_or(Error::NoWorkingFolder)?;
+        let inside = relative.strip_prefix(&format!("{JOB}/")).and_then(under_job);
+        let path = inside.map(|inside| working.join(inside)).filter(|path| path.is_dir());
+        path.ok_or_else(|| Error::refused("That folder is not there"))
+    }
+
     fn folder_path(&self, id: &str) -> Result<PathBuf> {
         let relative = self.get(id)?.folder.ok_or_else(|| Error::refused("This job has no folder"))?;
         let working = self.working().ok_or_else(|| Error::refused("This job has no folder"))?;
@@ -277,9 +336,9 @@ fn under_job(named: &str) -> Option<String> {
 /// What to do when a folder with the job's name is already there.
 #[derive(Clone, Copy, PartialEq)]
 enum IfThere {
-    /// Leave it to be offered, unless another job has it; then make one marked with the month.
+    /// Leave it to be offered, unless another job has it; then make one marked with the date.
     Offer,
-    /// Make one marked with the month.
+    /// Make one marked with the date.
     New,
 }
 
@@ -309,26 +368,30 @@ fn room(working: &Path, company: &str) -> usize {
     LONGEST_PATH.saturating_sub(base.to_string_lossy().chars().count() + 1).clamp(16, JOB_CHARS)
 }
 
-/// The job's folder without a month mark, relative to the working folder.
+/// The job's folder without a date mark, relative to the working folder.
 fn plain(working: &Path, app: &Application) -> String {
     let company = company_folder(working, app);
     format!("{JOB}/{company}/{}", job_name(app, room(working, &company), ""))
 }
 
-/// Makes `Job/company/[City] Job name`, or with " (YYYY-MM)", then " 2", when that is taken,
+/// The end of the `n`th folder with one name: none, then " (DD-MM-YYYY)", then with " 2" and on.
+fn suffix(n: usize, mark: &str) -> String {
+    match n {
+        0 => String::new(),
+        1 => format!(" ({mark})"),
+        n => format!(" ({mark}) {n}"),
+    }
+}
+
+/// Makes `Job/company/[City] Job name`, or with " (DD-MM-YYYY)", then " 2", when that is taken,
 /// and returns it relative to the working folder. Never takes over a folder already there.
-fn make(working: &Path, app: &Application, month: &str, used: &[String], if_there: IfThere) -> std::io::Result<Option<String>> {
+fn make(working: &Path, app: &Application, mark: &str, used: &[String], if_there: IfThere) -> std::io::Result<Option<String>> {
     let company = company_folder(working, app);
     let most = room(working, &company);
     let base = working.join(JOB).join(&company);
     fs::create_dir_all(&base)?;
     for n in 0..100 {
-        let suffix = match n {
-            0 => String::new(),
-            1 => format!(" ({month})"),
-            n => format!(" ({month}) {n}"),
-        };
-        let job = job_name(app, most, &suffix);
+        let job = job_name(app, most, &suffix(n, mark));
         let relative = format!("{JOB}/{company}/{job}");
         match fs::create_dir(base.join(&job)) {
             Ok(()) => return Ok(Some(relative)),

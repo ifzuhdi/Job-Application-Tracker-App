@@ -19,7 +19,7 @@ fn job(title: &str, company: &str, city: &str) -> Fields {
 }
 
 #[test]
-fn a_second_application_to_the_same_job_gets_a_folder_marked_with_the_month() {
+fn a_second_application_to_the_same_job_gets_a_folder_marked_with_the_date() {
     let dir = tempdir().unwrap();
     let mut store = working(&dir);
     let first = store.create(job("Tester", "Meridian Energy", "Berlin")).unwrap();
@@ -27,9 +27,9 @@ fn a_second_application_to_the_same_job_gets_a_folder_marked_with_the_month() {
     let third = store.create(job("Tester", "Meridian Energy", "Berlin")).unwrap();
 
     assert_eq!(first.folder.as_deref(), Some("Job/Meridian Energy/[Berlin] Tester"));
-    assert_eq!(second.folder.as_deref(), Some("Job/Meridian Energy/[Berlin] Tester (2026-12)"));
-    assert_eq!(third.folder.as_deref(), Some("Job/Meridian Energy/[Berlin] Tester (2026-12) 2"));
-    assert!(dir.path().join("Job/Meridian Energy/[Berlin] Tester (2026-12) 2").is_dir());
+    assert_eq!(second.folder.as_deref(), Some("Job/Meridian Energy/[Berlin] Tester (16-12-2026)"));
+    assert_eq!(third.folder.as_deref(), Some("Job/Meridian Energy/[Berlin] Tester (16-12-2026) 2"));
+    assert!(dir.path().join("Job/Meridian Energy/[Berlin] Tester (16-12-2026) 2").is_dir());
 }
 
 #[test]
@@ -41,12 +41,12 @@ fn a_same_named_folder_of_no_application_is_offered_then_used() {
     fs::create_dir_all(dir.path().join("Job/Meridian Energy/Tester")).unwrap();
     fs::write(dir.path().join("Job/Meridian Energy/Tester/Notes.txt"), "mine").unwrap();
 
-    assert_eq!(store.same_named_folder(&app.id).unwrap().as_deref(), Some("Job/Meridian Energy/Tester"));
+    assert_eq!(store.same_named_folder(&app.id).unwrap().map(|same| same.folder).as_deref(), Some("Job/Meridian Energy/Tester"));
 
     let app = store.use_folder(&app.id, &dir.path().join("Job/Meridian Energy/Tester")).unwrap();
     assert_eq!(app.folder.as_deref(), Some("Job/Meridian Energy/Tester"));
     assert_eq!(fs::read_to_string(dir.path().join("Job/Meridian Energy/Tester/Notes.txt")).unwrap(), "mine");
-    assert_eq!(store.same_named_folder(&app.id).unwrap(), None);
+    assert!(store.same_named_folder(&app.id).unwrap().is_none());
 }
 
 #[test]
@@ -58,7 +58,7 @@ fn a_same_named_folder_can_be_left_for_a_new_one() {
     fs::create_dir_all(dir.path().join("Job/Meridian Energy/Tester")).unwrap();
 
     let app = store.make_new_folder(&app.id).unwrap();
-    assert_eq!(app.folder.as_deref(), Some("Job/Meridian Energy/Tester (2026-12)"));
+    assert_eq!(app.folder.as_deref(), Some("Job/Meridian Energy/Tester (16-12-2026)"));
     assert_eq!(fs::read_dir(dir.path().join("Job/Meridian Energy/Tester")).unwrap().count(), 0);
 }
 

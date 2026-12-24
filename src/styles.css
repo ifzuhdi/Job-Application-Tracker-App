@@ -312,6 +312,12 @@ progress { width: 100%; height: 8px; accent-color: var(--accent); }
 .file-name { flex: 1 1 200px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-info { font-size: 12px; color: var(--sub); }
 .file-row button.open { color: var(--accent); }
+.same-folder { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 12px 16px; border-radius: 6px; background: var(--card); }
+.same-folder-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.same-folder .open { margin-right: -8px; }
+#same-folder-dialog { width: 460px; }
+#same-folder-dialog .small { font-size: 12px; }
+#same-folder-dated { margin-top: 12px; }
 .folder-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 6px; background: var(--card); }
 .folder-card-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .folder-card-text b { font-weight: 600; }

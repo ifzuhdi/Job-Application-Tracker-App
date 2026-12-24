@@ -34,30 +34,42 @@ const chooseFolder = (app) => documentAction(async () => {
 /** "Make folder", or the same-named folder offered first when one is there. */
 async function makeFolder(app) {
   const same = await invoke('same_named_folder', { id: app.id }).catch(() => null);
-  if (same) return offerFolder(app, same);
-  return documentAction(async () => replace(await invoke('make_new_folder', { id: app.id })));
+  if (!same) return documentAction(async () => replace(await invoke('make_new_folder', { id: app.id })));
+  offerFolder(same, async (choice) => replace(await invoke(
+    choice === 'use' ? 'use_folder' : 'make_new_folder',
+    choice === 'use' ? { id: app.id, folder: same.folder } : { id: app.id })));
 }
 
+/** What to do with the answer to the same-named warning: `choose('use' | 'dated')`. */
 let offered = null;
-function offerFolder(app, folder) {
-  offered = { id: app.id, folder };
-  $('#same-folder-text').textContent = `${folder.replaceAll('/', '\\')} belongs to no application.`;
+
+/** Warns that a folder with the job's name is there and belongs to no job, and shows what is in it. */
+function offerFolder(same, choose) {
+  offered = { same, choose };
+  $('#same-folder-company').textContent = same.company;
+  $('#same-folder-name').textContent = same.name;
+  const files = `${same.files} ${same.files === 1 ? 'file' : 'files'}`;
+  $('#same-folder-meta').textContent = same.changed ? `${files} · last changed ${showDate(same.changed)}` : files;
+  $('#same-folder-dated').textContent = `A new folder would be named ${same.dated}.`;
   $('#same-folder-problem').hidden = true;
   $('#same-folder-dialog').showModal();
 }
 
-for (const [button, act] of [
-  ['#same-folder-new', () => invoke('make_new_folder', { id: offered.id })],
-  ['#same-folder-use', () => invoke('use_folder', { id: offered.id, folder: offered.folder })],
-]) {
+function sameFolderProblem(failure) {
+  $('#same-folder-problem').textContent = failure?.message ?? String(failure);
+  $('#same-folder-problem').hidden = false;
+}
+
+$('#same-folder-look').addEventListener('click', () => {
+  invoke('look_inside', { folder: offered.same.folder }).catch(sameFolderProblem);
+});
+for (const [button, choice] of [['#same-folder-new', 'dated'], ['#same-folder-use', 'use']]) {
   $(button).addEventListener('click', async () => {
     try {
-      const changed = await act();
+      await offered.choose(choice);
       $('#same-folder-dialog').close();
-      replace(changed);
-    } catch (message) {
-      $('#same-folder-problem').textContent = String(message);
-      $('#same-folder-problem').hidden = false;
+    } catch (failure) {
+      sameFolderProblem(failure);
     }
   });
 }

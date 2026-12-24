@@ -7,8 +7,8 @@ Spec: `docs/phase-3-spec.md`. States: todo, in progress, merged, skipped.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 01 | [Land the approved spec, plan and mockups on main](01-land-the-spec.md) | Design | #78 | — | merged | [#76](https://github.com/ifzuhdi/Job-Application-Tracker-App/pull/76) |  |
 | 02 | [Job folders only: the slots and the import go](02-job-folder-only.md) | Features | #79 | 01 | merged | [#98](https://github.com/ifzuhdi/Job-Application-Tracker-App/pull/98) |  |
-| 03 | [Company required; Save makes the folder or saves nothing](03-save-makes-the-folder.md) | Features | #80 | 02 | in progress |  |  |
-| 04 | [Warn about a same-named folder; use it or make a dated one](04-same-name-folder.md) | Features | #81 | 03 | todo |  |  |
+| 03 | [Company required; Save makes the folder or saves nothing](03-save-makes-the-folder.md) | Features | #80 | 02 | merged | [#99](https://github.com/ifzuhdi/Job-Application-Tracker-App/pull/99) |  |
+| 04 | [Warn about a same-named folder; use it or make a dated one](04-same-name-folder.md) | Features | #81 | 03 | in progress |  |  |
 | 05 | [Folder column in the CSV export](05-export-folder-column.md) | Features | #82 | 02 | todo |  |  |
 | 06 | [Job folder listed as PDFs and Other files](06-pdfs-and-other-files.md) | Features | #83 | 02 | todo |  |  |
 | 07 | [Add files and drops copy into the job folder](07-add-files.md) | Features | #84 | 06 | todo |  |  |

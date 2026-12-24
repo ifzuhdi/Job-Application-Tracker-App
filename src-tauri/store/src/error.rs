@@ -9,7 +9,7 @@ pub enum Error {
     NoWorkingFolder,
     /// A folder with the job's name is there and belongs to no job, relative to the working
     /// folder. Nothing was saved: the user decides whether to use it.
-    SameNamed(String),
+    SameNamed(Box<crate::SameNamed>),
     /// Windows refused to make the job's folder, for this reason. Nothing was saved.
     FolderNotMade(String),
     /// The database file cannot be read. It was not touched.
@@ -32,7 +32,7 @@ impl fmt::Display for Error {
             Error::Refused(message) => f.write_str(message),
             Error::NoWorkingFolder => f.write_str("Choose your working folder first"),
             Error::FolderNotMade(reason) => write!(f, "The job folder could not be made, so nothing was saved. Windows said: {reason}"),
-            Error::SameNamed(folder) => write!(f, "{} belongs to no job", folder.replace('/', "\\")),
+            Error::SameNamed(same) => write!(f, "{} belongs to no job", same.folder.replace('/', "\\")),
             Error::Damaged => f.write_str("The database can’t be read. Nothing was changed."),
             Error::Database(e) => write!(f, "The database could not be used: {e}"),
             Error::Io(e) => write!(f, "A file could not be used: {e}"),
