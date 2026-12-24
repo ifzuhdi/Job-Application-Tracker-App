@@ -7,7 +7,6 @@ const form = (() => {
   const element = $('#form');
   const problem = $('#form-problem');
   const save = $('#save');
-  let limits = {};
   let editing = null;
   let saved = async () => {};
   let busy = false;
@@ -18,7 +17,7 @@ const form = (() => {
   function checkLengths() {
     let over = false;
     for (const input of inputs()) {
-      const limit = limits[input.name];
+      const limit = rules.limits[input.name];
       if (!limit) continue;
       const length = [...input.value.trim()].length;
       let note = input.parentElement.querySelector('.problem');
@@ -39,7 +38,7 @@ const form = (() => {
 
   function trackingHint() {
     const applied = element.elements.applied_date.value;
-    $('#tracking-hint').textContent = applied ? `applied ${applied}` : '';
+    $('#tracking-hint').textContent = [statusName(element.elements.status.value), applied && `applied ${applied}`].filter(Boolean).join(' · ');
   }
 
   function values(app) {
@@ -47,6 +46,8 @@ const form = (() => {
       job_title: app.job_title, company: app.company, city: app.city, link: app.link, notes: app.notes,
       salary: app.salary === null ? '' : String(app.salary).replace('.', ','),
       currency: app.currency,
+      status: app.status,
+      status_date: showDate(app.status_date),
       applied_date: showDate(app.applied_date),
       offer_date: showDate(app.offer_date),
     };
@@ -58,7 +59,7 @@ const form = (() => {
     problem.hidden = true;
     $('#tracking').open = false;
     $('#form-heading').textContent = app ? 'Edit application' : 'New application';
-    const shown = app ? values(app) : { applied_date: germanToday() };
+    const shown = app ? values(app) : { applied_date: germanToday(), status: 'no_answer' };
     // An imported record may use a currency that is not in the list.
     const currency = element.elements.currency;
     if (shown.currency && ![...currency.options].some((o) => o.value === shown.currency)) currency.add(new Option(shown.currency));
@@ -69,12 +70,15 @@ const form = (() => {
     element.elements.job_title.focus();
   }
 
-  const germanToday = () => new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
-
   element.addEventListener('input', () => {
     problem.hidden = true;
     checkLengths();
     trackingHint();
+  });
+
+  // A new status happened today until the user says otherwise, never on the old status's date.
+  element.elements.status.addEventListener('change', () => {
+    element.elements.status_date.value = element.elements.status.value === 'no_answer' ? '' : germanToday();
   });
 
   element.addEventListener('submit', async (event) => {
@@ -101,7 +105,8 @@ const form = (() => {
     open,
     async setUp(whenSaved) {
       saved = whenSaved;
-      limits = (await invoke('rules')).limits;
+      Object.assign(rules, await invoke('rules'));
+      element.elements.status.replaceChildren(...rules.statuses.map(([key, name]) => new Option(name, key)));
     },
   };
 })();

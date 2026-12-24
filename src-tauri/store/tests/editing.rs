@@ -14,6 +14,7 @@ fn everything() -> Fields {
         applied_date: "01.03.2026".into(),
         offer_date: "2026-03-20".into(),
         notes: "Referral from a friend".into(),
+        ..Default::default()
     }
 }
 
