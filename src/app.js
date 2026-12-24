@@ -99,4 +99,4 @@ function showUnreadable(message) {
   $('#detail').replaceChildren(h('div', { class: 'empty' }, h('h2', {}, 'Your applications could not be read'), h('p', {}, String(message))));
 }
 
-reload().catch(showUnreadable);
+start(reload).catch(showUnreadable);

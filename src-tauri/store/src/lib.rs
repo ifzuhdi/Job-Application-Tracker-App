@@ -3,10 +3,12 @@
 
 mod dates;
 mod error;
+mod folder;
 mod record;
 mod schema;
 mod store;
 
 pub use error::{Error, Result};
+pub use folder::{ExistingData, FolderPreview, Opened, Places};
 pub use record::{Application, NewApplication};
 pub use store::{Clock, Store, DATABASE_FILE};

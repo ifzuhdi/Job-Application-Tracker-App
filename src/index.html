@@ -38,6 +38,42 @@
   </form>
 </dialog>
 
+<dialog id="setup-dialog" aria-labelledby="setup-heading">
+  <h2 id="setup-heading">Choose your working folder</h2>
+  <div class="dialog-body">
+    <p class="sub">Your records and documents are saved here. You can change it later.</p>
+    <div class="field"><span id="folder-label">Suggested folder</span>
+      <div class="pick-row">
+        <span id="picked" class="path"></span>
+        <button type="button" id="pick">Choose…</button>
+      </div>
+    </div>
+    <p id="note-subfolder" role="status" class="note" hidden></p>
+    <p id="note-existing" role="status" class="note" hidden></p>
+    <p id="note-synced" role="alert" class="note warn" hidden></p>
+    <p id="setup-problem" role="alert" class="problem" hidden></p>
+    <ul id="tree" class="tree">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span id="tree-root"></span></li>
+      <li class="child"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Tracker Data</span><span class="what">Records, documents and backups</span></li>
+      <li class="child"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Job</span><span class="what">One folder per job, as Company name › [City] Job name. Filled in a later version</span></li>
+    </ul>
+  </div>
+  <div class="dialog-buttons"><button type="button" id="use-folder" class="primary">Use this folder</button></div>
+</dialog>
+
+<dialog id="missing-dialog" role="alertdialog" aria-labelledby="missing-heading">
+  <h2 id="missing-heading">Your working folder can’t be found</h2>
+  <div class="dialog-body">
+    <span id="missing-path" class="path"></span>
+    <p class="sub">The drive may be unplugged, or the folder renamed. No empty list was made in its place.</p>
+  </div>
+  <div class="dialog-buttons">
+    <button type="button" id="missing-choose">Choose folder</button>
+    <button type="button" id="missing-retry" class="primary">Try again</button>
+  </div>
+</dialog>
+
+<script src="setup.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

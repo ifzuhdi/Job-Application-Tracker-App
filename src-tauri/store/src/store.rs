@@ -10,6 +10,12 @@ pub type Clock = Box<dyn Fn() -> DateTime<Utc> + Send>;
 
 pub const DATABASE_FILE: &str = "tracker.db";
 
+impl std::fmt::Debug for Store {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Store")
+    }
+}
+
 pub struct Store {
     db: Connection,
     clock: Clock,
@@ -68,4 +74,15 @@ fn application(row: &Row) -> rusqlite::Result<Application> {
         created_at: row.get("created_at")?,
         updated_at: row.get("updated_at")?,
     })
+}
+
+/// How many applications a database holds and when it last changed, without writing to it.
+pub(crate) fn summary(database: &Path) -> Option<(usize, Option<String>)> {
+    let db = Connection::open_with_flags(database, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
+    db.query_row("SELECT COUNT(*), MAX(updated_at) FROM applications", [], |row| {
+        let count: i64 = row.get(0)?;
+        let changed: Option<String> = row.get(1)?;
+        Ok((count as usize, changed.as_deref().and_then(dates::day_of)))
+    })
+    .ok()
 }
