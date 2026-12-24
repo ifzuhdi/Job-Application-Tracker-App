@@ -14,10 +14,15 @@ fn export(dir: &tempfile::TempDir, store: &Store) -> String {
     fs::read_to_string(file).unwrap()
 }
 
-const HEAD: &str = "\u{feff}sep=;\nJob name;Company;Location;Status;Status date;Salary;Currency;Issued date;Applied date;Link;Resume;Cover letter;Job offer;Notes\n";
+/// A cell as the export writes it: quoted when it holds a separator.
+fn cell(text: &str) -> String {
+    if text.contains(';') { format!("\"{text}\"") } else { text.to_string() }
+}
+
+const HEAD: &str = "\u{feff}sep=;\nJob name;Company;Location;Status;Status date;Salary;Currency;Issued date;Applied date;Link;Folder;Notes\n";
 
 #[test]
-fn the_export_has_the_old_apps_columns_in_the_order_applications_were_added() {
+fn the_export_has_one_row_per_job_with_its_folder_in_the_order_they_were_added() {
     let dir = tempdir().unwrap();
     let mut store = store_in(&dir);
     let first = store
@@ -36,19 +41,23 @@ fn the_export_has_the_old_apps_columns_in_the_order_applications_were_added() {
             ..Default::default()
         })
         .unwrap();
-    let data = dir.path().join("Tracker Data");
-    old_attached(&data, &first.id, "resume", "Resume.pdf");
-    old_attached(&data, &first.id, "cover_letter", "Letter.pdf");
-    old_attached(&data, &first.id, "certificate", "Degree.pdf");
+    // Files attached in the app before folders are not columns any more.
+    old_attached(&dir.path().join("Tracker Data"), &first.id, "resume", "Resume.pdf");
     // Added later but applied earlier: still the second row. No salary, so no currency.
-    store.create(Fields { job_title: "Buyer".into(), applied_date: "01.01.2026".into(), currency: "CHF".into(), ..rest() }).unwrap();
+    let second = store.create(Fields { job_title: "Buyer".into(), applied_date: "01.01.2026".into(), currency: "CHF".into(), ..rest() }).unwrap();
+    // An older job saved before every job had a folder: the column stays empty.
+    without_folder(&dir, &second.id);
+    let folder = dir.path().join(first.folder.unwrap().replace('/', "\\")).display().to_string();
 
     assert_eq!(
         export(&dir, &store),
         format!(
             "{HEAD}{}\n{}\n",
-            "Optics Engineer (m/w/d);\"Northwind; Robotics\";München;Interview 1;2026-03-04;62000.5;EUR;2026-02-01;2026-02-03;https://example.com/a;Resume.pdf;Letter.pdf;;\"Said \"\"soon\"\". Call again\"",
-            "Buyer;Northwind Robotics;;No answer;;;;;2026-01-01;;;;;",
+            format!(
+                "Optics Engineer (m/w/d);\"Northwind; Robotics\";München;Interview 1;2026-03-04;62000.5;EUR;2026-02-01;2026-02-03;https://example.com/a;{};\"Said \"\"soon\"\". Call again\"",
+                cell(&folder)
+            ),
+            "Buyer;Northwind Robotics;;No answer;;;;;2026-01-01;;;",
         )
     );
 }
@@ -57,7 +66,7 @@ fn the_export_has_the_old_apps_columns_in_the_order_applications_were_added() {
 fn text_a_spreadsheet_would_run_as_a_formula_is_escaped() {
     let dir = tempdir().unwrap();
     let mut store = store_in(&dir);
-    store
+    let app = store
         .create(Fields {
             job_title: "=HYPERLINK(\"x\")".into(),
             company: "+49 Labs".into(),
@@ -67,10 +76,12 @@ fn text_a_spreadsheet_would_run_as_a_formula_is_escaped() {
             ..Default::default()
         })
         .unwrap();
+    // Without a folder, so the row is only the typed text.
+    without_folder(&dir, &app.id);
 
     let row = export(&dir, &store).lines().last().unwrap().to_string();
 
-    assert_eq!(row, "\"'=HYPERLINK(\"\"x\"\")\";'+49 Labs;'-Ost;No answer;;;;;2026-01-01;;;;;'@here");
+    assert_eq!(row, "\"'=HYPERLINK(\"\"x\"\")\";'+49 Labs;'-Ost;No answer;;;;;2026-01-01;;;'@here");
 }
 
 #[test]

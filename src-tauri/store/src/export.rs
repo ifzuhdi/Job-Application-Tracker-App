@@ -5,9 +5,9 @@ use std::path::Path;
 
 use crate::{Application, Result, Store, STATUSES};
 
-const HEAD: [&str; 14] = [
+const HEAD: [&str; 12] = [
     "Job name", "Company", "Location", "Status", "Status date", "Salary", "Currency",
-    "Issued date", "Applied date", "Link", "Resume", "Cover letter", "Job offer", "Notes",
+    "Issued date", "Applied date", "Link", "Folder", "Notes",
 ];
 
 impl Store {
@@ -20,7 +20,12 @@ impl Store {
         let added = self.ids_as_added()?;
         apps.sort_by_key(|app| added.iter().position(|id| *id == app.id));
         for app in &apps {
-            text.push_str(&row(app));
+            // The job folder in full, as Explorer shows it; empty for an older job without one.
+            let folder = match (&app.folder, self.working()) {
+                (Some(folder), Some(working)) => working.join(folder.replace('/', "\\")).display().to_string(),
+                _ => String::new(),
+            };
+            text.push_str(&row(app, &folder));
             text.push('\n');
         }
         fs::write(destination, text)?;
@@ -34,9 +39,8 @@ impl Store {
     }
 }
 
-fn row(app: &Application) -> String {
+fn row(app: &Application, folder: &str) -> String {
     let status = STATUSES.iter().find(|(key, _)| *key == app.status).map_or(app.status.as_str(), |(_, name)| name);
-    let document = |kind: &str| app.documents.iter().find(|d| d.kind == kind).map_or("", |d| d.name.as_str());
     let date = |date: &Option<String>| date.clone().unwrap_or_default();
     let salary = app.salary.map(|salary| salary.to_string()).unwrap_or_default();
     // A currency without an amount says nothing.
@@ -54,9 +58,7 @@ fn row(app: &Application) -> String {
         &date(&app.offer_date),
         &date(&app.applied_date),
         &app.link,
-        document("resume"),
-        document("cover_letter"),
-        document("posting"),
+        folder,
         &notes,
     ]
     .map(cell)
