@@ -85,7 +85,7 @@ impl Store {
         for app in &mut apps {
             app.documents = documents.remove(&app.id).unwrap_or_default();
             app.events = events.remove(&app.id).unwrap_or_default();
-            self.count_waiting(app);
+            self.derive(app);
         }
         Ok(apps)
     }
@@ -102,6 +102,7 @@ impl Store {
         };
         apply(&mut app, fields)?;
         app.applied_date.get_or_insert_with(|| dates::today(now));
+        date_status(&mut app, now);
         // One transaction, so a failure never leaves a half-made record.
         let change = self.db.transaction()?;
         insert(&change, &app)?;
@@ -115,46 +116,87 @@ impl Store {
     /// Replaces every field the form holds.
     pub fn update(&mut self, id: &str, fields: Fields) -> Result<Application> {
         let mut app = self.get(id)?;
-        let before = app.status.clone();
+        let (before, dated) = (app.status.clone(), app.status_date.clone());
         apply(&mut app, fields)?;
         let now = (self.outside.clock)();
         app.updated_at = stamp(now);
+        let chosen = app.status != before;
+        if chosen {
+            date_status(&mut app, now);
+        }
+        // A date cleared or changed for the same status is a change to the timeline.
+        let redated = !chosen && app.status != "no_answer" && app.status_date != dated;
+        let cleared = redated && app.status_date.is_none();
+        let entry = dating(&app.events, &before, dated.as_deref()).filter(|_| redated).map(|e| e.id.clone());
+        if cleared {
+            app.events.retain(|e| Some(&e.id) != entry.as_ref());
+            follow_timeline(&mut app);
+        }
         let change = self.db.transaction()?;
         write(&change, &app)?;
-        if app.status != before {
-            add_event(&change, id, &app.status, app.status_date.as_deref(), "", now)?;
+        match &entry {
+            Some(event) if cleared => {
+                change.execute("DELETE FROM events WHERE id = ?1", params![event])?;
+            }
+            Some(event) => {
+                change.execute("UPDATE events SET date = ?2 WHERE id = ?1", params![event, app.status_date])?;
+            }
+            None if chosen || (redated && !cleared) => {
+                add_event(&change, id, &app.status, app.status_date.as_deref(), "", now)?;
+            }
+            None => {}
         }
         change.commit()?;
         self.get(id)
     }
 
-    /// Sets the status on a date (today when empty) and records it in the timeline.
+    /// Sets the status on a date (today when empty) and records it in the timeline. Setting the
+    /// status the job already has corrects the entry that dates it instead of adding one.
     pub fn set_status(&mut self, id: &str, status: &str, date: &str, note: &str) -> Result<Application> {
         let status = checks::status(status)?;
         let date = checks::date("status date", date)?;
-        let note = checks::text("note", "note", note)?;
+        let mut note = checks::text("note", "note", note)?;
         let mut app = self.get(id)?;
         let now = (self.outside.clock)();
-        let date = date.unwrap_or_else(|| dates::today(now));
         // Choosing "No answer" again is not a change.
         let records = status != "no_answer" || app.status != "no_answer";
+        let entry = dating(&app.events, status, app.status_date.as_deref()).filter(|_| app.status == status).cloned();
+        // A blank date keeps the one the entry has.
+        let date = date.or_else(|| entry.as_ref().map(|e| e.date.clone())).unwrap_or_else(|| dates::today(now));
+        // The screen edits a note in one line, which drops its line breaks.
+        if let Some(kept) = entry.as_ref().map(|e| &e.note).filter(|kept| kept.replace(['\r', '\n'], "").trim() == note) {
+            note = kept.clone();
+        }
         app.status = status.into();
         app.status_date = (status != "no_answer").then(|| date.clone());
         app.updated_at = stamp(now);
         let change = self.db.transaction()?;
         write(&change, &app)?;
         if records {
-            add_event(&change, id, status, Some(&date), &note, now)?;
+            match entry {
+                Some(entry) => {
+                    change.execute("UPDATE events SET date = ?2, note = ?3 WHERE id = ?1", params![entry.id, date, note])?;
+                }
+                None => add_event(&change, id, status, Some(&date), &note, now)?,
+            }
         }
         change.commit()?;
         self.get(id)
     }
 
+    /// Removes a timeline entry. Where it dated the current status, the status follows
+    /// what is left in the timeline.
     pub fn remove_event(&mut self, id: &str, event: &str) -> Result<Application> {
-        let now = stamp((self.outside.clock)());
+        let mut app = self.get(id)?;
+        let current = app.status_event.as_deref() == Some(event);
+        app.events.retain(|e| e.id != event);
+        if current {
+            follow_timeline(&mut app);
+        }
+        app.updated_at = stamp((self.outside.clock)());
         let change = self.db.transaction()?;
         change.execute("DELETE FROM events WHERE id = ?1 AND application_id = ?2", params![event, id])?;
-        change.execute("UPDATE applications SET updated_at = ?2 WHERE id = ?1", params![id, now])?;
+        write(&change, &app)?;
         change.commit()?;
         self.get(id)
     }
@@ -188,7 +230,7 @@ impl Store {
             .ok_or_else(gone)?;
         app.events = self.events(Some(id))?.remove(id).unwrap_or_default();
         app.documents = self.documents(Some(id))?.remove(id).unwrap_or_default();
-        self.count_waiting(&mut app);
+        self.derive(&mut app);
         Ok(app)
     }
 
@@ -229,13 +271,35 @@ impl Store {
         Ok(documents)
     }
 
-    fn count_waiting(&self, app: &mut Application) {
+    /// Fills what is worked out from a record rather than stored in it.
+    fn derive(&self, app: &mut Application) {
+        app.status_event = dating(&app.events, &app.status, app.status_date.as_deref()).map(|e| e.id.clone());
         app.waiting_days = app
             .applied_date
             .as_deref()
             .filter(|_| app.status == "no_answer")
             .and_then(|applied| dates::days_between(applied, &dates::today((self.outside.clock)())));
     }
+}
+
+/// The entry that dates `status`: the one on `date`, or else its newest.
+fn dating<'a>(events: &'a [Event], status: &str, date: Option<&str>) -> Option<&'a Event> {
+    // The last of the equally good ones wins, which is the newest.
+    events.iter().filter(|e| e.status == status).max_by_key(|e| date == Some(e.date.as_str()))
+}
+
+/// A status chosen without a date happened today, as its timeline entry says.
+fn date_status(app: &mut Application, now: DateTime<Utc>) {
+    if app.status != "no_answer" {
+        app.status_date.get_or_insert_with(|| dates::today(now));
+    }
+}
+
+/// Takes the status and its date from the newest timeline entry, if any is left.
+fn follow_timeline(app: &mut Application) {
+    let newest = app.events.last();
+    app.status = newest.map_or("no_answer", |e| &e.status).to_string();
+    app.status_date = newest.filter(|e| e.status != "no_answer").map(|e| e.date.clone());
 }
 
 /// Adds a timeline entry dated `date`, or today.
@@ -332,7 +396,9 @@ fn application(row: &Row) -> rusqlite::Result<Application> {
         link: row.get("link")?,
         salary: row.get("salary")?,
         offer_date: row.get("offer_date")?,
-        status_date: row.get("status_date")?,
+        // An imported record may hold an empty date, which is none.
+        status_date: row.get::<_, Option<String>>("status_date")?.filter(|date| !date.trim().is_empty()),
+        status_event: None,
         waiting_days: None,
         events: Vec::new(),
         documents: Vec::new(),

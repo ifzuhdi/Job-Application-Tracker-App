@@ -31,17 +31,31 @@ function replace(app) {
   render();
 }
 
+/** What a date box was opened from: once this changes, the box is out of date. */
+const timelineOf = (app) => JSON.stringify([app.status, app.status_date, app.events]);
+
+/** What the date and note box starts with after `key` is pressed, or null for no box. */
+function pendingChoice(app, key, pending) {
+  if (key === app.status) {
+    if (key === 'no_answer') return null;
+    // The status the job already has: its date and note, to correct.
+    const entry = app.events.find((e) => e.id === app.status_event);
+    return { id: app.id, status: key, date: entry ? showDate(entry.date) : germanToday(), note: entry?.note ?? '', from: timelineOf(app) };
+  }
+  // What was typed for another new status is kept; the current status's own date is not.
+  const typed = pending && pending.status !== app.status ? pending : null;
+  return { id: app.id, status: key, date: typed?.date ?? germanToday(), note: typed?.note ?? '', from: timelineOf(app) };
+}
+
 function statusSection(app) {
   // A choice not yet saved belongs to one application only.
-  const pending = state.pending?.id === app.id ? state.pending : null;
+  const pending = state.pending?.id === app.id && state.pending.from === timelineOf(app) ? state.pending : null;
   const shown = pending?.status ?? app.status;
   const section = h('section', { 'aria-label': 'Status' },
     h('div', { class: 'statuses' }, rules.statuses.map(([key, name]) => h('button', {
       type: 'button', 'aria-pressed': String(key === shown), style: key === shown ? `color: ${statusColor(key)}` : null,
       onclick: () => {
-        state.pending = key === app.status
-          ? null
-          : { id: app.id, status: key, date: pending?.date ?? germanToday(), note: pending?.note ?? '' };
+        state.pending = pendingChoice(app, key, pending);
         render();
         $('.pending input')?.focus();
       },
@@ -50,7 +64,7 @@ function statusSection(app) {
 
   const date = h('input', { 'aria-label': 'Date of this status', value: pending.date, class: 'date', oninput: () => { pending.date = date.value; } });
   const note = h('input', { 'aria-label': 'Note', value: pending.note, placeholder: 'Add a note (optional)', class: 'note-input', oninput: () => { pending.note = note.value; } });
-  const save = h('button', { type: 'submit', class: 'strong' }, 'Save status');
+  const save = h('button', { type: 'submit', class: 'strong' }, pending.status === app.status ? 'Save date' : 'Save status');
   const problem = h('p', { class: 'problem', role: 'alert', hidden: true });
   section.append(h('form', {
     class: 'pending',

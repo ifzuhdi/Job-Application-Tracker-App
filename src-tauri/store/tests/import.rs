@@ -433,3 +433,74 @@ fn the_same_file_added_under_another_kind_arrives() {
     assert_eq!(report.pdfs, 1);
     assert_eq!(documents(&by_id(&store, "app-1")), [("resume", "Resume.pdf"), ("certificate", "Resume.pdf")]);
 }
+
+#[test]
+fn a_removed_date_is_not_brought_back_by_importing_again() {
+    let dir = tempdir().unwrap();
+    let mut first = record("app-1", "Buyer", vec![]);
+    first["status"] = json!("rejected");
+    first["status_date"] = json!("2026-01-20");
+    first["events"] = json!([event("ev-1", "rejected", "2026-01-20")]);
+    let old = old_app(&dir, vec![first], &[]);
+    let mut store = new_store(&dir);
+    store.import(&old).unwrap();
+    store.remove_event("app-1", "ev-1").unwrap();
+
+    store.import(&old).unwrap();
+
+    let app = by_id(&store, "app-1");
+    assert_eq!((app.status.as_str(), app.events.len()), ("no_answer", 0));
+}
+
+/// The old app, and this one before the status followed the timeline, could leave a status
+/// with no entry behind it.
+#[test]
+fn a_status_left_without_its_date_gets_one_when_set_again() {
+    let dir = tempdir().unwrap();
+    let mut stuck = record("app-1", "Buyer", vec![]);
+    stuck["status"] = json!("rejected");
+    let old = old_app(&dir, vec![stuck], &[]);
+    let mut store = new_store(&dir);
+    store.import(&old).unwrap();
+
+    let app = store.set_status("app-1", "rejected", "20.01.2026", "").unwrap();
+
+    assert_eq!(app.status_date.as_deref(), Some("2026-01-20"));
+    let history: Vec<_> = app.events.iter().map(|e| (e.status.as_str(), e.date.as_str())).collect();
+    assert_eq!(history, [("rejected", "2026-01-20")]);
+}
+
+#[test]
+fn an_empty_imported_status_date_is_not_a_cleared_one() {
+    let dir = tempdir().unwrap();
+    let mut first = record("app-1", "Buyer", vec![]);
+    first["status"] = json!("rejected");
+    first["status_date"] = json!("");
+    first["events"] = json!([event("ev-1", "rejected", "2026-01-20")]);
+    let old = old_app(&dir, vec![first], &[]);
+    let mut store = new_store(&dir);
+    store.import(&old).unwrap();
+
+    let form = tracker_store::Fields { status: "rejected".into(), notes: "Asked again".into(), ..titled("Buyer") };
+    let app = store.update("app-1", form).unwrap();
+
+    assert_eq!((app.status.as_str(), app.events.len()), ("rejected", 1));
+}
+
+/// The screen edits a note in one line, so the line breaks of an imported one never arrive.
+#[test]
+fn correcting_a_date_keeps_the_line_breaks_of_a_note() {
+    let dir = tempdir().unwrap();
+    let mut first = record("app-1", "Buyer", vec![]);
+    first["status"] = json!("rejected");
+    let mut noted = event("ev-1", "rejected", "2026-01-20");
+    noted["note"] = json!("By mail.\nAsk in May.");
+    first["events"] = json!([noted]);
+    let old = old_app(&dir, vec![first], &[]);
+    let mut store = new_store(&dir);
+    store.import(&old).unwrap();
+
+    let app = store.set_status("app-1", "rejected", "21.01.2026", "By mail.Ask in May.").unwrap();
+
+    assert_eq!(app.events[0].note, "By mail.\nAsk in May.");
+}

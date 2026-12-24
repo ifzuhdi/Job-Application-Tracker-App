@@ -30,7 +30,7 @@ fn filled() -> (TempDir, Store) {
     add(&mut s, "Buyer", "cedar", "Köln", "interview_1", "03.02.2026", "", "");
     // A new application is dated today, so the date is cleared afterwards.
     let id = s.list().unwrap().into_iter().find(|a| a.job_title == "Architect").unwrap().id;
-    let cleared = Fields { job_title: "Architect".into(), company: "Brook AG".into(), city: "Bremen".into(), salary: "70000".into(), ..Default::default() };
+    let cleared = Fields { job_title: "Architect".into(), company: "Brook AG".into(), city: "Bremen".into(), salary: "70000".into(), status_date: "05.03.2026".into(), ..Default::default() };
     s.update(&id, cleared).unwrap();
     (dir, s)
 }
