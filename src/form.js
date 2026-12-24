@@ -48,12 +48,14 @@ const form = (() => {
       currency: app.currency,
       status: app.status,
       status_date: showDate(app.status_date),
+      profile: app.profile, tasks: app.tasks, quals: app.quals,
       applied_date: showDate(app.applied_date),
       offer_date: showDate(app.offer_date),
     };
   }
 
-  function open(app) {
+  /** `field` names the input to start in; the job title otherwise. */
+  function open(app, field = 'job_title') {
     editing = app?.id ?? null;
     element.reset();
     problem.hidden = true;
@@ -67,7 +69,7 @@ const form = (() => {
     checkLengths();
     trackingHint();
     dialog.showModal();
-    element.elements.job_title.focus();
+    element.elements[field].focus();
   }
 
   element.addEventListener('input', () => {

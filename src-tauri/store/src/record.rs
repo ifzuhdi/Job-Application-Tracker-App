@@ -22,6 +22,12 @@ pub struct Application {
     /// `YYYY-MM-DD`
     pub offer_date: Option<String>,
     pub notes: String,
+    /// Company profile, in paragraphs.
+    pub profile: String,
+    /// Tasks, one per line.
+    pub tasks: String,
+    /// Qualifications, one per line.
+    pub quals: String,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -63,4 +69,7 @@ pub struct Fields {
     /// Empty keeps the status as it is.
     pub status: String,
     pub status_date: String,
+    pub profile: String,
+    pub tasks: String,
+    pub quals: String,
 }
