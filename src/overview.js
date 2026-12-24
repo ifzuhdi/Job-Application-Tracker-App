@@ -169,6 +169,57 @@ const overview = (() => {
       h('span', { class: 'note-line' }, 'No reply: no answer after 60 days. The status stays as it is'));
   }
 
+  /** Applications per business day as one horizontal box, on one scale for every period. */
+  function boxSection(figures) {
+    const box = figures.per_day;
+    const periodName = PERIODS.find(([key]) => key === period)[1];
+    const head = h('div', { class: 'section-head' }, h('h3', {}, 'Per business day'), h('span', { class: 'note-line' }, `${periodName}, as chosen above`));
+    if (!box.business_days) {
+      return h('section', { class: 'ov-box', 'aria-label': 'Per business day' }, head,
+        h('p', { class: 'sub' }, 'No business days with applications yet.'));
+    }
+    const number = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+    const summary = box.business_days === 1
+      ? `1 business day so far: ${plural(box.median, 'application')}`
+      : box.high === 0
+        ? `Most business days had no application. Median ${number(box.median)}`
+        : `Half of your business days had ${number(box.low)} to ${number(box.high)} applications. Median ${number(box.median)}`;
+    const top = Math.max(box.busiest, 1);
+    const at = (n) => `${((n / top) * 100).toFixed(2)}%`;
+    const step = Math.ceil(top / 8);
+    const ticks = [];
+    for (let n = 0; n <= top; n += step) ticks.push(n);
+    if (ticks.at(-1) !== top) ticks.push(top);
+    const dayWord = (n) => (n === 1 ? 'day' : 'days');
+    const marks = [
+      h('div', { class: 'bp-whisker', style: `left: ${at(box.whisker_low)}; width: ${at(box.whisker_high - box.whisker_low)}` }),
+      h('div', { class: 'bp-cap', style: `left: ${at(box.whisker_low)}` }),
+      h('div', { class: 'bp-cap', style: `left: ${at(box.whisker_high)}` }),
+      h('div', { class: 'bp-box', style: `left: ${at(box.low)}; width: max(2px, ${at(box.high - box.low)})` }),
+      h('div', { class: 'bp-median', style: `left: ${at(box.median)}` }),
+      ...box.outliers.map((o) => h('div', { class: 'bp-dot', style: `left: ${at(o.count)}`, title: `${o.days} ${dayWord(o.days)} with ${o.count}` })),
+    ];
+    const tip = h('div', { class: 'bp-tip', role: 'tooltip', hidden: true },
+      h('span', {}, `Median ${number(box.median)}`),
+      h('span', {}, `Middle half ${number(box.low)} to ${number(box.high)}`),
+      h('span', {}, `Whiskers ${box.whisker_low} to ${box.whisker_high}`),
+      box.outliers.map((o) => h('span', {}, `${o.days} ${dayWord(o.days)} with ${o.count}`)));
+    const weekend = box.weekend ? `${box.weekend} sent on weekends, not in the box` : 'none sent on weekends';
+    return h('section', { class: 'ov-box', 'aria-label': 'Per business day' }, head,
+      h('div', {
+        class: 'bp', onmouseenter: () => { tip.hidden = false; }, onmouseleave: () => { tip.hidden = true; },
+      },
+      h('span', { class: 'note-line' }, summary),
+      h('div', { class: 'bp-row' },
+        h('div', { class: 'bp-plot' },
+          h('div', { class: 'bp-marks', role: 'img', 'aria-label': `${periodName}. ${summary}` }, marks),
+          h('div', { class: 'bp-axis', 'aria-hidden': 'true' }, ticks.map((n) => h('span', { style: `left: ${at(n)}` }, String(n))))),
+        h('div', { class: 'bp-median-label' }, 'Median · ', h('b', {}, number(box.median)))),
+      h('span', { class: 'note-line' },
+        `Applications per day, Monday to Friday · ${plural(box.business_days, 'business day')} · ${box.with_none} with none · ${weekend}`),
+      tip));
+  }
+
   function waitsSection(figures) {
     const byId = new Map(state.apps.map((app) => [app.id, app]));
     const rows = figures.waits.map((wait, i) => {
@@ -225,7 +276,7 @@ const overview = (() => {
       return;
     }
     $('#detail').replaceChildren(h('div', { class: 'overview' },
-      header(figures), calendar(figures), flowsSection(figures), pickedList(), waitsSection(figures)));
+      header(figures), calendar(figures), flowsSection(figures), pickedList(), waitsSection(figures), boxSection(figures)));
   }
 
   return {
