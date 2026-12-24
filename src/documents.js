@@ -164,21 +164,28 @@ function noFolderSection(app) {
 
 /* Dropping files from Explorer. The window reports the paths and where they are over. */
 
+/** What a drop on each kind of drop place does, by its data-drop. Other screens add theirs. */
+const dropPlaces = {
+  job: (target, paths) => state.selected && addFiles(state.selected, paths),
+};
+
 let dragged = 0;
 window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(({ payload }) => {
-  const over = document.querySelector('[data-drop].dropping');
-  over?.classList.remove('dropping');
-  // A dialog has its own drop places; the job page takes drops only when none is open.
-  if (payload.type === 'leave' || document.querySelector('dialog[open]')) return;
+  document.querySelector('[data-drop].dropping')?.classList.remove('dropping');
+  if (payload.type === 'leave') return;
   if (payload.type === 'enter') dragged = payload.paths.length;
   const ratio = window.devicePixelRatio;
-  const target = document.elementFromPoint(payload.position.x / ratio, payload.position.y / ratio)?.closest('[data-drop="job"]');
-  if (!target || !state.selected) return;
+  const target = document.elementFromPoint(payload.position.x / ratio, payload.position.y / ratio)?.closest('[data-drop]');
+  // While a dialog is open, only its own drop places take files.
+  const dialog = document.querySelector('dialog[open]');
+  if (!target || (dialog && !dialog.contains(target)) || !dropPlaces[target.dataset.drop]) return;
   if (payload.type === 'drop') {
-    addFiles(state.selected, payload.paths);
-  } else {
-    target.classList.add('dropping');
-    const label = target.querySelector('.drop-strip .ready');
-    if (label) label.textContent = `Drop to copy ${dragged} ${dragged === 1 ? 'file' : 'files'} into this folder`;
+    dropPlaces[target.dataset.drop](target, payload.paths);
+    return;
   }
+  target.classList.add('dropping');
+  const files = `${dragged} ${dragged === 1 ? 'file' : 'files'}`;
+  const ready = target.querySelector('.ready');
+  if (ready && target.dataset.drop === 'job') ready.textContent = `Drop to copy ${files} into this folder`;
+  if (ready && target.dataset.drop === 'template') ready.textContent = `Drop to add ${files} to ${target.dataset.label}`;
 });

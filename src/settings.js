@@ -49,8 +49,60 @@
     dialog.querySelectorAll('[data-view]').forEach((part) => { part.hidden = part.dataset.view !== name; });
   }
 
+  /** The templates by category, each with Add files and a drop place, each file with Remove. */
+  async function showTemplates() {
+    const groups = $('#template-groups');
+    note('#templates-problem', '');
+    let templates;
+    try {
+      templates = await invoke('templates');
+    } catch (message) {
+      note('#templates-problem', String(message));
+      return groups.replaceChildren();
+    }
+    groups.replaceChildren(...templates.groups.map((group) => h('div', { class: 'template-group', 'data-drop': 'template', 'data-category': group.key, 'data-label': group.label },
+      h('div', { class: 'template-group-head' },
+        h('span', {}, group.label),
+        h('button', { type: 'button', class: 'quiet', onclick: async () => addTemplates(group.key, await invoke('pick_files')) }, 'Add files')),
+      group.files.map((file) => h('div', { class: 'template-row' },
+        h('span', { class: 'file-name', title: file.name }, file.name),
+        h('span', { class: 'file-info' }, showSize(file.size)),
+        h('button', { type: 'button', class: 'quiet', onclick: () => removeTemplate(group.key, file.name) }, 'Remove'))),
+      // A filled category shows this line only while files are dragged over it.
+      h('div', { class: group.files.length ? 'template-empty filled' : 'template-empty' },
+        h('span', { class: 'idle' }, 'No files yet. Add them, or drop them here.'),
+        h('span', { class: 'ready' }, `Drop to add to ${group.label}`)))));
+  }
+
+  async function addTemplates(category, paths) {
+    if (!paths.length) return;
+    try {
+      const result = await invoke('add_templates', { category, paths });
+      await showTemplates();
+      const numbered = result.copied.filter((c) => c.numbered).map((c) => `${c.from} was already there, so the new one is ${c.name}.`);
+      if (numbered.length || result.skipped.length) {
+        const skipped = result.skipped.length ? [`Only files are copied, so this was left out: ${result.skipped.join(', ')}.`] : [];
+        note('#templates-problem', [...numbered, ...skipped].join(' '));
+      }
+    } catch (message) {
+      note('#templates-problem', String(message));
+    }
+  }
+  dropPlaces.template = (target, paths) => addTemplates(target.dataset.category, paths);
+
+  async function removeTemplate(category, name) {
+    try {
+      await invoke('remove_template', { category, name });
+      await showTemplates();
+    } catch (message) {
+      await showTemplates();
+      note('#templates-problem', String(message));
+    }
+  }
+
   async function home() {
     show('home');
+    showTemplates();
     note('#theme-problem', '');
     from = await invoke('working_folder');
     $('#current-folder').textContent = from;
@@ -166,6 +218,7 @@
   invoke('theme').then(showTheme);
   dialog.querySelectorAll('input[name="theme"]').forEach((radio) => radio.addEventListener('change', () => chooseTheme(radio.value)));
   $('#to-choose').addEventListener('click', choose);
+  $('#open-templates').addEventListener('click', () => invoke('open_templates').catch((message) => note('#templates-problem', String(message))));
   // Saving a job asked for a working folder: straight to changing it, over the form.
   $('#no-working-choose').addEventListener('click', async () => {
     $('#no-working-dialog').close();

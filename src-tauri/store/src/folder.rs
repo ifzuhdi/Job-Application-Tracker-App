@@ -184,7 +184,7 @@ impl Places {
         }
         for entry in fs::read_dir(picked)? {
             let name = entry?.file_name().to_string_lossy().to_lowercase();
-            if name != JOB.to_lowercase() && name != "desktop.ini" {
+            if name != JOB.to_lowercase() && name != TEMPLATES.to_lowercase() && name != "desktop.ini" {
                 return Ok(false);
             }
         }
@@ -196,6 +196,7 @@ impl Places {
         let folder = self.preview(picked)?.working_folder;
         let store = Store::open(&folder.join(DATA), outside)?;
         fs::create_dir_all(folder.join(JOB))?;
+        crate::templates::make_templates(&folder)?;
         self.remember(&folder)?;
         Ok(store)
     }
