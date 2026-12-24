@@ -220,7 +220,7 @@
 <dialog id="setup-dialog" aria-labelledby="setup-heading">
   <h2 id="setup-heading">Choose your working folder</h2>
   <div class="dialog-body">
-    <p class="sub">Your records and documents are saved here. You can change it later.</p>
+    <p class="sub">Your records and job folders are kept here. You can change it later.</p>
     <div class="field"><span id="folder-label">Suggested folder</span>
       <div class="pick-row">
         <span id="picked" class="path"></span>
@@ -233,35 +233,11 @@
     <p id="setup-problem" role="alert" class="problem" hidden></p>
     <ul class="tree">
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span id="tree-root"></span></li>
-      <li class="child"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Tracker Data</span><span class="what">Records, documents and backups</span></li>
-      <li class="child"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Job</span><span class="what">One folder per job, as Company name › [City] Job name. Filled in a later version</span></li>
+      <li class="child"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Tracker Data</span><span class="what">Records and backups</span></li>
+      <li class="child"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Job</span><span class="what">One folder per job, as Company › [City] Job title</span></li>
     </ul>
   </div>
   <div class="dialog-buttons"><button type="button" id="use-folder" class="primary">Use this folder</button></div>
-</dialog>
-
-<dialog id="bring-dialog" aria-labelledby="bring-heading">
-  <h2 id="bring-heading">Bring your applications</h2>
-  <div class="dialog-body">
-    <p class="sub">Choose the data folder of your old tracker. Everything is copied, and the old app and its files stay as they are.</p>
-    <p id="bring-problem" role="alert" class="problem" hidden></p>
-    <p id="bring-busy" role="status" class="sub" hidden>Importing…</p>
-  </div>
-  <div class="dialog-buttons">
-    <button type="button" id="bring-back" class="first">Back</button>
-    <button type="button" id="bring-skip">Start with an empty list</button>
-    <button type="button" id="bring-choose" class="primary">Choose old data folder</button>
-  </div>
-</dialog>
-
-<dialog id="report-dialog" aria-labelledby="report-heading">
-  <h2 id="report-heading">Import finished</h2>
-  <div class="dialog-body">
-    <p id="report-summary" class="sub"></p>
-    <h3 id="report-count"></h3>
-    <ul id="report-list" class="report"></ul>
-  </div>
-  <div class="dialog-buttons"><button type="button" class="primary" data-close>Done</button></div>
 </dialog>
 
 <dialog id="settings-dialog" aria-labelledby="settings-heading">
@@ -283,13 +259,6 @@
         <span id="current-folder" class="path"></span>
         <span class="sub">Holds Tracker Data and Job.</span>
         <div><button type="button" id="to-choose">Change folder</button></div>
-      </section>
-      <section class="setting">
-        <h3>Old app</h3>
-        <span class="sub">Adds what is new there. Applications you edited here are kept.</span>
-        <p id="import-problem" role="alert" class="problem" hidden></p>
-        <p id="import-busy" role="status" class="sub" hidden>Importing…</p>
-        <div><button type="button" id="import-again">Import again</button></div>
       </section>
       <section class="setting">
         <h3>Backups</h3>
@@ -402,7 +371,6 @@
 </dialog>
 
 <script src="dom.js"></script>
-<script src="import.js"></script>
 <script src="setup.js"></script>
 <script src="form.js"></script>
 <script src="documents.js"></script>

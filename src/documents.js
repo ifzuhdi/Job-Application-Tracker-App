@@ -1,8 +1,6 @@
 'use strict';
 
-/* "What you sent": the resume, cover letter and certificates of one application. */
-
-const SLOTS = ['resume', 'cover_letter', 'certificate'];
+/* The job folder of one application. The app lists and opens what is in it. */
 
 const showSize = (bytes) => (bytes < 1024 * 1024
   ? `${Math.max(1, Math.round(bytes / 1024))} KB`
@@ -19,79 +17,6 @@ async function documentAction(action) {
   }
   render();
 }
-
-const openDocument = (document) => documentAction(() => invoke('open_document', { document }));
-
-/** Attaches files one after another, so each refusal is named and the others still go in. */
-async function attach(id, kind, sources) {
-  const problems = [];
-  let filled = false;
-  for (const source of sources) {
-    if (filled && kind !== 'certificate') {
-      problems.push(`${source.split(/[\\/]/).pop()} was not attached. This place holds one file.`);
-      continue;
-    }
-    try {
-      const changed = await invoke('add_document', { id, kind, source });
-      problems.push(...changed.kept);
-      state.apps = state.apps.map((app) => (app.id === id ? changed.application : app));
-      filled = true;
-    } catch (message) {
-      problems.push(String(message));
-    }
-  }
-  state.problems = { id, texts: problems };
-  render();
-}
-
-async function choose(id, kind) {
-  const sources = await invoke('pick_pdfs', { several: kind === 'certificate' });
-  if (sources.length) await attach(id, kind, sources);
-}
-
-function documentRow(app, kind, label, document) {
-  const action = (text, extra, onclick) => h('button', { type: 'button', class: `quiet ${extra}`, onclick }, text);
-  return h('div', { class: 'doc', 'data-drop': kind },
-    h('span', { class: 'doc-kind' }, label),
-    h('span', { class: 'doc-file' },
-      h('span', { class: document ? 'doc-name' : 'doc-name sub' }, document?.name ?? 'Not attached'),
-      h('span', { class: 'doc-info' }, document ? `${showSize(document.size)} · added ${showDate(document.added)}` : 'Drop a PDF here or choose one')),
-    document
-      ? h('span', { class: 'doc-actions' },
-        action('Save copy', 'more', () => documentAction(() => invoke('save_copy', { document: document.id, name: document.name }))),
-        kind !== 'certificate' && action('Replace', 'more', () => choose(app.id, kind)),
-        action('Remove', 'del more', () => documentAction(async () => {
-          const changed = await invoke('remove_document', { document: document.id });
-          state.apps = state.apps.map((other) => (other.id === app.id ? changed.application : other));
-          return changed.kept;
-        })),
-        action('Open', 'open', () => openDocument(document.id)))
-      : h('button', { type: 'button', class: 'outline', onclick: () => choose(app.id, kind) }, 'Attach PDF'));
-}
-
-/** The name a document kind is shown with. */
-const kindName = (kind) => rules.kinds.find(([key]) => key === kind)?.[1] ?? kind;
-
-function documentsSection(app) {
-  const rows = SLOTS.flatMap((kind) => {
-    const name = kindName(kind);
-    const held = app.documents.filter((d) => d.kind === kind);
-    if (kind !== 'certificate') return [documentRow(app, kind, name, held[0])];
-    if (!held.length) return [documentRow(app, kind, 'Certificates')];
-    return held.map((document, index) => documentRow(app, kind, index ? '' : 'Certificates', document));
-  });
-  const addMore = app.documents.some((d) => d.kind === 'certificate') && h('button', {
-    type: 'button', class: 'quiet add', 'data-drop': 'certificate', onclick: () => choose(app.id, 'certificate'),
-  }, icon('M12 5v14M5 12h14'), 'Add certificate');
-
-  const problems = state.problems.id === app.id ? state.problems.texts : [];
-  return h('section', { 'aria-label': 'My documents' },
-    h('h3', {}, 'What you sent'),
-    problems.length > 0 && h('div', { class: 'problems', role: 'alert' }, problems.map((text) => h('span', {}, text))),
-    h('div', { class: 'docs' }, rows, addMore));
-}
-
-/* A job with a folder shows the folder in place of the slots. The app only lists and opens. */
 
 function folderRow(name, info, label, onclick, open) {
   return h('div', { class: 'file-row' },
@@ -137,7 +62,7 @@ for (const [button, act] of [
   });
 }
 
-/** A job without a folder: make one or connect one, above the attached documents. */
+/** A job without a folder: make one or connect one. */
 function noFolderCard(app) {
   return h('div', { class: 'folder-card' },
     h('span', { class: 'folder-card-text' },
@@ -182,28 +107,11 @@ function folderSection(app) {
   return section;
 }
 
-/** Files attached in the app before the job had a folder: kept and still openable. */
-function attachedSection(app) {
-  if (!app.documents.length) return null;
-  return h('section', { class: 'attached', 'aria-label': 'Attached in the app' },
-    h('h3', {}, 'Attached in the app before'),
-    h('div', { class: 'file-rows' }, app.documents.map((document) => folderRow(
-      document.name, `${kindName(document.kind)} · ${showSize(document.size)}`, 'Open', () => openDocument(document.id), true))));
+/** The job folder section of a job that has no folder yet. */
+function noFolderSection(app) {
+  const problems = state.problems.id === app.id ? state.problems.texts : [];
+  return h('section', { class: 'job-folder', 'aria-label': 'Job folder' },
+    h('div', { class: 'folder-head' }, h('h3', {}, 'Job folder')),
+    problems.length > 0 && h('div', { class: 'problems', role: 'alert' }, problems.map((text) => h('span', {}, text))),
+    noFolderCard(app));
 }
-
-/* Dropping files from Explorer. The window reports paths and where they landed. */
-
-window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(({ payload }) => {
-  const under = () => {
-    const ratio = window.devicePixelRatio;
-    return window.document.elementFromPoint(payload.position.x / ratio, payload.position.y / ratio)?.closest('[data-drop]');
-  };
-  window.document.querySelector('.drop-target')?.classList.remove('drop-target');
-  if (payload.type === 'leave' || window.document.querySelector('dialog[open]')) return;
-  const target = under();
-  if (payload.type === 'drop') {
-    if (target && state.selected) attach(state.selected, target.dataset.drop, payload.paths);
-  } else {
-    target?.classList.add('drop-target');
-  }
-});

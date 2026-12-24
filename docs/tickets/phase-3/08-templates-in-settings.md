@@ -16,6 +16,7 @@ Spec stories 33–43, 51. Screens and rules in `docs/design/` (Phase 3 pages); l
 ## Acceptance criteria
 
 - [ ] Templates and its four category folders are made empty
+- [ ] The first-run tree and the Settings working-folder line name Templates
 - [ ] Settings lists files by category; empty categories say so
 - [ ] Add files and drop copy into the category, numbered on a clash; originals stay
 - [ ] Remove sends that copy to the Recycle Bin

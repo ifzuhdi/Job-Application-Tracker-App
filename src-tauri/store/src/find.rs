@@ -1,4 +1,4 @@
-//! Narrowing and ordering the list, as the old app did.
+//! Narrowing and ordering the list.
 
 use std::cmp::Ordering;
 

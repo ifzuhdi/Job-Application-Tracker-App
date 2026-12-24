@@ -108,10 +108,8 @@ function postingSection(app) {
     ['quals', 'Qualifications', lines(app.quals)],
   ];
 
-  const posting = app.documents.find((d) => d.kind === 'posting');
   // Completes a saved job from its link: empty fields only, and nothing is saved until Save.
   const fillFromLink = app.link && h('button', { type: 'button', class: 'quiet', onclick: () => form.open(app, 'job_title', app.link) }, 'Fill from link');
-  const savedPdf = posting && h('button', { type: 'button', class: 'quiet', onclick: () => openDocument(posting.id) }, 'Saved PDF');
 
   const openLink = app.link && h('button', {
     type: 'button', class: 'quiet',
@@ -126,7 +124,7 @@ function postingSection(app) {
   }, 'Open link', icon('M14 4h6v6M20 4l-9 9M18 14v6H4V6h6'));
 
   return h('section', { 'aria-label': 'Job posting' },
-    h('div', { class: 'section-head' }, h('h3', {}, 'The posting'), h('span', { class: 'head-actions' }, fillFromLink, savedPdf, openLink)),
+    h('div', { class: 'section-head' }, h('h3', {}, 'The posting'), h('span', { class: 'head-actions' }, fillFromLink, openLink)),
     h('p', { class: 'problem', id: 'posting-problem', role: 'alert', hidden: true }),
     h('div', { class: 'folds' }, sections.map(([key, label, items]) => {
       const open = state.open.has(key);
@@ -203,9 +201,7 @@ function renderApplication() {
       h('span', { class: 'sub' }, meta)),
     statusSection(app),
     postingSection(app),
-    !app.folder && noFolderCard(app),
-    app.folder ? folderSection(app) : documentsSection(app),
-    app.folder && attachedSection(app),
+    app.folder ? folderSection(app) : noFolderSection(app),
     h('div', { class: 'columns' },
       timelineSection(app),
       h('section', { 'aria-label': 'Notes' },
@@ -240,8 +236,9 @@ const deleting = { id: null };
 function askDelete(app) {
   deleting.id = app.id;
   const at = app.company ? ` at ${app.company}` : '';
-  const files = app.documents.length ? ' Its documents go to the Recycle Bin.' : '';
-  $('#delete-text').textContent = `${app.job_title}${at}. This cannot be undone.${files}`;
+  const files = app.documents.length ? ' Files attached in the app before go to the Recycle Bin.' : '';
+  const folder = app.folder ? ' Its job folder stays as it is.' : '';
+  $('#delete-text').textContent = `${app.job_title}${at}. This cannot be undone.${files}${folder}`;
   $('#delete-problem').hidden = true;
   $('#delete-dialog').showModal();
 }

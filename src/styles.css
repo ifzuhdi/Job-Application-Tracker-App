@@ -252,22 +252,8 @@ button.fold-head { justify-content: flex-start; width: 100%; height: 40px; paddi
 button.link { height: auto; padding: 0; background: none; color: var(--accent); }
 button.link:hover { box-shadow: none; text-decoration: underline; }
 
-.docs { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
-.doc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.doc-kind { flex: 0 0 96px; font-size: 12px; color: var(--sub); }
-.doc-file { display: flex; flex-direction: column; flex: 1 1 200px; min-width: 0; }
-.doc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.doc-info { font-size: 12px; color: var(--sub); }
-.doc-actions { display: flex; gap: 4px; margin-right: -8px; }
-.doc-actions button, button.add { font-size: 12px; }
-.doc-actions button.open { color: var(--accent); }
 button.outline { border: 1px solid var(--line); background: var(--raise); padding: 0 12px; }
-button.add { align-self: flex-start; margin: 4px 0 0 -8px; }
 .problems { display: flex; flex-direction: column; gap: 4px; color: var(--text); overflow-wrap: anywhere; }
-.drop-target { background: var(--sel); }
-@media (hover: hover) {
-  .doc:hover .more, .doc:focus-within .more { opacity: 1; }
-}
 
 .find-row { display: flex; gap: 8px; anchor-name: --find; }
 .find-row input { flex: 1; border-color: var(--line); }
@@ -291,11 +277,6 @@ button.add { align-self: flex-start; margin: 4px 0 0 -8px; }
 
 .dialog-buttons .first { margin-right: auto; }
 #report-dialog h3 { padding-top: 8px; font-size: 14px; }
-.report { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
-.report[hidden] { display: none; }
-.report li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.report-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-.report-reason { font-size: 12px; color: var(--sub); }
 
 #settings-dialog > [data-view] { display: flex; flex-direction: column; min-height: 0; }
 #settings-dialog > [data-view][hidden] { display: none; }
@@ -322,9 +303,7 @@ button.add { align-self: flex-start; margin: 4px 0 0 -8px; }
 progress { width: 100%; height: 8px; accent-color: var(--accent); }
 
 /* The job folder: listed and opened, never changed. */
-.job-folder, .attached { display: flex; flex-direction: column; gap: 8px; }
-.attached { gap: 4px; }
-.attached h3 { font-size: 14px; }
+.job-folder { display: flex; flex-direction: column; gap: 8px; }
 .folder-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
 .folder-body { display: flex; flex-direction: column; gap: 8px; }
 .folder-path { font-size: 12px; color: var(--sub); overflow-wrap: anywhere; }

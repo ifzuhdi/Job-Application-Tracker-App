@@ -16,7 +16,7 @@ Spec stories 1–7, 15–17, 19–21. Screens and rules in `docs/design/` (Phase
 ## Acceptance criteria
 
 - [ ] The job page has no slots and no "Attached in the app before" list
-- [ ] Settings has no import; first run is one step (working folder) and its tree lists Tracker Data, Job and Templates
+- [ ] Settings has no import; first run is one step (working folder) and its tree lists Tracker Data and Job (Templates joins it in ticket 08)
 - [ ] The import command, its store code and its tests are removed
 - [ ] Deleting a job still sends its attached files to the Recycle Bin and leaves the job folder alone (store test kept or added)
 - [ ] A search of `src`, `src-tauri` and `README.md` finds no reference to the first app
