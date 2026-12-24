@@ -43,6 +43,7 @@ pub fn run() {
             commands::find,
             commands::export_csv,
             commands::backup_state,
+            commands::import_old,
             commands::show_backups,
             commands::quit,
             commands::save_copy,
