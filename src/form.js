@@ -91,6 +91,7 @@ const form = (() => {
     $('#link-box').hidden = step !== 'link';
     $('#link-field').hidden = step === 'link';
     $('#reading-card').hidden = step !== 'reading';
+    $('#hide-reading').hidden = step !== 'reading';
     $('#read-failed').hidden = step !== 'failed';
     $('#filled-from').hidden = step !== 'filled';
     $('#link-problem').hidden = true;
@@ -122,8 +123,9 @@ const form = (() => {
     const mine = ++reading;
     element.elements.link.value = link;
     showStep('reading', { host });
+    bar.reading(host);
     try {
-      const draft = await invoke('read_link', { link });
+      const draft = await invoke('read_link', { link, progress: progress(mine) });
       if (mine === reading) fill(draft);
     } catch (failed) {
       if (mine !== reading) return;
@@ -134,21 +136,40 @@ const form = (() => {
         showStep('failed', { message: failed?.message ?? String(failed) });
       }
     }
+    if (mine === reading) bar.done();
+  }
+
+  /** Fields appear as they are found; the bar moves on with each stage. */
+  function progress(mine) {
+    const Channel = window.__TAURI__?.core?.Channel;
+    if (!Channel) return undefined;
+    const channel = new Channel();
+    channel.onmessage = (news) => {
+      if (mine !== reading) return;
+      if (news.stage) bar.stage(news.stage);
+      if (news.field) {
+        setField(news.field, news.value);
+        checkLengths();
+      }
+    };
+    return channel;
   }
 
   const FILLED = ['job_title', 'company', 'city', 'salary', 'currency', 'posted_date', 'deadline', 'profile', 'tasks', 'quals'];
   const SHOWN = { city: 'city', salary: 'salary', deadline: 'closing date' };
 
-  function fill(draft) {
+  /** One found value into its field, unless the field was typed in. */
+  function setField(name, value) {
+    if (!value || typed.has(name) || !FILLED.includes(name)) return;
     const currency = element.elements.currency;
-    for (const name of FILLED) {
-      let value = draft[name];
-      if (!value || typed.has(name)) continue;
-      if (name === 'posted_date' || name === 'deadline') value = showDate(value);
-      if (name === 'salary') value = value.replace('.', ',');
-      if (name === 'currency' && ![...currency.options].some((o) => o.value === value)) currency.add(new Option(value));
-      element.elements[name].value = value;
-    }
+    if (name === 'posted_date' || name === 'deadline') value = showDate(value);
+    if (name === 'salary') value = value.replace('.', ',');
+    if (name === 'currency' && ![...currency.options].some((o) => o.value === value)) currency.add(new Option(value));
+    element.elements[name].value = value;
+  }
+
+  function fill(draft) {
+    for (const name of FILLED) setField(name, draft[name]);
     element.elements.link.value = draft.link;
     const missing = Object.keys(SHOWN).filter((name) => !draft[name] && !element.elements[name].value.trim());
     const anything = FILLED.some((name) => draft[name]);
@@ -176,6 +197,7 @@ const form = (() => {
   $('#link-input').addEventListener('input', () => { $('#link-problem').hidden = true; });
   $('#reading-stop').addEventListener('click', () => {
     reading++;
+    bar.hide();
     showStep('link');
     $('#link-input').focus();
   });
@@ -192,18 +214,76 @@ const form = (() => {
     const mine = ++reading;
     showStep('reading', { host: '' });
     $('#reading-text').textContent = 'Reading your text.';
+    bar.reading('');
     try {
-      const draft = await invoke('read_text', { text });
+      const draft = await invoke('read_text', { text, progress: progress(mine) });
       if (mine === reading) fill({ ...draft, link: element.elements.link.value });
     } catch (failed) {
       if (mine === reading) showStep('failed', { message: failed?.message ?? String(failed) });
     }
+    if (mine === reading) bar.done();
   });
   $('#pasted-text').addEventListener('input', () => { $('#paste-problem').hidden = true; });
-  dialog.addEventListener('close', () => { reading++; });
+  // Closing stops the reading, unless the form was only hidden to browse meanwhile.
+  let hiding = false;
+  dialog.addEventListener('close', () => {
+    if (hiding) {
+      hiding = false;
+      return;
+    }
+    reading++;
+    bar.hide();
+  });
+
+  /** The small bar that stands in for the hidden form. One link is read at a time. */
+  const bar = (() => {
+    const box = $('#reading-bar');
+    let state = 'off';
+    let host = '';
+    const show = (title, sub, width) => {
+      $('#reading-bar-title').textContent = title;
+      $('#reading-bar-sub').textContent = sub;
+      $('#reading-bar-fill').style.width = width;
+    };
+    const STAGES = { downloading: ['Downloading the page', '20%'], rendering: ['Opening the page as a browser would', '45%'], sorting: ['Sorting tasks and qualifications', '70%'] };
+    return {
+      get busy() { return state !== 'off'; },
+      reading(site) { state = 'reading'; host = site; show(`Reading ${host || 'your text'}`, STAGES.downloading[0], STAGES.downloading[1]); },
+      stage(name) {
+        if (state !== 'reading' || !STAGES[name]) return;
+        show(`Reading ${host || 'your text'}`, ...STAGES[name]);
+      },
+      done() {
+        if (state === 'off') return;
+        state = 'ready';
+        const title = element.elements.job_title.value.trim();
+        const company = element.elements.company.value.trim();
+        const failed = !$('#read-failed').hidden;
+        show(failed ? 'This link couldn\u2019t be read' : 'Ready to check', failed ? 'Show it to paste the text' : [title, company].filter(Boolean).join(' · ') || 'Nothing found to fill in', '100%');
+      },
+      hide() { state = 'off'; box.hidden = true; },
+      put(shown) { box.hidden = !shown || state === 'off'; },
+    };
+  })();
+
+  $('#hide-reading').addEventListener('click', () => {
+    hiding = true;
+    dialog.close();
+    bar.put(true);
+  });
+  const showAgain = () => {
+    bar.put(false);
+    dialog.showModal();
+  };
+  $('#reading-bar-show').addEventListener('click', showAgain);
 
   /** `field` names the input to start in; the job title otherwise. A `link` starts reading it. */
   function open(app, field = 'job_title', link = '') {
+    // A hidden form still reading or waiting to be checked comes back first, so it is never lost.
+    if (bar.busy && !dialog.open) {
+      showAgain();
+      return;
+    }
     editing = app?.id ?? null;
     element.reset();
     typed.clear();

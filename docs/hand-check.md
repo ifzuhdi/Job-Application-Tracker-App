@@ -154,3 +154,12 @@ screen can judge. Tick each line, and write what went wrong under it.
       a box for the posting text, "Fill in from text" and "Try the link again".
 - [ ] "Fill in from text" with an empty box says "Paste the posting text first".
 
+## Fill from link: hide while reading
+
+- [ ] While a link is read, fields appear one by one as they are found.
+- [ ] "Hide while reading" puts the form away and shows a small bar at the bottom right with the stage.
+      The list and overview can be used meanwhile.
+- [ ] When reading ends, the bar says "Ready to check" with the job and company. "Show" brings the form back as it was.
+- [ ] Pressing New, or pasting another link, while a form is hidden brings that form back. One link is read at a time.
+- [ ] Save while reading stops the reading and saves what is in the fields. Cancel stops it and keeps nothing.
+
