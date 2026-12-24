@@ -185,3 +185,34 @@ fn an_emptied_database_is_not_opened_as_an_empty_list() {
 
     assert!(matches!(places.open(clock()).unwrap(), Opened::Missing(_)));
 }
+
+#[test]
+fn the_theme_follows_windows_until_another_is_chosen_and_survives_a_restart() {
+    let pc = tempdir().unwrap();
+    assert_eq!(places(&pc).theme(), "system");
+
+    // It can be chosen before there is any folder, and choosing one keeps it.
+    places(&pc).set_theme("dark").unwrap();
+    assert!(matches!(places(&pc).open(clock()).unwrap(), Opened::ChooseFolder));
+    places(&pc).choose(&pc.path().join("Work"), clock()).unwrap();
+    assert_eq!(places(&pc).theme(), "dark");
+
+    // And changing it keeps the folder.
+    places(&pc).set_theme("light").unwrap();
+    assert_eq!(places(&pc).theme(), "light");
+    assert_eq!(places(&pc).working_folder(), Some(pc.path().join("Work")));
+}
+
+#[test]
+fn an_unknown_theme_is_refused_and_one_in_the_file_loses_nothing() {
+    let pc = tempdir().unwrap();
+    let places = places(&pc);
+    places.choose(&pc.path().join("Work"), clock()).unwrap();
+
+    assert_eq!(places.set_theme("neon").unwrap_err().to_string(), "Unknown theme");
+
+    let text = fs::read_to_string(&places.settings_file).unwrap().replace(r#""theme": """#, r#""theme": "neon""#);
+    fs::write(&places.settings_file, text).unwrap();
+    assert_eq!(places.theme(), "system");
+    assert_eq!(places.working_folder(), Some(pc.path().join("Work")));
+}
