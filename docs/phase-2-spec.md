@@ -3,6 +3,7 @@
 Status: test points confirmed by the owner. Written from the approved
 [phase-2-plan.md](phase-2-plan.md), which holds the decisions and their reasons. Published as issue 33.
 Updated 2026-12-24 with the status date fix (stories 79 to 86) and the box plot (87 to 92).
+The typical reply time was dropped at the owner's request.
 
 ## Problem Statement
 
@@ -11,7 +12,7 @@ tasks and qualifications from the posting by hand. My documents for a job live i
 I have to make and name myself. The app shows many things at once with no clear priority,
 does not let me choose light or dark, resize the sidebar or keep its window size, and
 tells me nothing about how my search is going: when I was slow, how far applications get,
-or how long replies take. There is also a bug: if I remove a job's rejected date, the job stays
+or which ones I have waited on longest. There is also a bug: if I remove a job's rejected date, the job stays
 rejected and I cannot set that date again.
 
 ## Solution
@@ -20,7 +21,7 @@ I paste a posting link and the app fills the form for me to check and save, in t
 posting's own language, and warns me if I already applied. Each job gets one folder that I
 work in and the app only reads. The screens are calmer, with one thing standing out on
 each, and remember how I like the window and sidebar. When no job is open, an overview
-shows my week, my active days, where applications end up, how long replies take and how many
+shows my week, my active days, where applications end up, which ones have waited longest and how many
 I send on a business day. A job's status and its timeline dates always agree, and I can
 correct a date.
 Everything stays on my PC, in one installed app.
@@ -117,7 +118,7 @@ Everything stays on my PC, in one installed app.
 71. As a job seeker, I want a Sankey diagram from applied through rejection, interviews and acceptance, ending in one column on the right (Accepted, Still open, No reply, Rejected, each once), so that I see how far applications get.
 72. As a job seeker, I want an interview followed by a rejection counted as both, so that the interview is not hidden.
 73. As a job seeker, I want applications without an answer after 60 days shown as "No reply" without changing their status, so that silence is visible.
-74. As a job seeker, I want the median reply time and the longest waits, so that I know what to expect and what to chase.
+74. As a job seeker, I want to see the applications I have waited on longest, so that I know what to chase.
 75. As a job seeker, I want the five counters as quiet figures on the overview, so that the totals are still there.
 76. As a job seeker, I want to view all time, 90 days or 30 days, so that I can compare recent weeks with the whole search.
 77. As a job seeker, I want a click on a band or a day to list those applications, so that a number leads to the records.
@@ -193,8 +194,8 @@ Everything stays on my PC, in one installed app.
   and certificate slots and drag and drop. Files already attached stay openable. The CSV
   export keeps its columns, which describe only attached files.
 - **Overview:** figures come from the store, based on the applied date and the dated
-  timeline. Reply time is days from applied date to the first timeline entry; jobs with no
-  reply are not in the median. Charts are drawn by the app itself, with no chart library
+  timeline. "Waiting longest" lists up to five applications with no answer yet and under 60
+  days, longest first, with a link to the ones counted as No reply. Charts are drawn by the app itself, with no chart library
   and no network.
 - **Box plot:** one value per business day (Monday to Friday, German time), the number of
   applications with that applied date, zero included. It runs from the first applied date,
@@ -215,7 +216,7 @@ Everything stays on my PC, in one installed app.
   company folder, month suffix, unconnected same-named folder); nothing in a job folder
   changed; folders still linked after moving the working folder; connecting from a missing
   or partly wrong map file; duplicate matching; which file types may be opened; week,
-  calendar, Sankey, no-reply and reply-time figures, including dates around midnight.
+  calendar, Sankey, no-reply and waiting-longest figures, including dates around midnight.
 - **Also at the store:** removing the current status's entry falls back to the newest
   remaining one, then to "No answer"; removing another keeps the status; clearing the date
   in the edit form does the same; saving the current status keeps one entry and corrects
@@ -247,7 +248,6 @@ publishing an installer release (still open from Phase 1).
 - Public holidays count as business days, since they differ by federal state.
 - If most business days have no application, the box sits at zero. That is what the data
   says.
-- The mockups do not show the box plot yet.
 - Not settled by the plan, to decide when the tickets are cut (suggested answer first):
   - An application with no company: make no folder until there is one.
   - Save pressed while the posting is still being read: stop reading and save what is in
