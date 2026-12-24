@@ -168,7 +168,7 @@ pub(crate) fn text(value: &Value) -> Option<String> {
     };
     static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]*>").unwrap());
     let plain = decode(&TAG.replace_all(&decode(&raw), " "));
-    let tidy = plain.split_whitespace().collect::<Vec<_>>().join(" ");
+    let tidy = squash(&plain);
     (!tidy.is_empty()).then_some(tidy)
 }
 
@@ -255,7 +255,7 @@ fn visible_lines(markup: &str) -> Vec<String> {
 }
 
 fn tidy_line(line: &str) -> Option<String> {
-    let tidy = line.split_whitespace().collect::<Vec<_>>().join(" ");
+    let tidy = squash(line);
     let tidy = tidy.trim_matches(|c: char| matches!(c, '•' | '·' | '-' | '*' | '–') || c.is_whitespace());
     (tidy.chars().count() > 1).then(|| tidy.to_string())
 }
@@ -265,4 +265,9 @@ pub(crate) fn heading(html: &str) -> Option<String> {
     static H1: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?is)<h1\b[^>]*>(.*?)</h1>").unwrap());
     static TITLE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?is)<title\b[^>]*>(.*?)</title>").unwrap());
     H1.captures(html).or_else(|| TITLE.captures(html)).and_then(|found| text(&Value::String(found[1].to_string())))
+}
+
+/// Runs of spaces, tabs and line breaks become one space, with none at the ends.
+fn squash(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }

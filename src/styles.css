@@ -216,7 +216,6 @@ summary b { flex: 1; font-weight: 600; }
 summary span { font-size: 12px; color: var(--sub); }
 details > .grid { padding: 4px 0; }
 
-.row-status { font-size: 12px; }
 .statuses { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 6px; background: var(--card); }
 @media (max-width: 1000px) { .statuses { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .statuses button { padding: 0 8px; background: transparent; color: var(--sub); white-space: nowrap; }

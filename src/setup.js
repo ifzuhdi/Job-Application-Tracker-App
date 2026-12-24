@@ -32,8 +32,8 @@ const start = (() => {
     if (!existing) return '';
     const count = existing.applications;
     if (count === null) return 'Tracker data found. It will be used as it is.';
-    const changed = existing.last_changed ? `, last changed ${existing.last_changed.split('-').reverse().join('.')}` : '';
-    return `Tracker data found: ${count} application${count === 1 ? '' : 's'}${changed}. It will be used as it is.`;
+    const changed = existing.last_changed ? `, last changed ${showDate(existing.last_changed)}` : '';
+    return `Tracker data found: ${plural(count, 'application')}${changed}. It will be used as it is.`;
   }
 
   async function show(folder) {
@@ -68,7 +68,7 @@ const start = (() => {
   function showConnected({ connected, listed }) {
     const bar = h('div', { class: 'connected-bar', role: 'status' },
       h('span', {}, connected === listed
-        ? `Connected the folders of ${connected} application${connected === 1 ? '' : 's'}`
+        ? `Connected the folders of ${plural(connected, 'application')}`
         : `Connected the folders of ${connected} of ${listed} applications`),
       h('button', { type: 'button', class: 'quiet', onclick: () => bar.remove() }, 'Close'));
     document.body.append(bar);

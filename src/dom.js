@@ -39,6 +39,9 @@ const germanToday = () => new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/B
 /** `YYYY-MM-DD` as DD.MM.YYYY. */
 const showDate = (iso) => (iso ? iso.split('-').reverse().join('.') : '');
 
+/** "1 day", "2 days". */
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 function showMoney(amount, currency) {
   if (amount === null || amount === undefined) return '';
   try {

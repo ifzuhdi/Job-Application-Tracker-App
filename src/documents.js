@@ -69,9 +69,12 @@ function documentRow(app, kind, label, document) {
       : h('button', { type: 'button', class: 'outline', onclick: () => choose(app.id, kind) }, 'Attach PDF'));
 }
 
+/** The name a document kind is shown with. */
+const kindName = (kind) => rules.kinds.find(([key]) => key === kind)?.[1] ?? kind;
+
 function documentsSection(app) {
   const rows = SLOTS.flatMap((kind) => {
-    const name = rules.kinds.find(([key]) => key === kind)?.[1] ?? kind;
+    const name = kindName(kind);
     const held = app.documents.filter((d) => d.kind === kind);
     if (kind !== 'certificate') return [documentRow(app, kind, name, held[0])];
     if (!held.length) return [documentRow(app, kind, 'Certificates')];
@@ -97,23 +100,17 @@ function folderRow(name, info, label, onclick, open) {
     h('button', { type: 'button', class: open ? 'quiet open' : 'quiet', onclick }, label));
 }
 
-/** Swaps in the job as the store returns it after a folder change. */
-function folderChanged(changed) {
-  state.apps = state.apps.map((other) => (other.id === changed.id ? changed : other));
-  render();
-}
-
 /** "Choose folder": connects or repairs, through the Windows folder picker. */
 const chooseFolder = (app) => documentAction(async () => {
   const folder = await invoke('pick_folder');
-  if (folder) folderChanged(await invoke('use_folder', { id: app.id, folder }));
+  if (folder) replace(await invoke('use_folder', { id: app.id, folder }));
 });
 
 /** "Make folder", or the same-named folder offered first when one is there. */
 async function makeFolder(app) {
   const same = await invoke('same_named_folder', { id: app.id }).catch(() => null);
   if (same) return offerFolder(app, same);
-  return documentAction(async () => folderChanged(await invoke('make_new_folder', { id: app.id })));
+  return documentAction(async () => replace(await invoke('make_new_folder', { id: app.id })));
 }
 
 let offered = null;
@@ -132,7 +129,7 @@ for (const [button, act] of [
     try {
       const changed = await act();
       $('#same-folder-dialog').close();
-      folderChanged(changed);
+      replace(changed);
     } catch (message) {
       $('#same-folder-problem').textContent = String(message);
       $('#same-folder-problem').hidden = false;
@@ -188,7 +185,6 @@ function folderSection(app) {
 /** Files attached in the app before the job had a folder: kept and still openable. */
 function attachedSection(app) {
   if (!app.documents.length) return null;
-  const kindName = (kind) => rules.kinds.find(([key]) => key === kind)?.[1] ?? kind;
   return h('section', { class: 'attached', 'aria-label': 'Attached in the app' },
     h('h3', {}, 'Attached in the app before'),
     h('div', { class: 'file-rows' }, app.documents.map((document) => folderRow(

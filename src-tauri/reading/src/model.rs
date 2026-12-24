@@ -34,11 +34,6 @@ pub enum State {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum Got {
-    Ready(PathBuf),
-}
-
-#[derive(Debug, Clone, PartialEq)]
 pub enum Failure {
     /// The line dropped, the mirror refused, or the download was stopped. What came is kept.
     Stopped { at: u64 },
@@ -76,9 +71,9 @@ pub fn state(dir: &Path, file: &ModelFile) -> State {
 
 /// Downloads the model into `dir`, carrying on from a part already there. `progress` hears
 /// bytes done of the total and returns false to stop; what came so far is kept.
-pub fn download(dir: &Path, file: &ModelFile, mirror: &dyn Mirror, progress: &mut dyn FnMut(u64, u64) -> bool) -> Result<Got, Failure> {
+pub fn download(dir: &Path, file: &ModelFile, mirror: &dyn Mirror, progress: &mut dyn FnMut(u64, u64) -> bool) -> Result<PathBuf, Failure> {
     if let State::Ready(path) = state(dir, file) {
-        return Ok(Got::Ready(path));
+        return Ok(path);
     }
     let disk = |error: io::Error| Failure::Disk(error.to_string());
     fs::create_dir_all(dir).map_err(disk)?;
@@ -100,7 +95,7 @@ pub fn download(dir: &Path, file: &ModelFile, mirror: &dyn Mirror, progress: &mu
     }
     let done = dir.join(file.name);
     fs::rename(&part, &done).map_err(disk)?;
-    Ok(Got::Ready(done))
+    Ok(done)
 }
 
 /// Adds the rest of the file to `part`, returning how many bytes it now has.

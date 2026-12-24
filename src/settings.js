@@ -23,7 +23,6 @@
   const how = () => dialog.querySelector('input[name="how"]:checked').value;
   const size = (bytes) => (bytes >= 1048576
     ? `${Math.round(bytes / 1048576)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
-  const files = (n) => `${n} file${n === 1 ? '' : 's'}`;
 
   /** Puts the look on the page; `system` leaves it to Windows. */
   function showTheme(theme) {
@@ -76,7 +75,7 @@
       note('#change-subfolder', preview.subfolder ? `This folder holds other things, so the app will use ${preview.working_folder}` : '');
       note('#change-synced', preview.synced_by ? `${preview.synced_by} syncs this folder. Syncing while the app writes can damage the database.` : '');
       if (how() !== 'fresh') {
-        note('#change-takes', `Everything in the folder goes along, including files you put there yourself: ${files(preview.files)}, ${size(preview.bytes)}.`);
+        note('#change-takes', `Everything in the folder goes along, including files you put there yourself: ${plural(preview.files, 'file')}, ${size(preview.bytes)}.`);
       }
       start.disabled = false;
     } catch (message) {
@@ -130,9 +129,9 @@
       if (mode === 'fresh') {
         show(report.found_existing ? 'found' : 'fresh');
       } else {
-        $('#change-copied').textContent = `${files(report.copied)} copied and checked.`;
+        $('#change-copied').textContent = `${plural(report.copied, 'file')} copied and checked.`;
         $('#change-old').textContent = mode === 'move'
-          ? `${files(report.recycled)} sent to the Recycle Bin.` : 'The old folder is as it was.';
+          ? `${plural(report.recycled, 'file')} sent to the Recycle Bin.` : 'The old folder is as it was.';
         note('#change-behind', report.left.length ? 'Left where they were:' : '');
         $('#change-left').hidden = !report.left.length;
         $('#change-left').replaceChildren(...report.left.map((text) => h('li', {}, text)));
@@ -179,7 +178,7 @@
     }
     $('#change-progress').max = Math.max(total, 1);
     $('#change-progress').value = done;
-    $('#change-count').textContent = `${done} of ${files(total)}`;
+    $('#change-count').textContent = `${done} of ${plural(total, 'file')}`;
   });
 
   $('#settings').addEventListener('click', async () => {
