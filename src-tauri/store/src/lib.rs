@@ -21,7 +21,7 @@ pub use change::{ChangePreview, ChangeReport, How, Step};
 pub use documents::{Changed, Document, KINDS};
 pub use error::{Error, Result};
 pub use find::{Counts, Found, Query, SORTS};
-pub use folder::{ExistingData, FolderPreview, Opened, Places};
+pub use folder::{Area, ExistingData, FolderPreview, Opened, Places, Sidebar, WindowPlace};
 pub use import::{ImportReport, ToCheck};
 pub use record::{Application, Event, Fields, STATUSES};
 pub use store::{Clock, Outside, Recycler, Store, DATABASE_FILE};
