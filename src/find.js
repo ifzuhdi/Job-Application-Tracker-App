@@ -32,10 +32,11 @@ async function renderList() {
   const none = !rows.length && found.counts.total > 0 && h('p', { class: 'none' }, 'No application matches.');
   // Redrawing must not take the keyboard away from the row that has it.
   const focused = document.activeElement?.closest?.('#list .row')?.dataset.id;
-  $('#list').replaceChildren(...(none ? [none] : rows));
+  // How much of the list a search or a filter leaves.
+  const some = rows.length > 0 && rows.length < found.counts.total
+    && h('p', { class: 'shown' }, `${rows.length} of ${found.counts.total} shown`);
+  $('#list').replaceChildren(...[none, ...rows, some].filter(Boolean));
   if (focused) $(`#list [data-id="${focused}"]`)?.focus();
-
-  $('#shown').textContent = `${found.ids.length} of ${found.counts.total} shown`;
 }
 
 function showStatus(status) {
