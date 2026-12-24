@@ -3,6 +3,7 @@
 
 mod checks;
 mod dates;
+mod documents;
 mod error;
 mod folder;
 mod record;
@@ -10,7 +11,8 @@ mod schema;
 mod store;
 
 pub use checks::LIMITS;
+pub use documents::{Changed, Document, KINDS};
 pub use error::{Error, Result};
 pub use folder::{ExistingData, FolderPreview, Opened, Places};
 pub use record::{Application, Event, Fields, STATUSES};
-pub use store::{Clock, Store, DATABASE_FILE};
+pub use store::{Clock, Outside, Recycler, Store, DATABASE_FILE};

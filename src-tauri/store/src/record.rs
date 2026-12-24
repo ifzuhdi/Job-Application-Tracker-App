@@ -15,6 +15,8 @@ pub struct Application {
     pub waiting_days: Option<i64>,
     /// Oldest first by their date.
     pub events: Vec<Event>,
+    /// In the order they were attached.
+    pub documents: Vec<crate::Document>,
     pub salary: Option<f64>,
     pub currency: String,
     /// `YYYY-MM-DD`
