@@ -12,27 +12,26 @@
     <div class="side-head">
       <div class="title-row">
         <h1>Applications</h1>
-        <button type="button" class="primary" data-new title="New application (Ctrl+N)">
+        <button type="button" data-new title="New application (Ctrl+N)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New
         </button>
       </div>
       <div id="counters" class="counters"></div>
-      <span class="search">
-        <input type="search" id="search" aria-label="Search applications" placeholder="Search">
-        <kbd aria-hidden="true">/</kbd>
-      </span>
-      <div class="pickers">
-        <select id="status-filter" aria-label="Filter by status"></select>
-        <select id="sort" aria-label="Sort"></select>
+      <div class="find-row">
+        <input type="search" id="search" aria-label="Search applications" placeholder="Search" title="Search (/)">
+        <button type="button" id="filter-toggle" popovertarget="filters" aria-label="Filter and sort" title="Filter and sort">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        </button>
+      </div>
+      <div id="filters" popover role="group" aria-label="Filter and sort">
+        <label class="field">Status<select id="status-filter"></select></label>
+        <label class="field">Sort<select id="sort"></select></label>
       </div>
     </div>
     <div id="list"></div>
     <div class="side-foot">
-      <span id="shown"></span>
-      <span class="foot-actions">
-        <button type="button" class="quiet" id="export">Export CSV</button>
-        <button type="button" class="quiet" id="settings">Settings</button>
-      </span>
+      <button type="button" class="quiet" id="settings">Settings</button>
+      <button type="button" class="quiet" id="export">Export CSV</button>
     </div>
   </nav>
   <div class="content">
@@ -174,6 +173,15 @@
   <div data-view="home">
     <div class="dialog-body">
       <section class="setting">
+        <h3 id="theme-heading">Theme</h3>
+        <div class="themes" role="radiogroup" aria-labelledby="theme-heading">
+          <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+          <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+          <label><input type="radio" name="theme" value="system" checked><span>Follow Windows</span></label>
+        </div>
+        <p id="theme-problem" role="alert" class="problem" hidden></p>
+      </section>
+      <section class="setting">
         <h3>Working folder</h3>
         <span id="current-folder" class="path"></span>
         <span class="sub">Holds Tracker Data and Job.</span>
@@ -191,7 +199,7 @@
         <span id="last-backup" class="sub"></span>
       </section>
     </div>
-    <div class="dialog-buttons"><button type="button" class="primary" data-close>Done</button></div>
+    <div class="dialog-buttons"><button type="button" class="primary" data-close autofocus>Done</button></div>
   </div>
 
   <div data-view="choose" hidden>
@@ -272,7 +280,7 @@
   </div>
 </dialog>
 
-<dialog id="damaged-dialog" role="alertdialog" aria-labelledby="damaged-heading">
+<dialog id="damaged-dialog" class="alert" role="alertdialog" aria-labelledby="damaged-heading">
   <h2 id="damaged-heading">The database can’t be read</h2>
   <div class="dialog-body">
     <span id="damaged-path" class="path"></span>
@@ -284,7 +292,7 @@
   </div>
 </dialog>
 
-<dialog id="missing-dialog" role="alertdialog" aria-labelledby="missing-heading">
+<dialog id="missing-dialog" class="alert" role="alertdialog" aria-labelledby="missing-heading">
   <h2 id="missing-heading">Your working folder can’t be found</h2>
   <div class="dialog-body">
     <span id="missing-path" class="path"></span>

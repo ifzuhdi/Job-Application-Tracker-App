@@ -1,6 +1,6 @@
 'use strict';
 
-/* Settings: the working folder and changing it, and importing again. */
+/* Settings: the theme, the working folder and changing it, and importing again. */
 
 (() => {
   const dialog = $('#settings-dialog');
@@ -25,6 +25,24 @@
     ? `${Math.round(bytes / 1048576)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
   const files = (n) => `${n} file${n === 1 ? '' : 's'}`;
 
+  /** Puts the look on the page; `system` leaves it to Windows. */
+  function showTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    dialog.querySelector(`input[name="theme"][value="${theme}"]`).checked = true;
+  }
+
+  async function chooseTheme(theme) {
+    const before = document.documentElement.dataset.theme;
+    note('#theme-problem', '');
+    try {
+      await invoke('set_theme', { theme });
+      showTheme(theme);
+    } catch (message) {
+      showTheme(before);
+      note('#theme-problem', `The theme was not saved. ${message}`);
+    }
+  }
+
   /** `heading` is for a view that moving and copying share. */
   function show(name, heading = name) {
     view = name;
@@ -35,6 +53,7 @@
   async function home() {
     show('home');
     note('#import-problem', '');
+    note('#theme-problem', '');
     from = await invoke('working_folder');
     $('#current-folder').textContent = from;
     const { last } = await invoke('backup_state');
@@ -167,6 +186,8 @@
     await home();
     dialog.showModal();
   });
+  invoke('theme').then(showTheme);
+  dialog.querySelectorAll('input[name="theme"]').forEach((radio) => radio.addEventListener('change', () => chooseTheme(radio.value)));
   $('#import-again').addEventListener('click', importAgain);
   $('#to-choose').addEventListener('click', choose);
   dialog.querySelectorAll('[data-choose]').forEach((button) => button.addEventListener('click', choose));

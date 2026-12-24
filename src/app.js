@@ -6,23 +6,13 @@ const state = { apps: [], selected: null, pending: null, open: new Set(), proble
 
 function applicationRow(app) {
   return h('button', {
-    type: 'button', class: 'row', 'data-id': app.id, 'aria-current': String(app.id === state.selected),
+    type: 'button', class: app.status === 'rejected' ? 'row dim' : 'row', 'data-id': app.id, 'aria-current': String(app.id === state.selected),
     onclick: () => { state.selected = app.id; state.pending = null; state.problems = { id: null, texts: [] }; state.notice = []; render(); },
   },
-  h('span', { class: 'row-top' },
-    h('span', { class: 'row-title' }, app.job_title),
-    h('span', { class: 'row-date' }, showDate(app.applied_date).slice(0, 6))),
-  h('span', { class: 'row-sub' }, [app.company, app.city].filter(Boolean).join(' · ')),
+  h('span', { class: 'row-title' }, app.job_title),
   h('span', { class: 'row-bottom' },
-    h('span', { style: `color: ${statusColor(app.status)}` }, statusName(app.status)),
-    h('span', { class: 'row-docs' }, marks(app))));
-}
-
-/** Which documents exist, as the list shows them. */
-function marks(app) {
-  const count = (kind) => app.documents.filter((d) => d.kind === kind).length;
-  const certificates = count('certificate');
-  return [count('resume') && 'Resume', count('cover_letter') && 'Letter', certificates && `Cert. ${certificates}`].filter(Boolean).join(' · ');
+    h('span', { class: 'row-company' }, app.company),
+    h('span', { style: `color: ${statusColor(app.status)}` }, statusName(app.status))));
 }
 
 /** Replaces one application with what the store returned. */
