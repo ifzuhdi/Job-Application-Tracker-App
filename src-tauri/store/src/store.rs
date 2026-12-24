@@ -348,6 +348,8 @@ fn apply(app: &mut Application, fields: Fields) -> Result<()> {
     let salary = checks::salary(&fields.salary)?;
     let applied_date = checks::date("applied date", &fields.applied_date)?;
     let offer_date = checks::date("offer issued date", &fields.offer_date)?;
+    let posted_date = checks::date("posted date", &fields.posted_date)?;
+    let deadline = checks::date("apply-by date", &fields.deadline)?;
     let currency = fields.currency.trim().to_uppercase();
     let status = if fields.status.is_empty() { None } else { Some(checks::status(&fields.status)?) };
     let status_date = checks::date("status date", &fields.status_date)?;
@@ -364,6 +366,8 @@ fn apply(app: &mut Application, fields: Fields) -> Result<()> {
     app.salary = salary;
     app.applied_date = applied_date;
     app.offer_date = offer_date;
+    app.posted_date = posted_date;
+    app.deadline = deadline;
     if let Some(status) = status {
         app.status = status.into();
     }
@@ -384,12 +388,13 @@ pub(crate) fn insert(db: &Connection, app: &Application) -> Result<()> {
 pub(crate) fn write(db: &Connection, app: &Application) -> Result<()> {
     db.execute(
         "UPDATE applications SET job_title = ?2, company = ?3, city = ?4, link = ?5, status = ?6, salary = ?7,
-             currency = ?8, applied_date = ?9, offer_date = ?10, notes = ?11, updated_at = ?12, status_date = ?13, profile = ?14, tasks = ?15, quals = ?16
+             currency = ?8, applied_date = ?9, offer_date = ?10, notes = ?11, updated_at = ?12, status_date = ?13, profile = ?14, tasks = ?15, quals = ?16,
+             posted_date = ?17, deadline = ?18
          WHERE id = ?1",
         params![
             app.id, app.job_title, app.company, app.city, app.link, app.status, app.salary,
             app.currency, app.applied_date, app.offer_date, app.notes, app.updated_at, app.status_date,
-            app.profile, app.tasks, app.quals
+            app.profile, app.tasks, app.quals, app.posted_date, app.deadline
         ],
     )?;
     Ok(())
@@ -404,6 +409,8 @@ fn application(row: &Row) -> rusqlite::Result<Application> {
         link: row.get("link")?,
         salary: row.get("salary")?,
         offer_date: row.get("offer_date")?,
+        posted_date: row.get("posted_date")?,
+        deadline: row.get("deadline")?,
         // An imported record may hold an empty date, which is none.
         status_date: row.get::<_, Option<String>>("status_date")?.filter(|date| !date.trim().is_empty()),
         status_event: None,

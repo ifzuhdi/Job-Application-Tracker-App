@@ -278,6 +278,16 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
+// A link pasted anywhere but into a field starts a new application from it.
+document.addEventListener('paste', (event) => {
+  if (event.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  if (document.querySelector('dialog[open], :popover-open')) return;
+  const text = event.clipboardData?.getData('text').trim() ?? '';
+  if (!/^https?:\/\/\S+$/i.test(text)) return;
+  event.preventDefault();
+  form.open(null, 'job_title', text);
+});
+
 form.setUp(async (app) => {
   // A new application must not be hidden by what was being searched for.
   if (!state.apps.some((a) => a.id === app.id)) showEverything();

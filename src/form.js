@@ -11,6 +11,10 @@ const form = (() => {
   let opened = {};
   let saved = async () => {};
   let busy = false;
+  // Fields typed in since the form opened: reading never overwrites them.
+  const typed = new Set();
+  // Counts readings, so one that was stopped or outlived the form is ignored when it ends.
+  let reading = 0;
 
   const inputs = () => [...element.elements].filter((input) => input.name);
 
@@ -53,6 +57,7 @@ const form = (() => {
     const app = state.apps.find((a) => a.id === found[0]);
     earlierId = app?.id ?? null;
     $('#form-earlier').hidden = !app;
+    save.textContent = app && !editing ? 'Save anyway' : 'Save';
     if (!app) return;
     const result = app.status === 'no_answer' ? 'No answer yet'
       : `${statusName(app.status)}${app.status_date ? ` on ${showDate(app.status_date)}` : ''}`;
@@ -76,13 +81,113 @@ const form = (() => {
       profile: app.profile, tasks: app.tasks, quals: app.quals,
       applied_date: showDate(app.applied_date),
       offer_date: showDate(app.offer_date),
+      posted_date: showDate(app.posted_date),
+      deadline: showDate(app.deadline),
     };
   }
 
-  /** `field` names the input to start in; the job title otherwise. */
-  function open(app, field = 'job_title') {
+  /** Which of the link box, reading card, failure and banner shows. */
+  function showStep(step, detail = {}) {
+    $('#link-box').hidden = step !== 'link';
+    $('#link-field').hidden = step === 'link';
+    $('#reading-card').hidden = step !== 'reading';
+    $('#read-failed').hidden = step !== 'failed';
+    $('#filled-from').hidden = step !== 'filled';
+    $('#link-problem').hidden = true;
+    $('#link-read').disabled = false;
+    $('#reading-text').textContent = detail.host ? `Reading the posting on ${detail.host}.` : '';
+    $('#read-failed-text').textContent = detail.message ?? '';
+    notInPosting(detail.missing ?? []);
+  }
+
+  /** Marks the city as not in the posting, so it reads as a gap to fill, not an oversight. */
+  function notInPosting(missing) {
+    const city = missing.includes('city');
+    $('#city-label').textContent = city ? 'City · Not in the posting' : 'City';
+    $('#city-field').classList.toggle('missing', city);
+  }
+
+  const hostOf = (link) => (link.match(/^https?:\/\/(?:www\.)?([^/\s?#]+\.[^/\s?#]+)/i) || [])[1] || '';
+
+  /** Reads a posting link into the form. Typed fields are kept; nothing is saved. */
+  async function readLink(link) {
+    link = link.trim();
+    const host = hostOf(link);
+    if (!host) {
+      $('#link-problem').hidden = false;
+      $('#link-input').focus();
+      return;
+    }
+    const mine = ++reading;
+    element.elements.link.value = link;
+    showStep('reading', { host });
+    try {
+      const draft = await invoke('read_link', { link });
+      if (mine === reading) fill(draft);
+    } catch (failed) {
+      if (mine !== reading) return;
+      if (failed?.kind === 'NotALink') {
+        showStep('link');
+        $('#link-problem').hidden = false;
+      } else {
+        showStep('failed', { message: failed?.message ?? String(failed) });
+      }
+    }
+  }
+
+  const FILLED = ['job_title', 'company', 'city', 'salary', 'currency', 'posted_date', 'deadline', 'profile', 'tasks', 'quals'];
+  const SHOWN = { city: 'city', salary: 'salary', deadline: 'closing date' };
+
+  function fill(draft) {
+    const currency = element.elements.currency;
+    for (const name of FILLED) {
+      let value = draft[name];
+      if (!value || typed.has(name)) continue;
+      if (name === 'posted_date' || name === 'deadline') value = showDate(value);
+      if (name === 'salary') value = value.replace('.', ',');
+      if (name === 'currency' && ![...currency.options].some((o) => o.value === value)) currency.add(new Option(value));
+      element.elements[name].value = value;
+    }
+    element.elements.link.value = draft.link;
+    const missing = Object.keys(SHOWN).filter((name) => !draft[name] && !element.elements[name].value.trim());
+    const anything = FILLED.some((name) => draft[name]);
+    showStep('filled', { missing: anything ? missing : [] });
+    $('#filled-from-text').textContent = anything ? `Filled in from ${draft.source}` : `Nothing to fill in from ${draft.source}`;
+    $('#filled-from-hint').textContent = !anything
+      ? 'The page doesn\u2019t say which job it is. Fill in the fields yourself.'
+      : missing.length
+        ? `The ${list(missing.map((name) => SHOWN[name]))} ${missing.length > 1 ? 'weren\u2019t' : 'wasn\u2019t'} in the posting. Add what you know.`
+        : 'Check the fields, then save.';
+    checkLengths();
+    trackingHint();
+    checkEarlier();
+  }
+
+  const list = (words) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0]);
+
+  $('#link-read').addEventListener('click', () => readLink($('#link-input').value));
+  $('#link-input').addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    readLink($('#link-input').value);
+  });
+  $('#link-input').addEventListener('input', () => { $('#link-problem').hidden = true; });
+  $('#reading-stop').addEventListener('click', () => {
+    reading++;
+    showStep('link');
+    $('#link-input').focus();
+  });
+  $('#read-again').addEventListener('click', () => readLink(element.elements.link.value));
+  dialog.addEventListener('close', () => { reading++; });
+
+  /** `field` names the input to start in; the job title otherwise. A `link` starts reading it. */
+  function open(app, field = 'job_title', link = '') {
     editing = app?.id ?? null;
     element.reset();
+    typed.clear();
+    reading++;
+    showStep(app ? 'edit' : 'link');
+    $('#link-input').value = '';
     problem.hidden = true;
     $('#tracking').open = false;
     $('#form-heading').textContent = app ? 'Edit application' : 'New application';
@@ -97,10 +202,16 @@ const form = (() => {
     $('#form-earlier').hidden = true;
     checkEarlier();
     dialog.showModal();
-    element.elements[field].focus();
+    if (app) element.elements[field].focus();
+    else $('#link-input').focus();
+    if (link) {
+      $('#link-input').value = link;
+      readLink(link);
+    }
   }
 
   element.addEventListener('input', (event) => {
+    if (event.target.name) typed.add(event.target.name);
     if (['job_title', 'company', 'city', 'link'].includes(event.target.name)) checkSoon();
     problem.hidden = true;
     checkLengths();
