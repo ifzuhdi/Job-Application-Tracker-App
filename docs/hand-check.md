@@ -72,6 +72,16 @@ screen can judge. Tick each line, and write what went wrong under it.
       240 and 420 px. Double-click the edge: back to 320. Restart: the width is kept.
 - [ ] Ctrl+B and the sidebar button hide and show the sidebar. Restart: it stays hidden.
 
+## Overview
+
+- [ ] The app opens on the overview. Click a job, then "Overview" or Esc: back to the overview.
+      Esc in a text field or an open popup does not leave the job.
+- [ ] "Applications this week" counts from Monday; compare with your own count around midnight
+      on a Sunday.
+- [ ] The five counters match the list's filters.
+- [ ] Click a day in "Days you applied": its applications are listed and open on a click.
+- [ ] With an empty working folder: "No applications yet" and New.
+
 ## When something is wrong
 
 - [ ] Close the app, rename the working folder and start it. It says the folder can't be
