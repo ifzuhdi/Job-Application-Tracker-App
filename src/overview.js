@@ -219,6 +219,39 @@ const overview = (() => {
       tip));
   }
 
+  /** How long answers take, as medians in calendar days over the chosen period. */
+  const ANSWERS = {
+    'applied>interview': 'Applied to an interview',
+    'applied>rejected': 'Applied to a rejection, no interview',
+    'interview>rejected': 'Last interview to a rejection',
+  };
+
+  function answersSection(figures) {
+    const number = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+    const longest = Math.max(1, ...figures.answers.map((a) => a.median ?? 0));
+    const rows = figures.answers.map((answer) => {
+      const name = ANSWERS[`${answer.from}>${answer.to}`];
+      const counted = plural(answer.ids.length, 'application');
+      if (answer.median === null) {
+        return h('div', { class: 'wait-row' },
+          h('span', { class: 'wait-name' }, name), h('span', {}), h('span', { class: 'wait-days sub' }, 'None yet'));
+      }
+      return h('button', {
+        type: 'button', class: 'wait-row', 'aria-label': `${name}: median ${plural(answer.median, 'day')}, from ${counted}`,
+        onclick: () => pick(name, answer.ids),
+      },
+      h('span', { class: 'wait-name' }, name, h('span', { class: 'sub' }, ` · ${counted}`)),
+      h('span', { class: 'wait-bar', 'aria-hidden': 'true' }, h('span', { style: `width: ${((answer.median / longest) * 100).toFixed(1)}%; background: var(--sub)` })),
+      h('span', { class: 'wait-days' }, h('b', {}, number(answer.median)), answer.median === 1 ? ' day' : ' days'));
+    });
+    const periodName = PERIODS.find(([key]) => key === period)[1];
+    return h('section', { class: 'ov-waits ov-answers', 'aria-label': 'How long answers take' },
+      h('div', { class: 'section-head' },
+        h('h3', {}, 'How long answers take'),
+        h('span', { class: 'note-line' }, `Median calendar days · ${periodName}, as chosen above`)),
+      rows);
+  }
+
   function waitsSection(figures) {
     const byId = new Map(state.apps.map((app) => [app.id, app]));
     const rows = figures.waits.map((wait, i) => {
@@ -275,7 +308,7 @@ const overview = (() => {
       return;
     }
     $('#detail').replaceChildren(h('div', { class: 'overview' },
-      header(figures), calendar(figures), flowsSection(figures), pickedList(), waitsSection(figures), boxSection(figures)));
+      header(figures), calendar(figures), flowsSection(figures), pickedList(), answersSection(figures), waitsSection(figures), boxSection(figures)));
   }
 
   return {

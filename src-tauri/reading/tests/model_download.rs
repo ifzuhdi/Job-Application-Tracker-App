@@ -148,3 +148,35 @@ fn the_shipped_model_is_qwen3_4b_with_its_published_checksum() {
     assert_eq!(file.sha256, "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5");
     assert!(file.url.starts_with("https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/"));
 }
+
+/// A slow but steady server: the whole file takes longer than the idle limit, yet no read
+/// ever waits that long. The download must finish instead of stopping part way.
+#[test]
+fn a_slow_steady_download_is_not_cut_off() {
+    use std::io::Write;
+    use std::net::TcpListener;
+    use std::time::Duration;
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let server = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut request = [0; 1024];
+        let _ = stream.read(&mut request);
+        let body = bytes();
+        write!(stream, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).unwrap();
+        for piece in body.chunks(10_000) {
+            stream.write_all(piece).unwrap();
+            stream.flush().unwrap();
+            std::thread::sleep(Duration::from_millis(250));
+        }
+    });
+
+    let url: &'static str = Box::leak(format!("http://127.0.0.1:{port}/made-up.gguf").into_boxed_str());
+    let file = ModelFile { url, ..file(SHA) };
+    let dir = tempfile::tempdir().unwrap();
+    let web = model::Web::with_idle_limit(Duration::from_secs(1));
+    let got = model::download(dir.path(), &file, &web, &mut |_, _| true);
+    server.join().unwrap();
+    assert!(matches!(got, Ok(Got::Ready(_))), "{got:?}");
+}

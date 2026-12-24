@@ -27,6 +27,6 @@ pub use find::{Counts, Found, Query, SORTS};
 pub use folder::{Area, ExistingData, FolderPreview, Opened, Places, Sidebar, WindowPlace};
 pub use import::{ImportReport, ToCheck};
 pub use job_folder::{Connected, FolderFile, JobFolder};
-pub use overview::{Day, Flow, Outlier, Overview, PerDay, Wait, NO_REPLY_DAYS};
+pub use overview::{Answer, Day, Flow, Outlier, Overview, PerDay, Wait, NO_REPLY_DAYS};
 pub use record::{Application, Event, Fields, STATUSES};
 pub use store::{Clock, Outside, Recycler, Store, DATABASE_FILE};
