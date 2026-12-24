@@ -92,3 +92,19 @@ fn removing_an_application_removes_its_timeline() {
 
     assert!(store.list().unwrap().is_empty());
 }
+
+#[test]
+fn removing_the_current_statuss_date_falls_back_to_the_newest_one_left() {
+    let dir = tempdir().unwrap();
+    let mut store = open(&dir, at(2026, 3, 5, 10, 0));
+    let id = store.create(titled("Optics Engineer")).unwrap().id;
+    store.set_status(&id, "interview_1", "10.03.2026", "").unwrap();
+    let app = store.set_status(&id, "rejected", "20.03.2026", "").unwrap();
+
+    let app = store.remove_event(&id, &app.events[1].id).unwrap();
+    assert_eq!((app.status.as_str(), app.status_date.as_deref()), ("interview_1", Some("2026-03-10")));
+
+    let app = store.remove_event(&id, &app.events[0].id).unwrap();
+    assert_eq!((app.status.as_str(), app.status_date.as_deref()), ("no_answer", None));
+    assert_eq!(app.waiting_days, Some(0));
+}

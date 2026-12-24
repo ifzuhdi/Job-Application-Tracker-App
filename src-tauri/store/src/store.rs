@@ -150,11 +150,22 @@ impl Store {
         self.get(id)
     }
 
+    /// Removes a timeline entry. Where it dated the current status, the status follows
+    /// what is left in the timeline.
     pub fn remove_event(&mut self, id: &str, event: &str) -> Result<Application> {
-        let now = stamp((self.outside.clock)());
+        let mut app = self.get(id)?;
+        let current = app.events.iter().position(|e| e.id == event).is_some_and(|at| {
+            let removed = app.events.remove(at);
+            removed.status == app.status
+                && (app.status_date.as_ref() == Some(&removed.date) || !app.events.iter().any(|e| e.status == app.status))
+        });
+        if current {
+            follow_timeline(&mut app);
+        }
+        app.updated_at = stamp((self.outside.clock)());
         let change = self.db.transaction()?;
         change.execute("DELETE FROM events WHERE id = ?1 AND application_id = ?2", params![event, id])?;
-        change.execute("UPDATE applications SET updated_at = ?2 WHERE id = ?1", params![id, now])?;
+        write(&change, &app)?;
         change.commit()?;
         self.get(id)
     }
@@ -236,6 +247,13 @@ impl Store {
             .filter(|_| app.status == "no_answer")
             .and_then(|applied| dates::days_between(applied, &dates::today((self.outside.clock)())));
     }
+}
+
+/// Takes the status and its date from the newest timeline entry, if any is left.
+fn follow_timeline(app: &mut Application) {
+    let newest = app.events.last();
+    app.status = newest.map_or("no_answer", |e| &e.status).to_string();
+    app.status_date = newest.filter(|e| e.status != "no_answer").map(|e| e.date.clone());
 }
 
 /// Adds a timeline entry dated `date`, or today.
