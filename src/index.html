@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Application Tracker</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <nav aria-label="Applications">
+    <div class="side-head">
+      <div class="title-row">
+        <h1>Applications</h1>
+        <button type="button" class="primary" data-new title="New application (Ctrl+N)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New
+        </button>
+      </div>
+    </div>
+    <div id="list"></div>
+  </nav>
+  <main id="detail"></main>
+</div>
+
+<dialog id="new-dialog" aria-labelledby="new-heading">
+  <form id="new-form" novalidate>
+    <h2 id="new-heading">New application</h2>
+    <div class="dialog-body">
+      <label class="field">Job title · Required
+        <input name="job_title" placeholder="Optics Engineer (m/w/d)" autocomplete="off">
+      </label>
+      <p class="problem" role="alert" hidden></p>
+    </div>
+    <div class="dialog-buttons">
+      <button type="button" data-close>Cancel</button>
+      <button type="submit" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
