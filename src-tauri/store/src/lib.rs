@@ -5,6 +5,7 @@ mod backups;
 mod change;
 mod checks;
 mod dates;
+mod earlier;
 mod documents;
 mod error;
 mod export;
