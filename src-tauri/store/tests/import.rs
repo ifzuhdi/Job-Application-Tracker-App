@@ -469,3 +469,38 @@ fn a_status_left_without_its_date_gets_one_when_set_again() {
     let history: Vec<_> = app.events.iter().map(|e| (e.status.as_str(), e.date.as_str())).collect();
     assert_eq!(history, [("rejected", "2026-01-20")]);
 }
+
+#[test]
+fn an_empty_imported_status_date_is_not_a_cleared_one() {
+    let dir = tempdir().unwrap();
+    let mut first = record("app-1", "Buyer", vec![]);
+    first["status"] = json!("rejected");
+    first["status_date"] = json!("");
+    first["events"] = json!([event("ev-1", "rejected", "2026-01-20")]);
+    let old = old_app(&dir, vec![first], &[]);
+    let mut store = new_store(&dir);
+    store.import(&old).unwrap();
+
+    let form = tracker_store::Fields { status: "rejected".into(), notes: "Asked again".into(), ..titled("Buyer") };
+    let app = store.update("app-1", form).unwrap();
+
+    assert_eq!((app.status.as_str(), app.events.len()), ("rejected", 1));
+}
+
+/// The screen edits a note in one line, so the line breaks of an imported one never arrive.
+#[test]
+fn correcting_a_date_keeps_the_line_breaks_of_a_note() {
+    let dir = tempdir().unwrap();
+    let mut first = record("app-1", "Buyer", vec![]);
+    first["status"] = json!("rejected");
+    let mut noted = event("ev-1", "rejected", "2026-01-20");
+    noted["note"] = json!("By mail.\nAsk in May.");
+    first["events"] = json!([noted]);
+    let old = old_app(&dir, vec![first], &[]);
+    let mut store = new_store(&dir);
+    store.import(&old).unwrap();
+
+    let app = store.set_status("app-1", "rejected", "21.01.2026", "By mail.Ask in May.").unwrap();
+
+    assert_eq!(app.events[0].note, "By mail.\nAsk in May.");
+}

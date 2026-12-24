@@ -170,3 +170,43 @@ fn a_new_status_without_a_date_is_dated_today_like_its_entry() {
     assert_eq!(edited.status_date.as_deref(), Some("2026-03-05"));
     assert_eq!(edited.events[0].date, "2026-03-05");
 }
+
+/// Two entries of one status, where the newer one is then moved before the older.
+#[test]
+fn a_correction_goes_to_the_entry_that_carries_the_status_date() {
+    let dir = tempdir().unwrap();
+    let mut store = open(&dir, at(2026, 3, 25, 10, 0));
+    let id = store.create(titled("Optics Engineer")).unwrap().id;
+    store.set_status(&id, "rejected", "10.03.2026", "").unwrap();
+    store.set_status(&id, "interview_1", "15.03.2026", "").unwrap();
+    store.set_status(&id, "rejected", "20.03.2026", "").unwrap();
+    store.set_status(&id, "rejected", "05.03.2026", "").unwrap();
+    let dates = |app: &tracker_store::Application| {
+        app.events.iter().filter(|e| e.status == "rejected").map(|e| e.date.clone()).collect::<Vec<_>>()
+    };
+
+    let app = store.set_status(&id, "rejected", "06.03.2026", "").unwrap();
+    assert_eq!(dates(&app), ["2026-03-06", "2026-03-10"]);
+
+    let form = Fields { status: "rejected".into(), status_date: "07.03.2026".into(), ..titled("Optics Engineer") };
+    let app = store.update(&id, form).unwrap();
+    assert_eq!(dates(&app), ["2026-03-07", "2026-03-10"]);
+
+    // Removing the other one of the two leaves the status and its date alone.
+    let other = app.events.iter().find(|e| e.date == "2026-03-10").unwrap().id.clone();
+    let app = store.remove_event(&id, &other).unwrap();
+    assert_eq!((app.status.as_str(), app.status_date.as_deref()), ("rejected", Some("2026-03-07")));
+}
+
+#[test]
+fn a_blank_date_keeps_the_one_the_current_status_has() {
+    let dir = tempdir().unwrap();
+    let mut store = open(&dir, at(2026, 3, 25, 10, 0));
+    let id = store.create(titled("Optics Engineer")).unwrap().id;
+    store.set_status(&id, "rejected", "20.03.2026", "").unwrap();
+
+    let app = store.set_status(&id, "rejected", "", "By mail").unwrap();
+
+    assert_eq!(app.status_date.as_deref(), Some("2026-03-20"));
+    assert_eq!((app.events[0].date.as_str(), app.events[0].note.as_str()), ("2026-03-20", "By mail"));
+}
