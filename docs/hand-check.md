@@ -184,3 +184,11 @@ screen can judge. Tick each line, and write what went wrong under it.
 - [ ] Title, company and city that the page does not declare are filled only when the page has them word for word.
 - [ ] No `llama-server` stays running after a link is read, stopped or the form is closed.
 
+## Fill from link on a saved job
+
+- [ ] A saved job with a link shows "Fill from link" in its posting section.
+- [ ] It opens the job's edit form, reads the link and fills only empty fields.
+- [ ] When the link has different text for fields that already have text, "Replace text you already have?"
+      names them. "Keep my text" leaves them; "Replace" puts the link's text in the form.
+- [ ] Nothing is saved until Save. Cancel leaves the job as it was.
+

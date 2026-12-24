@@ -109,6 +109,8 @@ function postingSection(app) {
   ];
 
   const posting = app.documents.find((d) => d.kind === 'posting');
+  // Completes a saved job from its link: empty fields only, and nothing is saved until Save.
+  const fillFromLink = app.link && h('button', { type: 'button', class: 'quiet', onclick: () => form.open(app, 'job_title', app.link) }, 'Fill from link');
   const savedPdf = posting && h('button', { type: 'button', class: 'quiet', onclick: () => openDocument(posting.id) }, 'Saved PDF');
 
   const openLink = app.link && h('button', {
@@ -124,7 +126,7 @@ function postingSection(app) {
   }, 'Open link', icon('M14 4h6v6M20 4l-9 9M18 14v6H4V6h6'));
 
   return h('section', { 'aria-label': 'Job posting' },
-    h('div', { class: 'section-head' }, h('h3', {}, 'The posting'), h('span', { class: 'head-actions' }, savedPdf, openLink)),
+    h('div', { class: 'section-head' }, h('h3', {}, 'The posting'), h('span', { class: 'head-actions' }, fillFromLink, savedPdf, openLink)),
     h('p', { class: 'problem', id: 'posting-problem', role: 'alert', hidden: true }),
     h('div', { class: 'folds' }, sections.map(([key, label, items]) => {
       const open = state.open.has(key);
