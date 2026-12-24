@@ -35,7 +35,8 @@ const overview = (() => {
   let period = 'all';
   let newest = 0;
 
-  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const number = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+  const periodName = () => PERIODS.find(([key]) => key === period)[1];
 
   function weekLine(figures) {
     const change = figures.this_week - figures.last_week;
@@ -172,13 +173,11 @@ const overview = (() => {
   /** Applications per day, weekends included, as one horizontal box on one scale for every period. */
   function boxSection(figures) {
     const box = figures.per_day;
-    const periodName = PERIODS.find(([key]) => key === period)[1];
-    const head = h('div', { class: 'section-head' }, h('h3', {}, 'Per day'), h('span', { class: 'note-line' }, `${periodName}, as chosen above`));
+    const head = h('div', { class: 'section-head' }, h('h3', {}, 'Per day'), h('span', { class: 'note-line' }, `${periodName()}, as chosen above`));
     if (!box.days) {
       return h('section', { class: 'ov-box', 'aria-label': 'Per day' }, head,
         h('p', { class: 'sub' }, 'No applications yet.'));
     }
-    const number = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
     const summary = box.days === 1
       ? `1 day so far: ${plural(box.median, 'application')}`
       : box.high === 0
@@ -190,20 +189,19 @@ const overview = (() => {
     const ticks = [];
     for (let n = 0; n <= top; n += step) ticks.push(n);
     if (ticks.at(-1) !== top) ticks.push(top);
-    const dayWord = (n) => (n === 1 ? 'day' : 'days');
     const marks = [
       h('div', { class: 'bp-whisker', style: `left: ${at(box.whisker_low)}; width: ${at(box.whisker_high - box.whisker_low)}` }),
       h('div', { class: 'bp-cap', style: `left: ${at(box.whisker_low)}` }),
       h('div', { class: 'bp-cap', style: `left: ${at(box.whisker_high)}` }),
       h('div', { class: 'bp-box', style: `left: ${at(box.low)}; width: max(2px, ${at(box.high - box.low)})` }),
       h('div', { class: 'bp-median', style: `left: ${at(box.median)}` }),
-      ...box.outliers.map((o) => h('div', { class: 'bp-dot', style: `left: ${at(o.count)}`, title: `${o.days} ${dayWord(o.days)} with ${o.count}` })),
+      ...box.outliers.map((o) => h('div', { class: 'bp-dot', style: `left: ${at(o.count)}`, title: `${plural(o.days, 'day')} with ${o.count}` })),
     ];
     const tip = h('div', { class: 'bp-tip', role: 'tooltip', hidden: true },
       h('span', {}, `Median ${number(box.median)}`),
       h('span', {}, `Middle half ${number(box.low)} to ${number(box.high)}`),
       h('span', {}, `Whiskers ${box.whisker_low} to ${box.whisker_high}`),
-      box.outliers.map((o) => h('span', {}, `${o.days} ${dayWord(o.days)} with ${o.count}`)));
+      box.outliers.map((o) => h('span', {}, `${plural(o.days, 'day')} with ${o.count}`)));
     return h('section', { class: 'ov-box', 'aria-label': 'Per day' }, head,
       h('div', {
         class: 'bp', onmouseenter: () => { tip.hidden = false; }, onmouseleave: () => { tip.hidden = true; },
@@ -211,7 +209,7 @@ const overview = (() => {
       h('span', { class: 'note-line' }, summary),
       h('div', { class: 'bp-row' },
         h('div', { class: 'bp-plot' },
-          h('div', { class: 'bp-marks', role: 'img', 'aria-label': `${periodName}. ${summary}` }, marks),
+          h('div', { class: 'bp-marks', role: 'img', 'aria-label': `${periodName()}. ${summary}` }, marks),
           h('div', { class: 'bp-axis', 'aria-hidden': 'true' }, ticks.map((n) => h('span', { style: `left: ${at(n)}` }, String(n))))),
         h('div', { class: 'bp-median-label' }, 'Median · ', h('b', {}, number(box.median)))),
       h('span', { class: 'note-line' },
@@ -227,7 +225,6 @@ const overview = (() => {
   };
 
   function answersSection(figures) {
-    const number = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
     const longest = Math.max(1, ...figures.answers.map((a) => a.median ?? 0));
     const rows = figures.answers.map((answer) => {
       const name = ANSWERS[`${answer.from}>${answer.to}`];
@@ -244,11 +241,10 @@ const overview = (() => {
       h('span', { class: 'wait-bar', 'aria-hidden': 'true' }, h('span', { style: `width: ${((answer.median / longest) * 100).toFixed(1)}%; background: var(--sub)` })),
       h('span', { class: 'wait-days' }, h('b', {}, number(answer.median)), answer.median === 1 ? ' day' : ' days'));
     });
-    const periodName = PERIODS.find(([key]) => key === period)[1];
     return h('section', { class: 'ov-waits ov-answers', 'aria-label': 'How long answers take' },
       h('div', { class: 'section-head' },
         h('h3', {}, 'How long answers take'),
-        h('span', { class: 'note-line' }, `Median calendar days · ${periodName}, as chosen above`)),
+        h('span', { class: 'note-line' }, `Median calendar days · ${periodName()}, as chosen above`)),
       rows);
   }
 

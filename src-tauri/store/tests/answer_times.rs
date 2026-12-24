@@ -3,29 +3,14 @@
 mod common;
 use common::*;
 use tempfile::tempdir;
-use tracker_store::{Fields, Overview, Store};
-
-/// Wednesday 16 December 2026 in Germany.
-fn wednesday() -> chrono::DateTime<chrono::Utc> {
-    at(2026, 12, 16, 10, 0)
-}
-
-fn applied(store: &mut Store, title: &str, date: &str) -> String {
-    store.create(Fields { job_title: title.into(), applied_date: date.into(), ..Default::default() }).unwrap().id
-}
+use tracker_store::{Overview, Store};
 
 /// Each answer time as "from > to", its median and the titles counted in it.
 fn answers(store: &Store, overview: &Overview) -> Vec<(String, Option<f64>, Vec<String>)> {
-    let apps = store.list().unwrap();
-    let title = |id: &String| apps.iter().find(|app| &app.id == id).unwrap().job_title.clone();
     overview
         .answers
         .iter()
-        .map(|answer| {
-            let mut titles: Vec<String> = answer.ids.iter().map(title).collect();
-            titles.sort();
-            (format!("{} > {}", answer.from, answer.to), answer.median, titles)
-        })
+        .map(|answer| (format!("{} > {}", answer.from, answer.to), answer.median, titles_of(store, &answer.ids)))
         .collect()
 }
 

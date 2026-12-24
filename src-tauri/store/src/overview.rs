@@ -1,6 +1,8 @@
 //! The figures on the overview. They are worked out here so they can be tested; the screen
 //! only draws them.
 
+use std::collections::BTreeMap;
+
 use chrono::{Datelike, Days, NaiveDate};
 use serde::Serialize;
 
@@ -107,19 +109,21 @@ impl Store {
         };
         let apps = self.list()?;
         let today = crate::dates::today((self.outside.clock)());
-        let day = NaiveDate::parse_from_str(&today, "%Y-%m-%d").expect("today is a date");
+        let day = crate::dates::parse(&today).expect("today is a date");
         let monday = day - Days::new(u64::from(day.weekday().num_days_from_monday()));
-        let between = |from: NaiveDate, to: NaiveDate| {
-            apps.iter().filter_map(applied).filter(|date| *date >= from && *date < to).count()
-        };
+        // Each applied date read once, for the week, the calendar and the box plot.
+        let mut by_day: BTreeMap<NaiveDate, Vec<String>> = BTreeMap::new();
+        for app in &apps {
+            if let Some(date) = applied(app) {
+                by_day.entry(date).or_default().push(app.id.clone());
+            }
+        }
+        let between = |from: NaiveDate, to: NaiveDate| by_day.range(from..to).map(|(_, ids)| ids.len()).sum::<usize>();
         let first = monday - Days::new(7 * WEEKS_BACK);
         let days = first
             .iter_days()
             .take_while(|date| *date <= day)
-            .map(|date| Day {
-                date: date.format("%Y-%m-%d").to_string(),
-                ids: apps.iter().filter(|app| applied(app) == Some(date)).map(|app| app.id.clone()).collect(),
-            })
+            .map(|date| Day { date: date.format("%Y-%m-%d").to_string(), ids: by_day.get(&date).cloned().unwrap_or_default() })
             .collect();
 
         let since = back.map(|back| day - Days::new(back));
@@ -145,14 +149,14 @@ impl Store {
             flows: flows(&in_period),
             waits: waits.into_iter().take(WAITS).collect(),
             no_reply: no_reply.into_iter().map(|w| w.id).collect(),
-            per_day: per_day(&apps, since, day),
+            per_day: per_day(&by_day, since, day),
             answers: answers(&in_period),
         })
     }
 }
 
 fn applied(app: &Application) -> Option<NaiveDate> {
-    app.applied_date.as_deref().and_then(|date| NaiveDate::parse_from_str(date, "%Y-%m-%d").ok())
+    app.applied_date.as_deref().and_then(crate::dates::parse)
 }
 
 /// No answer and never an interview: waiting, or after 60 days No reply.
@@ -200,7 +204,7 @@ fn flows(apps: &[&Application]) -> Vec<Flow> {
 fn reached_on(app: &Application, status: &str) -> Option<NaiveDate> {
     let entry = app.events.iter().filter(|e| e.status == status).map(|e| e.date.as_str()).max();
     let date = entry.or_else(|| app.status_date.as_deref().filter(|_| app.status == status))?;
-    NaiveDate::parse_from_str(date, "%Y-%m-%d").ok()
+    crate::dates::parse(date)
 }
 
 /// One answer time while it is counted: from, to, and each application with its days.
@@ -240,15 +244,11 @@ fn answers(apps: &[&Application]) -> Vec<Answer> {
 }
 
 /// From the first applied date, or the period's first day if later, to today.
-fn per_day(apps: &[Application], since: Option<NaiveDate>, today: NaiveDate) -> PerDay {
-    let dates: Vec<NaiveDate> = apps.iter().filter_map(applied).filter(|date| *date <= today).collect();
+fn per_day(by_day: &BTreeMap<NaiveDate, Vec<String>>, since: Option<NaiveDate>, today: NaiveDate) -> PerDay {
     let tally = |from: NaiveDate| -> Vec<usize> {
-        from.iter_days()
-            .take_while(|date| *date <= today)
-            .map(|date| dates.iter().filter(|applied| **applied == date).count())
-            .collect()
+        from.iter_days().take_while(|date| *date <= today).map(|date| by_day.get(&date).map_or(0, Vec::len)).collect()
     };
-    let Some(first) = dates.iter().min().copied() else {
+    let Some(first) = by_day.keys().next().copied().filter(|first| *first <= today) else {
         return PerDay::default();
     };
     let busiest = tally(first).into_iter().max().unwrap_or(0);

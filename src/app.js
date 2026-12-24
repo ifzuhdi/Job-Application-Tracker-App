@@ -130,7 +130,7 @@ function postingSection(app) {
     h('p', { class: 'problem', id: 'posting-problem', role: 'alert', hidden: true }),
     h('div', { class: 'folds' }, sections.map(([key, label, items]) => {
       const open = state.open.has(key);
-      const hint = !items.length ? 'Empty' : key === 'profile' ? '' : `${items.length} point${items.length === 1 ? '' : 's'}`;
+      const hint = !items.length ? 'Empty' : key === 'profile' ? '' : plural(items.length, 'point');
       let body = null;
       if (open && !items.length) body = h('button', { type: 'button', class: 'link', onclick: () => form.open(app, key) }, 'Add the text from the posting');
       else if (open && key === 'profile') body = items.map((paragraph) => h('p', { class: 'text' }, paragraph));
@@ -187,7 +187,7 @@ function renderApplication() {
   const app = state.apps.find((a) => a.id === state.selected);
   const meta = [
     app.applied_date && `Applied ${showDate(app.applied_date)}`,
-    app.waiting_days !== null && `waiting ${app.waiting_days} day${app.waiting_days === 1 ? '' : 's'}`,
+    app.waiting_days !== null && `waiting ${plural(app.waiting_days, 'day')}`,
     showMoney(app.salary, app.currency),
     app.offer_date && `Offer issued ${showDate(app.offer_date)}`,
   ].filter(Boolean).join(' · ');
