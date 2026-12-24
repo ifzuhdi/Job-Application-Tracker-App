@@ -35,12 +35,26 @@ pub fn outside(now: DateTime<Utc>) -> Outside {
     outside_with(now, &Bin::default())
 }
 
+/// The records of a working folder as the app lays it out: `Tracker Data` beside `Job`.
+pub fn records(dir: &TempDir) -> PathBuf {
+    fs::create_dir_all(dir.path().join("Job")).unwrap();
+    dir.path().join("Tracker Data")
+}
+
 pub fn open(dir: &TempDir, now: DateTime<Utc>) -> Store {
-    Store::open(dir.path(), outside(now)).unwrap()
+    Store::open(&records(dir), outside(now)).unwrap()
+}
+
+/// The company the made-up jobs are at, unless a test names another. Saving needs one.
+pub const COMPANY: &str = "Northwind Robotics";
+
+/// The rest of a job's fields: empty, apart from the company saving needs.
+pub fn rest() -> Fields {
+    Fields { company: COMPANY.into(), ..Default::default() }
 }
 
 pub fn titled(title: &str) -> Fields {
-    Fields { job_title: title.into(), ..Default::default() }
+    Fields { job_title: title.into(), company: COMPANY.into(), ..Default::default() }
 }
 
 /// Wednesday 16 December 2026, 11:00 in Germany.
@@ -84,4 +98,14 @@ pub fn old_attached(data_dir: &Path, application: &str, kind: &str, name: &str) 
     )
     .unwrap();
     path
+}
+
+/// Makes `id` a job saved before job folders: its empty folder goes and the records forget it.
+pub fn without_folder(dir: &TempDir, id: &str) {
+    let db = rusqlite::Connection::open(records(dir).join(tracker_store::DATABASE_FILE)).unwrap();
+    let folder: Option<String> = db.query_row("SELECT folder FROM applications WHERE id = ?1", [id], |row| row.get(0)).unwrap();
+    if let Some(folder) = folder {
+        let _ = fs::remove_dir(dir.path().join(folder));
+    }
+    db.execute("UPDATE applications SET folder = NULL WHERE id = ?1", [id]).unwrap();
 }

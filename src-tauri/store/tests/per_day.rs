@@ -4,7 +4,7 @@ use tempfile::tempdir;
 use tracker_store::{Fields, Outlier, PerDay, Store};
 
 fn applied(store: &mut Store, date: &str) {
-    store.create(Fields { job_title: "Tester".into(), applied_date: date.into(), ..Default::default() }).unwrap();
+    store.create(Fields { job_title: "Tester".into(), applied_date: date.into(), ..rest() }).unwrap();
 }
 
 fn per_day(store: &Store, period: &str) -> PerDay {

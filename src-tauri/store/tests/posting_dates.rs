@@ -9,7 +9,7 @@ fn found(store: &Store, id: &str) -> Application {
 }
 
 fn posting(posted: &str, deadline: &str) -> Fields {
-    Fields { job_title: "Telemetry Engineer".into(), posted_date: posted.into(), deadline: deadline.into(), ..Default::default() }
+    Fields { job_title: "Telemetry Engineer".into(), posted_date: posted.into(), deadline: deadline.into(), ..rest() }
 }
 
 #[test]

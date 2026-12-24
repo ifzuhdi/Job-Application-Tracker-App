@@ -64,7 +64,7 @@ fn an_application_without_an_applied_date_is_left_out_of_week_and_calendar() {
     let mut store = open(&dir, wednesday());
     let id = applied(&mut store, "Dated", "2026-12-16");
     // The form fills today's date; an older record may still have none.
-    let mut fields = Fields { job_title: "Dated".into(), ..Default::default() };
+    let mut fields = Fields { job_title: "Dated".into(), ..rest() };
     fields.applied_date = String::new();
     store.update(&id, fields).unwrap();
 

@@ -166,6 +166,13 @@
   invoke('theme').then(showTheme);
   dialog.querySelectorAll('input[name="theme"]').forEach((radio) => radio.addEventListener('change', () => chooseTheme(radio.value)));
   $('#to-choose').addEventListener('click', choose);
+  // Saving a job asked for a working folder: straight to changing it, over the form.
+  $('#no-working-choose').addEventListener('click', async () => {
+    $('#no-working-dialog').close();
+    await home();
+    choose();
+    dialog.showModal();
+  });
   dialog.querySelectorAll('[data-choose]').forEach((button) => button.addEventListener('click', choose));
   dialog.querySelector('[data-home]').addEventListener('click', home);
   $('#change-pick').addEventListener('click', async () => {

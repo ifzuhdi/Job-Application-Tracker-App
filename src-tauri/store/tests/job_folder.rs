@@ -3,7 +3,7 @@ use common::*;
 use std::fs;
 use std::path::{Path, PathBuf};
 use tempfile::{tempdir, TempDir};
-use tracker_store::{Fields, Store};
+use tracker_store::{Error, Fields, Store};
 
 /// A working folder as the app lays it out: records in `Tracker Data`, folders in `Job`.
 fn working(dir: &TempDir) -> Store {
@@ -81,14 +81,10 @@ fn names_windows_forbids_are_made_safe_and_long_names_are_cut() {
 }
 
 #[test]
-fn a_job_without_a_company_gets_its_folder_once_it_has_one() {
+fn renaming_a_job_leaves_its_folder_where_it_is() {
     let dir = tempdir().unwrap();
     let mut store = working(&dir);
-    let app = store.create(job("Tester", "", "Berlin")).unwrap();
-    assert_eq!(app.folder, None);
-    assert!(!dir.path().join("Job").read_dir().unwrap().any(|_| true));
-
-    let app = store.update(&app.id, job("Tester", "Meridian Energy", "Berlin")).unwrap();
+    let app = store.create(job("Tester", "Meridian Energy", "Berlin")).unwrap();
     assert_eq!(app.folder.as_deref(), Some("Job/Meridian Energy/[Berlin] Tester"));
 
     // Renaming later leaves the folder where it is.
@@ -98,15 +94,14 @@ fn a_job_without_a_company_gets_its_folder_once_it_has_one() {
 }
 
 #[test]
-fn a_job_is_saved_when_its_folder_cannot_be_made() {
+fn a_folder_that_cannot_be_made_leaves_what_is_in_the_way_alone() {
     let dir = tempdir().unwrap();
     let mut store = working(&dir);
     // A file stands where the company folder would go.
     fs::write(dir.path().join("Job/Meridian Energy"), "in the way").unwrap();
-    let app = store.create(job("Tester", "Meridian Energy", "")).unwrap();
+    store.create(job("Tester", "Meridian Energy", "")).unwrap_err();
 
-    assert_eq!(app.folder, None);
-    assert_eq!(store.list().unwrap().len(), 1);
+    assert!(store.list().unwrap().is_empty());
     assert_eq!(fs::read_to_string(dir.path().join("Job/Meridian Energy")).unwrap(), "in the way");
 }
 
@@ -117,9 +112,9 @@ fn a_folder_that_is_already_there_is_not_taken_over() {
     fs::create_dir_all(&made).unwrap();
     fs::write(made.join("Notes.txt"), "mine").unwrap();
     let mut store = working(&dir);
-    let app = store.create(job("Tester", "Meridian Energy", "")).unwrap();
+    let refused = store.create(job("Tester", "Meridian Energy", "")).unwrap_err();
 
-    assert_eq!(app.folder, None);
+    assert!(matches!(refused, Error::SameNamed(_)));
     assert_eq!(tree(&dir.path().join("Job")), ["Meridian Energy", "Meridian Energy/Tester", "Meridian Energy/Tester/Notes.txt"]);
 }
 
@@ -197,15 +192,17 @@ fn a_missing_folder_is_reported_not_made_again() {
 fn a_job_without_a_folder_has_none_to_list() {
     let dir = tempdir().unwrap();
     let mut store = working(&dir);
-    let app = store.create(job("Tester", "", "")).unwrap();
+    let app = store.create(job("Tester", "Meridian Energy", "")).unwrap();
+    without_folder(&dir, &app.id);
     assert_eq!(store.job_folder(&app.id).unwrap_err().to_string(), "This job has no folder");
     assert_eq!(folder_of(&store, &app.id), None);
 }
 
 #[test]
-fn records_kept_outside_a_working_folder_never_make_folders() {
+fn records_kept_outside_a_working_folder_save_nothing_and_make_no_folders() {
     let dir = tempdir().unwrap();
-    let mut store = open(&dir, at(2026, 12, 16, 10, 0));
-    let app = store.create(job("Tester", "Meridian Energy", "")).unwrap();
-    assert_eq!(app.folder, None);
+    let mut store = Store::open(dir.path(), outside(at(2026, 12, 16, 10, 0))).unwrap();
+    let refused = store.create(job("Tester", "Meridian Energy", "")).unwrap_err();
+    assert!(matches!(refused, Error::NoWorkingFolder));
+    assert!(!dir.path().join("Job").exists());
 }

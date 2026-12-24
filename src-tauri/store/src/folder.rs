@@ -10,6 +10,8 @@ use crate::{backups, Error, Outside, Result, Store};
 
 pub(crate) const DATA: &str = "Tracker Data";
 pub(crate) const JOB: &str = "Job";
+/// The folder of files to copy into a job, beside `Job`.
+pub(crate) const TEMPLATES: &str = "Templates";
 /// Made inside a chosen folder that holds other things, so a later move takes only our files.
 const OWN_SUBFOLDER: &str = "Job Application";
 /// The looks to choose from. The first stands where nothing is chosen.
