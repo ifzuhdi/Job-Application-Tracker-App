@@ -45,10 +45,15 @@ textarea { height: auto; padding: 8px 12px; line-height: 20px; resize: vertical;
 
 #app { display: flex; height: 100%; }
 nav {
-  display: flex; flex-direction: column; flex: 0 0 320px; min-width: 0;
+  position: relative; display: flex; flex-direction: column; flex: 0 0 var(--side-width, 320px); min-width: 0;
   background: var(--side); border-right: 1px solid var(--line);
 }
-@media (max-width: 1000px) { nav { flex-basis: 260px; } }
+#side-edge { position: absolute; top: 0; right: -3px; bottom: 0; z-index: 1; width: 6px; cursor: col-resize; touch-action: none; }
+#side-edge:focus-visible { outline-offset: -2px; }
+body.resizing, body.resizing * { cursor: col-resize; user-select: none; }
+#show-side-place { flex: none; padding: 20px 0 0 12px; }
+button.icon-only { width: 32px; padding: 0; }
+.foot-actions { display: flex; align-items: center; gap: 4px; }
 .side-head { display: flex; flex-direction: column; gap: 12px; padding: 20px 16px 12px; }
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .title-row button { padding: 0 12px; }
