@@ -212,7 +212,20 @@ fn an_unknown_theme_is_refused_and_one_in_the_file_loses_nothing() {
     assert_eq!(places.set_theme("neon").unwrap_err().to_string(), "Unknown theme");
 
     let text = fs::read_to_string(&places.settings_file).unwrap().replace(r#""theme": """#, r#""theme": "neon""#);
+    assert!(text.contains("neon"));
     fs::write(&places.settings_file, text).unwrap();
     assert_eq!(places.theme(), "system");
     assert_eq!(places.working_folder(), Some(pc.path().join("Work")));
+}
+
+#[test]
+fn a_theme_change_never_overwrites_a_settings_file_it_cannot_read() {
+    let pc = tempdir().unwrap();
+    let places = places(&pc);
+    places.choose(&pc.path().join("Work"), clock()).unwrap();
+    let broken = fs::read_to_string(&places.settings_file).unwrap().replace('}', "");
+    fs::write(&places.settings_file, &broken).unwrap();
+
+    assert!(places.set_theme("dark").is_err());
+    assert_eq!(fs::read_to_string(&places.settings_file).unwrap(), broken);
 }
