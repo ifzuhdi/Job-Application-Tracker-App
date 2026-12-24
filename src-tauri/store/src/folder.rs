@@ -1,6 +1,7 @@
 //! Which folder holds the records, and how that choice is remembered.
 
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -171,12 +172,21 @@ impl Places {
         if !THEMES.contains(&theme) {
             return Err(Error::refused("Unknown theme"));
         }
-        self.save(&Settings { theme: theme.into(), ..self.settings() })
+        // Rewriting a file that cannot be read would forget the working folder kept in it.
+        self.save(&Settings { theme: theme.into(), ..self.read_settings()? })
     }
 
     fn settings(&self) -> Settings {
-        let text = fs::read(&self.settings_file).unwrap_or_default();
-        serde_json::from_slice(&text).unwrap_or_default()
+        self.read_settings().unwrap_or_default()
+    }
+
+    /// The defaults where there is no file yet; an error where there is one that cannot be read.
+    fn read_settings(&self) -> Result<Settings> {
+        match fs::read(&self.settings_file) {
+            Ok(text) => serde_json::from_slice(&text).map_err(|_| Error::refused("The settings file can't be read")),
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(Settings::default()),
+            Err(error) => Err(error.into()),
+        }
     }
 
     pub(crate) fn remember(&self, folder: &Path) -> Result<()> {
