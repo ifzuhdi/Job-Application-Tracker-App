@@ -93,7 +93,7 @@ impl Store {
             .filter(|app| silent(app))
             .filter_map(|app| Some(Wait { id: app.id.clone(), days: app.waiting_days? }))
             .collect();
-        waiting.sort_by(|a, b| b.days.cmp(&a.days));
+        waiting.sort_by_key(|wait| std::cmp::Reverse(wait.days));
         let (no_reply, waits): (Vec<Wait>, Vec<Wait>) = waiting.into_iter().partition(|w| w.days >= NO_REPLY_DAYS);
 
         Ok(Overview {
