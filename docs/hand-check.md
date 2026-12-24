@@ -81,6 +81,11 @@ screen can judge. Tick each line, and write what went wrong under it.
 - [ ] The five counters match the list's filters.
 - [ ] Click a day in "Days you applied": its applications are listed and open on a click.
 - [ ] With an empty working folder: "No applications yet" and New.
+- [ ] "Where they end up": the numbers on the right add up to Applied. A job with an interview and
+      then a rejection shows in Interview 1 and in Rejected. Click a band or a label: the jobs are listed.
+- [ ] Switch All time, 90 days, 30 days: the diagram changes; the counters do not.
+- [ ] "Waiting longest": at most five jobs, longest first, none at 60 days or more; "show them"
+      lists the ones past 60 days. Their status is still No answer.
 
 ## When something is wrong
 
