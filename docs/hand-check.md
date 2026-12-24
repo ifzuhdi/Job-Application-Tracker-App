@@ -86,9 +86,9 @@ screen can judge. Tick each line, and write what went wrong under it.
 - [ ] Switch All time, 90 days, 30 days: the diagram changes; the counters do not.
 - [ ] "Waiting longest": at most five jobs, longest first, none at 60 days or more; "show them"
       lists the ones past 60 days. Their status is still No answer.
-- [ ] "Per business day": one box on a scale from 0 to your busiest day. Switching the period
+- [ ] "Per day": one box on a scale from 0 to your busiest day. Switching the period
       above changes the box but not the scale. Hover it: median, middle half, whiskers, dots.
-- [ ] Applications on a Saturday or Sunday are counted under the box, not in it.
+- [ ] Applications on a Saturday or Sunday count in the box like any other day.
 
 ## When something is wrong
 
