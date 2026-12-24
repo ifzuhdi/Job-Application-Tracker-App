@@ -8,6 +8,7 @@ const form = (() => {
   const problem = $('#form-problem');
   const save = $('#save');
   let editing = null;
+  let opened = {};
   let saved = async () => {};
   let busy = false;
 
@@ -62,6 +63,7 @@ const form = (() => {
     $('#tracking').open = false;
     $('#form-heading').textContent = app ? 'Edit application' : 'New application';
     const shown = app ? values(app) : { applied_date: germanToday(), status: 'no_answer' };
+    opened = { status: shown.status, date: shown.status_date ?? '' };
     // An imported record may use a currency that is not in the list.
     const currency = element.elements.currency;
     if (shown.currency && ![...currency.options].some((o) => o.value === shown.currency)) currency.add(new Option(shown.currency));
@@ -79,8 +81,11 @@ const form = (() => {
   });
 
   // A new status happened today until the user says otherwise, never on the old status's date.
+  // Going back to the status the job had brings its date back, so nothing is redated by looking.
   element.elements.status.addEventListener('change', () => {
-    element.elements.status_date.value = element.elements.status.value === 'no_answer' ? '' : germanToday();
+    const status = element.elements.status.value;
+    const today = status === 'no_answer' ? '' : germanToday();
+    element.elements.status_date.value = status === opened.status ? opened.date : today;
   });
 
   element.addEventListener('submit', async (event) => {
