@@ -7,6 +7,7 @@ const start = (() => {
   const get = (id) => document.getElementById(id);
   const setup = get('setup-dialog');
   const missing = get('missing-dialog');
+  const damaged = get('damaged-dialog');
   const problem = get('setup-problem');
   const use = get('use-folder');
   let ready = () => {};
@@ -52,6 +53,18 @@ const start = (() => {
     }
   }
 
+  /** `2026-03-05T09:30` as `05.03.2026, 09:30`. */
+  const showTime = (stamp) => `${showDate(stamp.slice(0, 10))}, ${stamp.slice(11)}`;
+
+  /** Records are open: hand over, then say if this start's backup is missing. */
+  async function opened() {
+    await ready();
+    const backup = await invoke('backup_state');
+    get('backup-warning').hidden = !backup.failed;
+    get('backup-warning-text').textContent = `Your changes are saved. ${backup.last
+      ? `The last backup is from ${showTime(backup.last)}.` : 'There is no earlier backup.'}`;
+  }
+
   async function ask() {
     settled = false;
     const found = await invoke('startup');
@@ -59,7 +72,18 @@ const start = (() => {
       settled = true;
       setup.close();
       missing.close();
-      await ready();
+      await opened();
+      return;
+    }
+    if (found.screen === 'damaged') {
+      settled = true;
+      setup.close();
+      missing.close();
+      settled = false;
+      get('damaged-path').textContent = found.folder;
+      get('damaged-text').textContent = `The app stopped and changed nothing. ${found.last_backup
+        ? `The newest backup is from ${showTime(found.last_backup)}.` : 'There is no backup.'}`;
+      if (!damaged.open) damaged.showModal();
       return;
     }
     suggested = found.suggested;
@@ -87,7 +111,7 @@ const start = (() => {
       await invoke('choose_folder', { picked });
       settled = true;
       setup.close();
-      await ready();
+      await opened();
     } catch (message) {
       problem.textContent = message;
       problem.hidden = false;
@@ -105,11 +129,16 @@ const start = (() => {
     get('missing-path').textContent = message;
   }));
 
+  get('damaged-close').addEventListener('click', () => invoke('quit'));
+  get('damaged-show').addEventListener('click', () => invoke('show_backups').catch((message) => {
+    get('damaged-text').textContent = message;
+  }));
+
   // These popups stay until a folder is in place; Escape must not leave an empty app.
-  for (const dialog of [setup, missing]) {
+  for (const dialog of [setup, missing, damaged]) {
     dialog.addEventListener('cancel', (event) => event.preventDefault());
     dialog.addEventListener('close', () => {
-      queueMicrotask(() => { if (!settled && !setup.open && !missing.open) dialog.showModal(); });
+      queueMicrotask(() => { if (!settled && !setup.open && !missing.open && !damaged.open) dialog.showModal(); });
     });
   }
 
