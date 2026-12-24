@@ -1,6 +1,7 @@
 //! Every rule about records, documents, CSV, dates and backups lives here.
 //! The app's commands call [`Store`] one to one, and the tests drive the same calls.
 
+mod backups;
 mod checks;
 mod dates;
 mod documents;
@@ -12,6 +13,7 @@ mod record;
 mod schema;
 mod store;
 
+pub use backups::BackupState;
 pub use checks::LIMITS;
 pub use documents::{Changed, Document, KINDS};
 pub use error::{Error, Result};

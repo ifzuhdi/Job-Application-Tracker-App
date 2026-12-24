@@ -1,17 +1,36 @@
-use rusqlite::Connection;
+use rusqlite::{Connection, ErrorCode};
 
 use crate::{Error, Result};
 
 /// Version of the database layout, kept in SQLite's `user_version`.
 pub(crate) const VERSION: i64 = 5;
 
-pub(crate) fn migrate(db: &Connection) -> Result<()> {
-    let found: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+/// The layout version of a database that reads as sound; `Error::Damaged` otherwise.
+pub(crate) fn check(db: &Connection) -> Result<i64> {
+    let sound = db
+        .query_row("PRAGMA quick_check(1)", [], |r| r.get::<_, String>(0))
+        .and_then(|result| Ok((result == "ok", db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))?)));
+    match sound {
+        Ok((true, version)) => Ok(version),
+        Ok(_) => Err(Error::Damaged),
+        Err(error) => match error.sqlite_error_code() {
+            Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase) => Err(Error::Damaged),
+            _ => Err(error.into()),
+        },
+    }
+}
+
+/// Refuses a layout this version does not know.
+pub(crate) fn known(found: i64) -> Result<()> {
     if found > VERSION {
         return Err(Error::refused(
             "These records were saved by a newer version of the app. Install that version to open them.",
         ));
     }
+    Ok(())
+}
+
+pub(crate) fn migrate(db: &Connection, found: i64) -> Result<()> {
     if found < 1 {
         db.execute_batch(
             "BEGIN;
