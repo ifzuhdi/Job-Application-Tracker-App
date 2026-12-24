@@ -3953,6 +3953,7 @@ name = "tracker-reading"
 version = "0.1.0"
 dependencies = [
  "dom_query",
+ "getrandom 0.2.17",
  "regex",
  "serde",
  "serde_json",

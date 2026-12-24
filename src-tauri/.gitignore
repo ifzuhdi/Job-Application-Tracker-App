@@ -1,1 +1,2 @@
-gen/
+# The model runner, fetched by build.rs.
+/runner/

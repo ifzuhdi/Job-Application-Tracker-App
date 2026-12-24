@@ -419,7 +419,8 @@ async fn reading(
     progress: tauri::ipc::Channel<Progress>,
 ) -> Result<tracker_reading::Draft, ReadFailure> {
     let read = tauri::async_runtime::spawn_blocking(move || {
-        let reader = crate::hidden::Reader { web: tracker_reading::Web::default(), app };
+        let runner = runner(&app);
+        let reader = crate::hidden::Reader { web: tracker_reading::Web::default(), app, runner };
         tracker_reading::read(source, &reader, &mut |news| {
             let _ = progress.send(match news {
                 tracker_reading::News::Stage(stage) => Progress { stage: Some(stage), field: None, value: None },
@@ -456,6 +457,14 @@ pub async fn read_text(
 #[derive(Default)]
 pub struct ModelDownload {
     running: AtomicBool,
+}
+
+/// The shipped runner and the downloaded model, when both are there.
+fn runner(app: &tauri::AppHandle) -> Option<tracker_reading::runner::Runner> {
+    use tauri::Manager;
+    let program = app.path().resource_dir().ok()?.join("runner").join("llama-server.exe");
+    let model = model_dir(app).ok()?.join(tracker_reading::model::QWEN3_4B.name);
+    tracker_reading::runner::ready(&program, &model).then_some(tracker_reading::runner::Runner { program, model })
 }
 
 fn model_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {

@@ -176,3 +176,11 @@ screen can judge. Tick each line, and write what went wrong under it.
 - [ ] Uninstalling asks "Also remove the reading model (2,5 GB)?". No keeps the folder, Yes removes it.
       Installing a newer version over the old one does not ask and keeps the model.
 
+## The model fills profile, tasks and qualifications
+
+- [ ] With the model downloaded, filling from a link shows "Sorting tasks and qualifications." and then fills
+      the company profile, tasks and qualifications in the posting's own words and language. Expect about half a minute, sometimes up to three.
+- [ ] Pasted posting text is sorted the same way. Nothing leaves the PC (no network use while sorting).
+- [ ] Title, company and city that the page does not declare are filled only when the page has them word for word.
+- [ ] No `llama-server` stays running after a link is read, stopped or the form is closed.
+

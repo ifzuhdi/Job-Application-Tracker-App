@@ -201,3 +201,58 @@ pub(crate) fn words(html: &str) -> usize {
     static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]*>").unwrap());
     TAG.replace_all(&HIDDEN.replace_all(html, " "), " ").split_whitespace().count()
 }
+
+/// The posting as lines a reader would see: the page's own `JobPosting` description when it
+/// has one of at least five lines, otherwise the visible page.
+pub(crate) fn lines(html: &str) -> Vec<String> {
+    let description = BLOCK
+        .captures_iter(html)
+        .filter_map(|block| parse(&block[1]))
+        .find_map(|data| posting(&data).and_then(|job| job["description"].as_str().map(String::from)));
+    if let Some(description) = description {
+        // Sites often escape the description twice.
+        let mut markup = description.replace("\\n", "\n");
+        loop {
+            let decoded = decode(&markup);
+            if decoded == markup {
+                break;
+            }
+            markup = decoded;
+        }
+        let lines = visible_lines(&markup);
+        if lines.len() >= 5 {
+            return lines;
+        }
+    }
+    visible_lines(html)
+}
+
+/// Pasted text as lines, cleaned the same way as a page's.
+pub(crate) fn text_lines(text: &str) -> Vec<String> {
+    text.lines().filter_map(tidy_line).collect()
+}
+
+fn visible_lines(markup: &str) -> Vec<String> {
+    static HIDDEN: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?is)<(script|style|noscript|template|svg|head|nav|footer|header)\b[^>]*>.*?</(script|style|noscript|template|svg|head|nav|footer|header)>").unwrap()
+    });
+    static BREAK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)<(br|/p|/li|/h\d|/div|/tr|li|p|h\d)\b[^>]*>").unwrap());
+    static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]*>").unwrap());
+    let shown = HIDDEN.replace_all(markup, " ");
+    let broken = BREAK.replace_all(&shown, "\n");
+    let plain = decode(&TAG.replace_all(&broken, " "));
+    plain.split('\n').filter_map(tidy_line).collect()
+}
+
+fn tidy_line(line: &str) -> Option<String> {
+    let tidy = line.split_whitespace().collect::<Vec<_>>().join(" ");
+    let tidy = tidy.trim_matches(|c: char| matches!(c, '•' | '·' | '-' | '*' | '–') || c.is_whitespace());
+    (tidy.chars().count() > 1).then(|| tidy.to_string())
+}
+
+/// The page's main heading, or its title: where the posting starts on a long page.
+pub(crate) fn heading(html: &str) -> Option<String> {
+    static H1: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?is)<h1\b[^>]*>(.*?)</h1>").unwrap());
+    static TITLE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?is)<title\b[^>]*>(.*?)</title>").unwrap());
+    H1.captures(html).or_else(|| TITLE.captures(html)).and_then(|found| text(&Value::String(found[1].to_string())))
+}
