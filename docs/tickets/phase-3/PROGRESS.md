@@ -17,9 +17,9 @@ Spec: `docs/phase-3-spec.md`. States: todo, in progress, merged, skipped.
 | 10 | [Calendar for every date field](10-calendar.md) | Features | #87 | 01 | merged | [#106](https://github.com/ifzuhdi/Job-Application-Tracker-App/pull/106) |  |
 | 11 | [Save the posting as a PDF when a link is read](11-posting-pdf.md) | Features | #88 | 03 | merged | [#107](https://github.com/ifzuhdi/Job-Application-Tracker-App/pull/107) |  |
 | 12 | [Copy the owner's attached files into job folders (one-off)](12-owner-data-copy.md) | Features | #89 | 02 | skipped |  | Needs the owner: real data, pairing choices and a yes. |
-| 13 | [R1 Repo structure](13-repo-structure.md) | Release readiness | #90 | 02 | in progress |  |  |
-| 14 | [R2 Git hygiene](14-git-hygiene.md) | Release readiness | #91 | 13 | in progress |  |  |
-| 15 | [R3 Secrets and history audit](15-history-audit.md) | Release readiness | #92 | 14 | todo |  |  |
+| 13 | [R1 Repo structure](13-repo-structure.md) | Release readiness | #90 | 02 | merged | [#108](https://github.com/ifzuhdi/Job-Application-Tracker-App/pull/108) |  |
+| 14 | [R2 Git hygiene](14-git-hygiene.md) | Release readiness | #91 | 13 | merged | [#108](https://github.com/ifzuhdi/Job-Application-Tracker-App/pull/108) |  |
+| 15 | [R3 Secrets and history audit](15-history-audit.md) | Release readiness | #92 | 14 | in progress |  |  |
 | 16 | [R4 License and third-party notices](16-license-notices.md) | Release readiness | #93 | 13 | todo |  |  |
 | 17 | [R5 README, CHANGELOG, CONTRIBUTING, SECURITY](17-readme-and-docs.md) | Release readiness | #94 | 13, 16 | todo |  |  |
 | 18 | [R6 Reproducible release build and CI release](18-release-build.md) | Release readiness | #95 | 14 | todo |  |  |
