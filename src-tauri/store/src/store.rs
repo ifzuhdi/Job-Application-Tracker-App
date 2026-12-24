@@ -100,13 +100,14 @@ impl Store {
             updated_at: stamp,
             ..Application::default()
         };
+        let same_named = fields.same_named.clone();
         apply(&mut app, fields)?;
         app.applied_date.get_or_insert_with(|| dates::today(now));
         date_status(&mut app, now);
         // The folder first: a job is never saved without one.
-        let folder = self.place_folder(&app)?;
-        app.folder = Some(folder.clone());
-        self.save_with_folder(&app.id, Some(&folder), |change| {
+        let folder = self.place_folder(&app, &same_named)?;
+        app.folder = Some(folder.0.clone());
+        self.save_with_folder(&app.id, Some(folder), |change| {
             insert(change, &app)?;
             if app.status != "no_answer" {
                 add_event(change, &app.id, &app.status, app.status_date.as_deref(), "", now)?;
@@ -119,6 +120,7 @@ impl Store {
     pub fn update(&mut self, id: &str, fields: Fields) -> Result<Application> {
         let mut app = self.get(id)?;
         let (before, dated) = (app.status.clone(), app.status_date.clone());
+        let same_named = fields.same_named.clone();
         apply(&mut app, fields)?;
         let now = (self.outside.clock)();
         app.updated_at = stamp(now);
@@ -135,8 +137,8 @@ impl Store {
             follow_timeline(&mut app);
         }
         // A job saved before folders were made gets its folder now, or is not saved.
-        let placed = if app.folder.is_none() { Some(self.place_folder(&app)?) } else { None };
-        self.save_with_folder(id, placed.as_deref(), |change| {
+        let placed = if app.folder.is_none() { Some(self.place_folder(&app, &same_named)?) } else { None };
+        self.save_with_folder(id, placed, |change| {
             write(change, &app)?;
             match &entry {
                 Some(event) if cleared => {
@@ -155,20 +157,20 @@ impl Store {
     }
 
     /// Writes a job in one transaction, so a failure never leaves a half-made record, with
-    /// `folder` when it was made for this save. A folder made for a job that then could not be
-    /// written is taken away again.
-    fn save_with_folder(&mut self, id: &str, folder: Option<&str>, write: impl FnOnce(&Connection) -> Result<()>) -> Result<Application> {
+    /// `folder` when it was placed for this save, and whether it was made for it. A folder
+    /// made for a job that then could not be written is taken away again.
+    fn save_with_folder(&mut self, id: &str, folder: Option<(String, bool)>, write: impl FnOnce(&Connection) -> Result<()>) -> Result<Application> {
         let saved = (|| {
             let change = self.db.transaction()?;
             write(&change)?;
-            if let Some(folder) = folder {
+            if let Some((folder, _)) = &folder {
                 set_folder(&change, id, folder)?;
             }
             change.commit()?;
             Ok(())
         })();
         if let Err(error) = saved {
-            if let Some(folder) = folder {
+            if let Some((folder, true)) = &folder {
                 self.unplace_folder(folder);
             }
             return Err(error);
