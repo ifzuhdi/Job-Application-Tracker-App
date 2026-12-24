@@ -6,7 +6,8 @@ use tauri::State;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tracker_store::{
-    Application, Changed, Fields, FolderPreview, Opened, Outside, Places, Store, KINDS, LIMITS, STATUSES,
+    Application, Changed, Fields, FolderPreview, Found, Opened, Outside, Places, Query, Store, KINDS, LIMITS,
+    SORTS, STATUSES,
 };
 
 pub struct Session {
@@ -123,6 +124,12 @@ pub fn open_link(app: tauri::AppHandle, state: Shared, id: String) -> Result<(),
     app.opener().open_url(link, None::<&str>).map_err(|e| format!("The browser could not be opened: {e}"))
 }
 
+/// Which applications to show, in what order, and the counters.
+#[tauri::command]
+pub fn find(state: Shared, query: Query) -> Result<Found, String> {
+    with(&state, |s| s.find(&query))
+}
+
 #[tauri::command]
 pub fn add_document(state: Shared, id: String, kind: String, source: PathBuf) -> Result<Changed, String> {
     with(&state, |s| s.add_document(&id, &kind, &source))
@@ -171,9 +178,10 @@ pub struct Rules {
     /// Keys and names, in the order they are offered.
     statuses: [(&'static str, &'static str); 6],
     kinds: [(&'static str, &'static str); 4],
+    sorts: [(&'static str, &'static str); 7],
 }
 
 #[tauri::command]
 pub fn rules() -> Rules {
-    Rules { limits: LIMITS.into_iter().collect(), statuses: STATUSES, kinds: KINDS }
+    Rules { limits: LIMITS.into_iter().collect(), statuses: STATUSES, kinds: KINDS, sorts: SORTS }
 }
