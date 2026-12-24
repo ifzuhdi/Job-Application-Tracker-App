@@ -1,0 +1,75 @@
+//! The list as a spreadsheet file, in the form the old app wrote it.
+
+use std::fs;
+use std::path::Path;
+
+use crate::{Application, Result, Store, STATUSES};
+
+const HEAD: [&str; 14] = [
+    "Job name", "Company", "Location", "Status", "Status date", "Salary", "Currency",
+    "Issued date", "Applied date", "Link", "Resume", "Cover letter", "Job offer", "Notes",
+];
+
+impl Store {
+    /// Writes every application to `destination`, in the order they were added.
+    pub fn export_csv(&self, destination: &Path) -> Result<()> {
+        self.refuse_inside_data(destination)?;
+        // The byte order mark and "sep=;" make Excel read it correctly on a German system.
+        let mut text = format!("\u{feff}sep=;\n{}\n", HEAD.join(";"));
+        let mut apps = self.list()?;
+        let added = self.ids_as_added()?;
+        apps.sort_by_key(|app| added.iter().position(|id| *id == app.id));
+        for app in &apps {
+            text.push_str(&row(app));
+            text.push('\n');
+        }
+        fs::write(destination, text)?;
+        Ok(())
+    }
+
+    fn ids_as_added(&self) -> Result<Vec<String>> {
+        let mut query = self.db.prepare("SELECT id FROM applications ORDER BY created_at, rowid")?;
+        let ids = query.query_map([], |row| row.get(0))?;
+        Ok(ids.collect::<rusqlite::Result<_>>()?)
+    }
+}
+
+fn row(app: &Application) -> String {
+    let status = STATUSES.iter().find(|(key, _)| *key == app.status).map_or(app.status.as_str(), |(_, name)| name);
+    let document = |kind: &str| app.documents.iter().find(|d| d.kind == kind).map_or("", |d| d.name.as_str());
+    let date = |date: &Option<String>| date.clone().unwrap_or_default();
+    let salary = app.salary.map(|salary| salary.to_string()).unwrap_or_default();
+    // A currency without an amount says nothing.
+    let currency = if app.salary.is_some_and(|salary| salary != 0.0) { app.currency.as_str() } else { "" };
+    let notes = app.notes.replace("\r\n", " ").replace('\n', " ");
+
+    [
+        app.job_title.as_str(),
+        &app.company,
+        &app.city,
+        status,
+        &date(&app.status_date),
+        &salary,
+        currency,
+        &date(&app.offer_date),
+        &date(&app.applied_date),
+        &app.link,
+        document("resume"),
+        document("cover_letter"),
+        document("posting"),
+        &notes,
+    ]
+    .map(cell)
+    .join(";")
+}
+
+fn cell(value: &str) -> String {
+    // A leading quote stops a spreadsheet from running the text as a formula.
+    let escape = if value.starts_with(['=', '+', '-', '@', '\t', '\r']) { "'" } else { "" };
+    let value = format!("{escape}{value}");
+    if value.contains(['"', ';', '\n', '\r']) {
+        format!("\"{}\"", value.replace('"', "\"\""))
+    } else {
+        value
+    }
+}
