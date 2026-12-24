@@ -120,6 +120,11 @@ impl Store {
         self.get(id)
     }
 
+    /// The posting link, if it is safe to hand to the browser.
+    pub fn web_link(&self, id: &str) -> Result<String> {
+        checks::web_link(&self.get(id)?.link)
+    }
+
     pub fn remove(&mut self, id: &str) -> Result<()> {
         match self.db.execute("DELETE FROM applications WHERE id = ?1", params![id])? {
             0 => Err(gone()),
@@ -212,6 +217,10 @@ fn apply(app: &mut Application, fields: Fields) -> Result<()> {
     app.city = city;
     app.link = link;
     app.notes = notes;
+    // Posting text has no limit and keeps its language.
+    app.profile = fields.profile.trim().into();
+    app.tasks = fields.tasks.trim().into();
+    app.quals = fields.quals.trim().into();
     app.salary = salary;
     app.applied_date = applied_date;
     app.offer_date = offer_date;
@@ -226,11 +235,12 @@ fn apply(app: &mut Application, fields: Fields) -> Result<()> {
 fn write(db: &Connection, app: &Application) -> Result<()> {
     db.execute(
         "UPDATE applications SET job_title = ?2, company = ?3, city = ?4, link = ?5, status = ?6, salary = ?7,
-             currency = ?8, applied_date = ?9, offer_date = ?10, notes = ?11, updated_at = ?12, status_date = ?13
+             currency = ?8, applied_date = ?9, offer_date = ?10, notes = ?11, updated_at = ?12, status_date = ?13, profile = ?14, tasks = ?15, quals = ?16
          WHERE id = ?1",
         params![
             app.id, app.job_title, app.company, app.city, app.link, app.status, app.salary,
-            app.currency, app.applied_date, app.offer_date, app.notes, app.updated_at, app.status_date
+            app.currency, app.applied_date, app.offer_date, app.notes, app.updated_at, app.status_date,
+            app.profile, app.tasks, app.quals
         ],
     )?;
     Ok(())
@@ -249,6 +259,9 @@ fn application(row: &Row) -> rusqlite::Result<Application> {
         waiting_days: None,
         events: Vec::new(),
         notes: row.get("notes")?,
+        profile: row.get("profile")?,
+        tasks: row.get("tasks")?,
+        quals: row.get("quals")?,
         status: row.get("status")?,
         applied_date: row.get("applied_date")?,
         currency: row.get("currency")?,

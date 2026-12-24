@@ -10,6 +10,7 @@ use tauri::Manager;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             app.manage(Mutex::new(commands::Session::new(places::find(app)?)));
             Ok(())
@@ -26,6 +27,7 @@ pub fn run() {
             commands::rules,
             commands::set_status,
             commands::remove_event,
+            commands::open_link,
         ])
         .run(tauri::generate_context!())
         .expect("the app could not start");

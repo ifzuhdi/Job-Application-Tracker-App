@@ -27,6 +27,29 @@ pub(crate) fn status(typed: &str) -> Result<&'static str> {
         .ok_or_else(|| Error::refused("Unknown status"))
 }
 
+/// A link the browser can open. A link typed without `https://` gets it; anything
+/// else, such as a file or a program, is refused.
+pub(crate) fn web_link(link: &str) -> Result<String> {
+    let refused = || Error::refused("The posting link is not a web address");
+    let lower = link.to_ascii_lowercase();
+    if lower.starts_with("https://") || lower.starts_with("http://") {
+        return Ok(link.to_string());
+    }
+    let host = link.split('/').next().unwrap_or_default();
+    // A colon may only introduce a port number.
+    let (name, port) = host.split_once(':').unwrap_or((host, "0"));
+    let looks_like_a_site = name.contains('.')
+        && !name.contains(['\\', ' '])
+        && !name.starts_with('.')
+        && !port.is_empty()
+        && port.bytes().all(|b| b.is_ascii_digit());
+    if looks_like_a_site {
+        Ok(format!("https://{link}"))
+    } else {
+        Err(refused())
+    }
+}
+
 /// A date as `YYYY-MM-DD`, or nothing for an empty field.
 pub(crate) fn date(name: &str, typed: &str) -> Result<Option<String>> {
     let value = typed.trim();
