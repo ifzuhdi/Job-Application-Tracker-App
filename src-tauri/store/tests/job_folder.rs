@@ -3,7 +3,7 @@ use common::*;
 use std::fs;
 use std::path::{Path, PathBuf};
 use tempfile::{tempdir, TempDir};
-use tracker_store::{Error, Fields, Store};
+use tracker_store::{Error, Fields, FolderFile, Store};
 
 /// A working folder as the app lays it out: records in `Tracker Data`, folders in `Job`.
 fn working(dir: &TempDir) -> Store {
@@ -139,6 +139,7 @@ fn the_job_folder_lists_its_files_and_says_which_open() {
     let folder = dir.path().join(app.folder.as_ref().unwrap());
     for (name, bytes) in [
         ("Resume.pdf", 2048),
+        ("Application form.PDF", 10),
         ("Cover letter.DOCX", 10),
         ("Screenshot.png", 10),
         ("notes.md", 10),
@@ -152,21 +153,26 @@ fn the_job_folder_lists_its_files_and_says_which_open() {
     let listed = store.job_folder(&app.id).unwrap();
     assert!(listed.there);
     assert_eq!(listed.path, folder);
-    let files: Vec<(String, String, bool)> =
-        listed.files.iter().map(|f| (f.name.clone(), f.kind.clone(), f.opens)).collect();
+    let shown = |files: &[FolderFile]| -> Vec<(String, String, bool)> {
+        files.iter().map(|f| (f.name.clone(), f.kind.clone(), f.opens)).collect()
+    };
+    // PDFs first in their own group; everything else, subfolders too, under Other files.
     assert_eq!(
-        files,
+        shown(&listed.pdfs),
+        [("Application form.PDF".into(), "PDF".into(), true), ("Resume.pdf".into(), "PDF".into(), true)]
+    );
+    assert_eq!(
+        shown(&listed.others),
         [
             ("archive.zip".into(), "ZIP".into(), false),
             ("Cover letter.DOCX".into(), "Word".into(), true),
             ("Drafts".into(), "Folder".into(), false),
             ("notes.md".into(), "Text".into(), true),
-            ("Resume.pdf".into(), "PDF".into(), true),
             ("Screenshot.png".into(), "Picture".into(), true),
             ("tool.exe".into(), "Program".into(), false),
         ]
     );
-    assert_eq!(listed.files.iter().find(|f| f.name == "Resume.pdf").unwrap().size, Some(2048));
+    assert_eq!(listed.pdfs.iter().find(|f| f.name == "Resume.pdf").unwrap().size, Some(2048));
 
     assert_eq!(store.folder_file(&app.id, "Resume.pdf").unwrap(), (folder.join("Resume.pdf"), true));
     assert_eq!(store.folder_file(&app.id, "tool.exe").unwrap(), (folder.join("tool.exe"), false));
@@ -184,7 +190,7 @@ fn a_missing_folder_is_reported_not_made_again() {
     fs::remove_dir(&folder).unwrap();
 
     let listed = store.job_folder(&app.id).unwrap();
-    assert!(!listed.there && listed.files.is_empty());
+    assert!(!listed.there && listed.pdfs.is_empty() && listed.others.is_empty());
     assert!(!folder.exists());
 }
 

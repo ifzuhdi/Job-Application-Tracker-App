@@ -126,5 +126,5 @@ fn folders_stay_linked_when_the_working_folder_is_moved() {
     let listed = store.job_folder(&app.id).unwrap();
     assert!(listed.there);
     assert_eq!(listed.path, moved.join("Job/Meridian Energy/Tester"));
-    assert_eq!(listed.files.len(), 1);
+    assert_eq!(listed.pdfs.len() + listed.others.len(), 1);
 }

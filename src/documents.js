@@ -107,14 +107,20 @@ function folderSection(app) {
       return;
     }
     const open = (name) => documentAction(() => invoke('open_folder_file', { id: app.id, name }));
-    const rows = folder.files.map((file) => {
+    const row = (file) => {
       const opens = file.opens || file.kind === 'Folder';
       const info = file.kind === 'Folder' ? 'Folder' : opens ? `${file.kind} · ${showSize(file.size)}` : `${file.kind} · shown, not opened`;
       return folderRow(file.name, info, opens ? 'Open' : 'Show in Explorer', () => open(file.name), opens);
-    });
+    };
+    // Two groups, each with its count; an empty one is left out.
+    const group = (title, files) => files.length > 0 && h('div', { class: 'file-group', role: 'group', 'aria-label': title },
+      h('div', { class: 'file-group-head' }, h('span', {}, title), h('span', {}, String(files.length))),
+      h('div', { class: 'file-rows' }, files.map(row)));
+    const empty = folder.pdfs.length + folder.others.length === 0;
     body.replaceChildren(
       h('span', { class: 'folder-path' }, folder.path),
-      rows.length ? h('div', { class: 'file-rows' }, rows) : h('p', { class: 'sub' }, 'Nothing here yet. Put what you send for this job in the folder.'));
+      empty ? h('p', { class: 'sub' }, 'Nothing here yet. Put what you send for this job in the folder.')
+        : h('div', { class: 'file-groups' }, group('PDFs', folder.pdfs), group('Other files', folder.others)));
   }).catch((message) => body.replaceChildren(h('div', { class: 'problems', role: 'alert' }, h('span', {}, String(message)))));
   return section;
 }
