@@ -1,13 +1,14 @@
 use std::path::PathBuf;
-use std::sync::{Mutex, MutexGuard};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde::Serialize;
-use tauri::State;
+use tauri::{Emitter, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tracker_store::{
-    Application, BackupState, Changed, Fields, FolderPreview, Found, ImportReport, Opened, Outside, Places, Query,
-    Store, KINDS, LIMITS, SORTS, STATUSES,
+    Application, BackupState, ChangePreview, ChangeReport, Changed, Fields, FolderPreview, Found, How, ImportReport,
+    Opened, Outside, Places, Query, Store, KINDS, LIMITS, SORTS, STATUSES,
 };
 
 pub struct Session {
@@ -151,6 +152,63 @@ pub async fn export_csv(window: tauri::Window, state: Shared<'_>) -> Result<bool
 #[tauri::command]
 pub async fn import_old(state: Shared<'_>, folder: PathBuf) -> Result<ImportReport, String> {
     with(&state, |s| s.import(&folder))
+}
+
+#[tauri::command]
+pub fn working_folder(state: Shared) -> Result<Option<PathBuf>, String> {
+    Ok(lock(&state)?.places.working_folder())
+}
+
+/// What changing the folder would do, or why it cannot be done.
+#[tauri::command]
+pub async fn check_change(state: Shared<'_>, picked: PathBuf, how: How) -> Result<ChangePreview, String> {
+    let places = lock(&state)?.places.clone();
+    places.check_change(&picked, how).map_err(|e| e.to_string())
+}
+
+/// Set to stop a folder change that is copying.
+#[derive(Default)]
+pub struct Stop(Arc<AtomicBool>);
+
+#[tauri::command]
+pub fn stop_change(stop: State<Stop>) {
+    stop.0.store(true, Ordering::Relaxed);
+}
+
+#[tauri::command]
+pub async fn change_folder(
+    window: tauri::Window,
+    state: Shared<'_>,
+    stop: State<'_, Stop>,
+    picked: PathBuf,
+    how: How,
+) -> Result<ChangeReport, String> {
+    // The records are closed first, so nothing is written while the files are copied.
+    let (places, unbacked) = {
+        let mut session = lock(&state)?;
+        let unbacked = session.store.as_ref().is_some_and(|store| store.backup_state().failed);
+        session.store = None;
+        (session.places.clone(), unbacked)
+    };
+    let stop = stop.0.clone();
+    stop.store(false, Ordering::Relaxed);
+    let changed = tauri::async_runtime::spawn_blocking(move || {
+        places.change(&picked, how, outside(), &mut |done, total| {
+            let _ = window.emit("change-progress", (done, total));
+            !stop.load(Ordering::Relaxed)
+        })
+    })
+    .await;
+    // Whichever folder is now remembered is opened again, whatever happened.
+    let mut session = lock(&state)?;
+    // If this start's backup had failed, it is tried again, so the warning stays truthful.
+    let opened = if unbacked { session.places.open(outside()) } else { session.places.reopen(outside()) };
+    session.store = match opened {
+        Ok(Opened::Ready(store)) => Some(store),
+        _ => None,
+    };
+    changed.map_err(|_| "The change stopped unexpectedly. Your current folder is still in use.".to_string())?
+        .map_err(|e| e.to_string())
 }
 
 /// What happened to this start's backup.

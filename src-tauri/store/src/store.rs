@@ -39,6 +39,11 @@ pub struct Store {
 impl Store {
     /// Opens the data in `data_dir`, creating it on first use.
     pub fn open(data_dir: &Path, outside: Outside) -> Result<Store> {
+        Store::load(data_dir, outside, true)
+    }
+
+    /// `back_up` is false when reopening during a run; an update always needs a backup.
+    pub(crate) fn load(data_dir: &Path, outside: Outside, back_up: bool) -> Result<Store> {
         std::fs::create_dir_all(data_dir)?;
         let db = Connection::open(data_dir.join(DATABASE_FILE))?;
         // Nothing is written until the file is known to be sound.
@@ -47,6 +52,7 @@ impl Store {
         // A new database has nothing to copy yet.
         let taken = match version {
             0 => Ok(()),
+            _ if !back_up && version == schema::VERSION => Ok(()),
             _ => backups::take(&db, data_dir, (outside.clock)()),
         };
         if let Err(error) = &taken {
