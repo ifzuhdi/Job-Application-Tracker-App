@@ -51,6 +51,7 @@ pub fn run() {
             commands::add_document,
             commands::remove_document,
             commands::open_document,
+            commands::connect_folders,
             commands::job_folder,
             commands::open_job_folder,
             commands::open_folder_file,

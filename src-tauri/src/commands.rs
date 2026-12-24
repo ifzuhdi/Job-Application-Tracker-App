@@ -7,7 +7,7 @@ use tauri::{Emitter, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tracker_store::{
-    Application, BackupState, ChangePreview, ChangeReport, Changed, Fields, FolderPreview, Found, How, ImportReport, JobFolder,
+    Application, BackupState, ChangePreview, ChangeReport, Changed, Connected, Fields, FolderPreview, Found, How, ImportReport, JobFolder,
     Opened, Outside, Overview, Places, Query, Sidebar, Store, KINDS, LIMITS, SORTS, STATUSES,
 };
 
@@ -292,6 +292,12 @@ pub fn open_document(app: tauri::AppHandle, state: Shared, document: String) -> 
     app.opener()
         .open_path(path.to_string_lossy(), None::<&str>)
         .map_err(|e| format!("The file could not be opened: {e}"))
+}
+
+/// Connects the folders of the existing applications from the map file, once.
+#[tauri::command]
+pub fn connect_folders(state: Shared) -> Result<Option<Connected>, String> {
+    with(&state, |s| s.connect_folders())
 }
 
 /// What is in a job's folder.
