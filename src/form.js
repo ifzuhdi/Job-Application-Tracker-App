@@ -122,6 +122,8 @@ const form = (() => {
     }
     const mine = ++reading;
     element.elements.link.value = link;
+    conflicts.clear();
+    filledNow.clear();
     showStep('reading', { host });
     bar.reading(host);
     try {
@@ -129,6 +131,7 @@ const form = (() => {
       if (mine === reading) {
         fill(draft);
         model.offer(draft);
+        askReplace();
       }
     } catch (failed) {
       if (mine !== reading) return;
@@ -168,9 +171,45 @@ const form = (() => {
     const currency = element.elements.currency;
     if (name === 'posted_date' || name === 'deadline') value = showDate(value);
     if (name === 'salary') value = value.replace('.', ',');
+    if (onlyEmpty) {
+      // A saved job keeps what it has; different text from the link is offered for replacing.
+      if (name === 'currency' && !filledNow.has('salary')) return;
+      const now = element.elements[name].value;
+      if (name !== 'currency' && now.trim()) {
+        if (tidy(now) !== tidy(value)) conflicts.set(name, value);
+        return;
+      }
+    }
     if (name === 'currency' && ![...currency.options].some((o) => o.value === value)) currency.add(new Option(value));
     element.elements[name].value = value;
+    filledNow.add(name);
   }
+
+  const tidy = (text) => text.split(/\s+/).join(' ').trim();
+  /** Filling a saved job from its link touches empty fields only. */
+  let onlyEmpty = false;
+  const conflicts = new Map();
+  const filledNow = new Set();
+  const LABELS = { job_title: 'Job title', company: 'Company', city: 'City', salary: 'Salary', posted_date: 'Posted date', deadline: 'Apply by', profile: 'Company profile', tasks: 'Tasks', quals: 'Qualifications' };
+
+  /** Asks before the link's text replaces text the job already has. Nothing is saved here. */
+  function askReplace() {
+    if (!conflicts.size) return;
+    const names = [...conflicts.keys()].map((name) => LABELS[name]);
+    const has = names.length === 1 ? 'it' : names.length === 2 ? 'both' : 'all of them';
+    $('#replace-text').textContent = `The link has ${list(names)}, and this job already has ${has}. Empty fields were filled.`;
+    $('#replace-dialog').showModal();
+  }
+  $('#replace-keep').addEventListener('click', () => {
+    conflicts.clear();
+    $('#replace-dialog').close();
+  });
+  $('#replace-yes').addEventListener('click', () => {
+    for (const [name, value] of conflicts) element.elements[name].value = value;
+    conflicts.clear();
+    checkLengths();
+    $('#replace-dialog').close();
+  });
 
   function fill(draft) {
     for (const name of FILLED) setField(name, draft[name]);
@@ -368,6 +407,7 @@ const form = (() => {
       return;
     }
     editing = app?.id ?? null;
+    onlyEmpty = Boolean(app && link);
     element.reset();
     typed.clear();
     reading++;
