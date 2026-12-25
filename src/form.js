@@ -128,10 +128,10 @@ const form = (() => {
     showStep('reading', { host });
     bar.reading(host);
     try {
-      const draft = await invoke('read_link', { link, progress: progress(mine) });
+      const draft = await invoke('read_link', { link, progress: progress(mine, link) });
       if (mine === reading) {
         fill(draft);
-        printPosting(link);
+        if (!posting) printPosting(link);
         model.offer(draft);
         askReplace();
       }
@@ -148,12 +148,16 @@ const form = (() => {
   }
 
   /** Fields appear as they are found; the bar moves on with each stage. */
-  function progress(mine) {
+  function progress(mine, link) {
     const channel = new window.__TAURI__.core.Channel();
     channel.onmessage = (news) => {
       if (mine !== reading) return;
       if (news.stage) bar.stage(news.stage);
-      if (news.stage === 'sorting') $('#reading-text').textContent += ' Sorting tasks and qualifications.';
+      if (news.stage === 'sorting') {
+        $('#reading-text').textContent += ' Sorting tasks and qualifications.';
+        // The page was read. Sorting takes minutes, so the PDF must not wait for it: Save may come first.
+        if (link) printPosting(link);
+      }
       if (news.field) {
         setField(news.field, news.value);
         checkLengths();
@@ -240,6 +244,7 @@ const form = (() => {
   $('#link-input').addEventListener('input', () => { $('#link-problem').hidden = true; });
   $('#reading-stop').addEventListener('click', () => {
     reading++;
+    dropPosting();
     bar.hide();
     showStep('link');
     $('#link-input').focus();
