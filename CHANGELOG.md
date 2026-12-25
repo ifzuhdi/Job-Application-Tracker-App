@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - On first use a short tutorial walks through adding a job. It can be skipped, and Settings has a
   "Show tutorial" button. It does not appear after an update.
