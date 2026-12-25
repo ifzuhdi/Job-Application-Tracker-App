@@ -70,27 +70,28 @@ pub(crate) fn salary(typed: &str) -> Result<Option<f64>> {
     if value.is_empty() {
         return Ok(None);
     }
-    // Three digits after a comma, behind a short start, could be German decimals or English
-    // thousands. It is read only where the start makes thousands plain; otherwise ask.
+    // Thousands come in threes, after a first group of one to three.
+    let grouped = |text: &str, sign| {
+        let mut groups = text.split(sign);
+        groups.next().is_some_and(|first| (1..=3).contains(&first.len())) && groups.all(|group| group.len() == 3)
+    };
+    // Three digits after a comma could be German decimals or English thousands. It is read only
+    // where what comes before it makes that plain; otherwise ask.
     if let Some((start, rest)) = value.split_once(',') {
-        let plain = !start.starts_with('0') && !start.is_empty() && start.bytes().all(|b| b.is_ascii_digit());
-        if start.len() <= 3 && rest.len() == 3 && !plain {
+        let digits = !start.starts_with('0') && !start.is_empty() && start.bytes().all(|b| b.is_ascii_digit());
+        let german = start.contains('.') && grouped(start, '.');
+        if rest.len() == 3 && !digits && !german {
             return Err(salary_unreadable());
         }
     }
-    // Thousands come in threes, after a first group of one to three.
-    let grouped = |sign| {
-        let mut groups = value.split(sign);
-        groups.next().is_some_and(|first| (1..=3).contains(&first.len())) && groups.all(|group| group.len() == 3)
-    };
     // The German and the English way swap the two signs: with both, the later one marks the
     // decimals. A lone sign marks thousands where the digits come in threes.
     let plain = match (value.rfind(','), value.rfind('.')) {
         (Some(comma), Some(point)) if comma > point => value.replace('.', "").replace(',', "."),
         (Some(_), Some(_)) => value.replace(',', ""),
-        (Some(_), None) if grouped(',') => value.replace(',', ""),
+        (Some(_), None) if grouped(&value, ',') => value.replace(',', ""),
         (Some(_), None) => value.replace(',', "."),
-        (None, Some(_)) if grouped('.') => value.replace('.', ""),
+        (None, Some(_)) if grouped(&value, '.') => value.replace('.', ""),
         _ => value.clone(),
     };
     plain
