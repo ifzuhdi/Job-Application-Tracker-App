@@ -1,22 +1,31 @@
 //! Before Tauri's own build step, makes sure the model runner is in `runner/`. It is llama.cpp's
-//! server, pinned to one release and checked against that release's checksum, and kept out of
-//! git: the first build downloads it once.
+//! server, built here from one release's source without the web page that comes with it, so the
+//! installer holds nothing the app does not use. The source is checked against its checksum and
+//! everything is kept out of git: the first build downloads and compiles it once.
 
 use std::path::Path;
 use std::process::Command;
 
 const RELEASE: &str = "b13689";
-const ZIP_URL: &str = "https://github.com/ggml-org/llama.cpp/releases/download/b13689/llama-b13689-bin-win-cpu-x64.zip";
-const ZIP_SHA256: &str = "31a6fbf02585597785f319d1b2a2a28e23af658fb9e9bd67637d7ce36463ed03";
-/// The server and the libraries it loads; the other tools in the release are left out.
-const KEEP: &str = "'llama-server.exe','llama-server-impl.dll','llama-common.dll','llama.dll','mtmd.dll','ggml.dll','ggml-base.dll','ggml-cpu-*.dll','libomp.dll','LICENSE*'";
+const SOURCE_URL: &str = "https://github.com/ggml-org/llama.cpp/archive/refs/tags/b13689.zip";
+const SOURCE_SHA256: &str = "182d698fdf7029f1d25e9d68f4a500152a9ed36534905e09b37c7752fceda860";
+/// No web page, neither built here nor fetched; no HTTPS, as the app downloads the model itself;
+/// and one build of the calculations for each kind of x64 processor.
+const SETTINGS: &str = "'-DLLAMA_BUILD_UI=OFF','-DLLAMA_USE_PREBUILT_UI=OFF','-DLLAMA_OPENSSL=OFF',\
+    '-DLLAMA_BUILD_TESTS=OFF','-DLLAMA_BUILD_EXAMPLES=OFF','-DLLAMA_BUILD_NUMBER=13689',\
+    '-DGGML_NATIVE=OFF','-DGGML_BACKEND_DL=ON','-DGGML_CPU_ALL_VARIANTS=ON','-DGGML_OPENMP=ON'";
+/// The server and the libraries it loads.
+const KEEP: &str = "'llama-server.exe','llama-server-impl.dll','llama-common.dll','llama.dll','mtmd.dll','ggml.dll','ggml-base.dll','ggml-cpu-*.dll'";
 
-/// The Visual C++ runtime the server needs. A PC without it cannot start the server, so the files
-/// are shipped next to it, from the build tools' folder of files meant to be redistributed.
-const RUNTIME: [&str; 3] = ["msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"];
+/// The Visual C++ and OpenMP runtimes the server needs. A PC without them cannot start it, so the
+/// files are shipped next to it, from the build tools' folder of files meant to be redistributed.
+const RUNTIME: [&str; 4] = ["msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll", "vcomp140.dll"];
+
+/// Where Visual Studio, or its build tools, say what they hold.
+const VSWHERE: &str = "& \"${env:ProgramFiles(x86)}\\Microsoft Visual Studio\\Installer\\vswhere.exe\" -latest -products *";
 
 fn main() {
-    fetch_runner();
+    build_runner();
     copy_runtime();
     tauri_build::build()
 }
@@ -28,9 +37,10 @@ fn copy_runtime() {
     let files = RUNTIME.map(|file| format!("'{file}'")).join(",");
     let script = format!(
         "$ErrorActionPreference = 'Stop'
-         $vs = & \"${{env:ProgramFiles(x86)}}\\Microsoft Visual Studio\\Installer\\vswhere.exe\" -latest -products * -property installationPath
-         $from = Get-ChildItem \"$vs\\VC\\Redist\\MSVC\\*\\x64\\Microsoft.VC*.CRT\" -Directory | Sort-Object FullName | Select-Object -Last 1
-         {files} | ForEach-Object {{ Copy-Item (Join-Path $from.FullName $_) 'runner' }}"
+         $vs = {VSWHERE} -property installationPath
+         {files} | ForEach-Object {{
+             $from = Get-ChildItem \"$vs\\VC\\Redist\\MSVC\\*\\x64\\Microsoft.VC*.*\\$_\" | Sort-Object FullName | Select-Object -Last 1
+             Copy-Item $from.FullName 'runner' }}"
     );
     run(&script, "Could not copy the Visual C++ runtime. Install the Visual Studio C++ build tools and build again.");
 }
@@ -40,26 +50,36 @@ fn run(script: &str, failure: &str) {
     assert!(matches!(status, Ok(status) if status.success()), "{failure}");
 }
 
-fn fetch_runner() {
+fn build_runner() {
     let runner = Path::new("runner");
-    let marker = runner.join(format!("release-{RELEASE}"));
-    println!("cargo:rerun-if-changed=runner/release-{RELEASE}");
+    let marker = runner.join(format!("release-{RELEASE}-built"));
+    println!("cargo:rerun-if-changed=runner/release-{RELEASE}-built");
     if marker.is_file() && runner.join("llama-server.exe").is_file() {
         return;
     }
-    let zip = Path::new(&std::env::var("OUT_DIR").unwrap()).join(format!("llama-{RELEASE}.zip"));
+    // A short folder of its own: the compiler's paths grow long.
     let script = format!(
         "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
-         Invoke-WebRequest -Uri '{ZIP_URL}' -OutFile '{zip}'
-         if ((Get-FileHash -Algorithm SHA256 '{zip}').Hash.ToLower() -ne '{ZIP_SHA256}') {{ throw 'The runner download does not match its checksum.' }}
-         $unpacked = '{zip}.d'
-         if (Test-Path $unpacked) {{ Remove-Item -Recurse -Force $unpacked }}
-         Expand-Archive -Path '{zip}' -DestinationPath $unpacked
+         $work = Join-Path (Get-Location) 'target\\llama'
+         if (Test-Path $work) {{ Remove-Item -Recurse -Force $work }}
+         New-Item -ItemType Directory $work | Out-Null
+         Invoke-WebRequest -Uri '{SOURCE_URL}' -OutFile \"$work\\source.zip\"
+         if ((Get-FileHash -Algorithm SHA256 \"$work\\source.zip\").Hash.ToLower() -ne '{SOURCE_SHA256}') {{ throw 'The source download does not match its checksum.' }}
+         Expand-Archive -Path \"$work\\source.zip\" -DestinationPath $work
+         $source = \"$work\\llama.cpp-{RELEASE}\"
+         $cmake = {VSWHERE} -find '**\\cmake.exe' | Select-Object -First 1
+         if (-not $cmake) {{ throw 'CMake is missing. Add it to the Visual Studio C++ build tools.' }}
+         & $cmake -S $source -B \"$work\\b\" -A x64 @({SETTINGS})
+         if ($LASTEXITCODE) {{ throw 'CMake could not set up the build.' }}
+         & $cmake --build \"$work\\b\" --config Release --target llama-server --parallel
+         if ($LASTEXITCODE) {{ throw 'The model runner did not compile.' }}
          if (Test-Path 'runner') {{ Remove-Item -Recurse -Force 'runner' }}
          New-Item -ItemType Directory 'runner' | Out-Null
-         Get-ChildItem $unpacked -Recurse -Include {KEEP} | Copy-Item -Destination 'runner'
-         Set-Content -Path 'runner/release-{RELEASE}' -Value '{ZIP_URL}'",
-        zip = zip.display()
+         Get-ChildItem \"$work\\b\\bin\\Release\\*\" -Include {KEEP} | Copy-Item -Destination 'runner'
+         Copy-Item \"$source\\LICENSE\" 'runner\\LICENSE-llama.cpp'
+         Copy-Item \"$source\\licenses\\LICENSE-jsonhpp\" 'runner'
+         Set-Content -Path 'runner/release-{RELEASE}-built' -Value '{SOURCE_URL}'
+         Remove-Item -Recurse -Force $work"
     );
-    run(&script, &format!("Could not fetch the model runner (llama.cpp {RELEASE}). Check the internet connection and build again."));
+    run(&script, &format!("Could not build the model runner (llama.cpp {RELEASE}). It needs the internet, and the Visual Studio C++ build tools with CMake."));
 }

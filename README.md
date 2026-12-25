@@ -60,7 +60,8 @@ The screens are plain HTML, CSS and JavaScript in `src/`, with no build step. Th
 (Tauri) in `src-tauri/`: the records and job folders in `store/`, reading a posting in `reading/`.
 
 You need [Rust](https://rustup.rs) (the version in `src-tauri/rust-toolchain.toml` is picked up
-by itself) and the Visual Studio C++ build tools. The first build downloads the model runner.
+by itself) and the Visual Studio C++ build tools with their CMake tools. The first build downloads
+llama.cpp's source and compiles the model runner from it, which takes several minutes.
 
 ```powershell
 cd src-tauri

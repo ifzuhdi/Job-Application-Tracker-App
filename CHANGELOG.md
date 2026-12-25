@@ -20,6 +20,7 @@
 - A salary typed the English way, such as "62,000", is accepted.
 - "Fill in" adds https:// to a link typed without it.
 - The job folder's path no longer mixes / and \.
+- The model runner is built without the web page it came with, which the app never opened.
 - SQLite is updated to close a known weakness (RUSTSEC-2026-0459).
 
 ## 1.0.0

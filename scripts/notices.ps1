@@ -77,9 +77,8 @@ change that script, not this file.
 | The app | The program built from this repository, with the Rust libraries listed below | No license: all rights reserved |
 | Rust standard library | Built into the app | MIT or Apache-2.0, used under Apache-2.0; its text is under "License texts" below |
 | Installer | NSIS, with the helper Tauri adds to it | zlib license, the compression under NSIS's exception; helper MIT or Apache-2.0 |
-| `runner/` | llama.cpp's `llama-server` and its libraries, release b13689, unchanged | MIT |
-| `runner/libomp.dll` | LLVM OpenMP runtime, from the same download | Apache-2.0 with LLVM exceptions; its text is in `runner/LICENSE-LLVM-OpenMP` |
-| `runner/msvcp140.dll`, `runner/vcruntime140*.dll` | Microsoft Visual C++ runtime, unchanged | Microsoft's terms for redistributable files of Visual Studio |
+| `runner/` | llama.cpp's `llama-server` and its libraries, built from the source of release b13689 without the web page that comes with it | MIT; what is inside is listed below |
+| `runner/msvcp140.dll`, `runner/vcruntime140*.dll`, `runner/vcomp140.dll` | Microsoft Visual C++ and OpenMP runtimes, unchanged | Microsoft's terms for redistributable files of Visual Studio |
 | WebView2 Runtime installer | Microsoft's page renderer, set up only on a PC that lacks it; Microsoft's own offline installer, unchanged | Microsoft Edge WebView2 Runtime license terms; Microsoft provides it for apps to ship |
 | WebView2 loader | Microsoft's small library inside the app that finds WebView2 | BSD-3-Clause, below |
 
@@ -151,8 +150,10 @@ llama.cpp's server is built with these, under the licenses named:
 | Wuffs | Copyright 2023 The Wuffs Authors | MIT or Apache-2.0, used under MIT |
 | miniaudio | David Reid | Public domain or MIT-0 |
 | subprocess.h | Sheredom | Public domain |
-| sha256.c, rotate-bits.h | Jeff Garzik and others | Public domain and MIT |
-| BoringSSL | The BoringSSL authors | Apache-2.0; the text of the Apache License 2.0 is under "License texts" below |
+| sha1.c, sha256.c, rotate-bits.h | Steve Reid, Jeff Garzik and others | Public domain and MIT |
+| llamafile's matrix routines (in ggml) | Copyright 2024 Mozilla Foundation | MIT |
+| YaRN (in ggml) | Copyright (c) 2023 Jeffrey Quesnelle and Bowen Peng | MIT |
+| xxHash | Copyright (C) 2012-2023 Yann Collet | BSD-2-Clause, below |
 
 The MIT License, which applies to each library above marked MIT with its own copyright line:
 
@@ -160,6 +161,38 @@ The MIT License, which applies to each library above marked MIT with its own cop
 '@)
 $out.Add($llama)
 $out.Add(@'
+```
+
+xxHash:
+
+```text
+xxHash Library
+Copyright (C) 2012-2023 Yann Collet
+
+BSD 2-Clause License (https://www.opensource.org/licenses/bsd-license.php)
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+     notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+     copyright notice, this list of conditions and the following disclaimer
+     in the documentation and/or other materials provided with the
+     distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 ## Rust libraries
