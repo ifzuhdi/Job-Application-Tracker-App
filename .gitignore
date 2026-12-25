@@ -29,6 +29,12 @@ node_modules/
 *.log
 *.tmp
 
+# Notes used while building the app: kept on disk, not published
+docs/
+CLAUDE.md
+.claude/
+.gstack/
+
 # Made by Tauri on every build
 src-tauri/gen/
 
