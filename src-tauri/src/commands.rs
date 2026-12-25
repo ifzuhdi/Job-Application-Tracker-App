@@ -511,6 +511,7 @@ pub async fn read_text(
 #[derive(Default)]
 pub struct ModelDownload {
     running: AtomicBool,
+    stop: Arc<AtomicBool>,
 }
 
 /// The shipped runner and the downloaded model, when both are there.
@@ -551,6 +552,12 @@ pub struct ModelFailure {
     message: String,
 }
 
+/// Stops a running download at the next bytes that arrive; what came so far is kept.
+#[tauri::command]
+pub fn stop_model_download(downloads: State<'_, ModelDownload>) {
+    downloads.stop.store(true, Ordering::SeqCst);
+}
+
 /// Downloads the model, carrying on from a part already there. `progress` hears the bytes
 /// done about every ten megabytes.
 #[tauri::command]
@@ -564,6 +571,8 @@ pub async fn download_model(
         return Err(ModelFailure { kind: "Running", message: "The model is already downloading.".into() });
     }
     let dir = model_dir(&app).map_err(|message| ModelFailure { kind: "Disk", message })?;
+    downloads.stop.store(false, Ordering::SeqCst);
+    let stop = downloads.stop.clone();
     let got = tauri::async_runtime::spawn_blocking(move || {
         let mut told = 0;
         model::download(&dir, &model::QWEN3_4B, &model::Web::default(), &mut |done, total| {
@@ -571,7 +580,7 @@ pub async fn download_model(
                 told = done;
                 let _ = progress.send(done);
             }
-            true
+            !stop.load(Ordering::SeqCst)
         })
     })
     .await;

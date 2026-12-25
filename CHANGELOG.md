@@ -9,6 +9,7 @@
   that reads a page can no longer reach any of the app's commands.
 - Dates and times follow your PC's time zone instead of German time. Saved dates stay as
   they are.
+- The model download has a "Stop download" button. What came so far is kept.
 - SQLite is updated to close a known weakness (RUSTSEC-2026-0459).
 
 ## 1.0.0

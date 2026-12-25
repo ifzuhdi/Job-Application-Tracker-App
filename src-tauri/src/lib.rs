@@ -34,6 +34,7 @@ pub fn run() {
         commands::read_text,
         commands::model_state,
         commands::download_model,
+        commands::stop_model_download,
         commands::make_new_folder,
         commands::same_named_folder,
         commands::use_folder,

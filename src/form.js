@@ -322,6 +322,7 @@ const form = (() => {
     const gb = (bytes) => `${number(bytes)} GB`;
     let now = { state: 'missing', done: 0, total: 0 };
     let downloading = false;
+    let stopAsked = false;
     let notNow = false;
     let wanted = false;
     let problem = null;
@@ -330,13 +331,19 @@ const form = (() => {
       $('#model-ask').hidden = card !== 'ask';
       $('#model-progress').hidden = card !== 'progress';
       $('#model-failed').hidden = card !== 'failed';
+      $('#model-stop').disabled = stopAsked;
+      $('#model-stop').textContent = stopAsked ? 'Stopping…' : 'Stop download';
       $('#model-ask [data-model-size]').textContent = gb(now.total);
       $('#model-download').textContent = `Download ${gb(now.total)}`;
       const share = now.total ? Math.round((now.done / now.total) * 100) : 0;
       $('#model-progress-text').textContent = `${number(now.done)} of ${gb(now.total)}`;
       $('#model-progress-fill').style.width = `${share}%`;
       $('#model-progress').querySelector('[role=progressbar]').setAttribute('aria-valuenow', share);
-      if (problem?.kind === 'Damaged') {
+      if (problem?.kind === 'Stopped' && stopAsked) {
+        $('#model-failed-title').textContent = `Download stopped at ${gb(now.done)}`;
+        $('#model-failed-text').textContent = 'Resume it when you like. It carries on from there.';
+        $('#model-resume').textContent = 'Resume download';
+      } else if (problem?.kind === 'Damaged') {
         $('#model-failed-title').textContent = 'The download was damaged';
         $('#model-failed-text').textContent = 'It was thrown away and not used. Download it again.';
         $('#model-resume').textContent = 'Download again';
@@ -357,6 +364,7 @@ const form = (() => {
     const download = async () => {
       if (downloading) return;
       downloading = true;
+      stopAsked = false;
       problem = null;
       show();
       const progress = new window.__TAURI__.core.Channel();
@@ -373,6 +381,7 @@ const form = (() => {
     };
     $('#model-download').addEventListener('click', download);
     $('#model-resume').addEventListener('click', download);
+    $('#model-stop').addEventListener('click', () => { stopAsked = true; show(); invoke('stop_model_download'); });
     $('#model-not-now').addEventListener('click', () => { notNow = true; show(); });
     return {
       /** After reading: asks for the model when the posting's own data left its text unsorted. */
