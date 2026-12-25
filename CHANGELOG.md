@@ -10,6 +10,7 @@
 - Dates and times follow your PC's time zone instead of German time. Saved dates stay as
   they are.
 - The model download has a "Stop download" button. What came so far is kept.
+- Closing the app while it sorts a posting no longer leaves the model running.
 - SQLite is updated to close a known weakness (RUSTSEC-2026-0459).
 
 ## 1.0.0
