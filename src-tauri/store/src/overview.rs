@@ -18,7 +18,7 @@ const INTERVIEWS: [&str; 3] = ["interview_1", "interview_2", "interview_3"];
 
 #[derive(Debug, Serialize)]
 pub struct Overview {
-    /// `YYYY-MM-DD`, in German time.
+    /// `YYYY-MM-DD`, on this PC's clock.
     pub today: String,
     /// Applied from this Monday on.
     pub this_week: usize,

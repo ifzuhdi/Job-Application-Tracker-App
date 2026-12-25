@@ -36,8 +36,8 @@ const rules = { limits: {}, statuses: [], sorts: [] };
 const statusName = (key) => rules.statuses.find(([k]) => k === key)?.[1] ?? key;
 const statusColor = (key) => ({ rejected: 'var(--sub)', accepted: 'var(--yes)', no_answer: 'var(--sub)' }[key] ?? 'var(--talk)');
 
-/** Today in German time as DD.MM.YYYY. */
-const germanToday = () => new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
+/** Today on this PC's clock, as DD.MM.YYYY. */
+const todayShown = () => new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
 
 /** `YYYY-MM-DD` as DD.MM.YYYY. */
 const showDate = (iso) => (iso ? iso.split('-').reverse().join('.') : '');

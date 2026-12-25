@@ -20,3 +20,15 @@ test('counted words take an s', () => {
   assert.equal(plural(1, 'day'), '1 day');
   assert.equal(plural(0, 'day'), '0 days');
 });
+
+test('today is the date this PC shows, whatever its time zone', () => {
+  process.env.TZ = 'UTC';
+  const late = Date.UTC(2026, 2, 5, 23, 30);
+  const Clock = class extends Date {
+    constructor(...given) {
+      super(...(given.length ? given : [late]));
+    }
+  };
+  const { todayShown } = load(['dom.js'], 'todayShown', { Date: Clock });
+  assert.equal(todayShown(), '05.03.2026');
+});

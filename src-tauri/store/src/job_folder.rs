@@ -216,7 +216,7 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<Vec<String>>>()?.iter().map(|f| f.to_lowercase()).collect())
     }
 
-    /// Today as `DD-MM-YYYY` in German time, for marking a second folder.
+    /// Today as `DD-MM-YYYY` on this PC's clock, for marking a second folder.
     fn mark(&self) -> String {
         let today = crate::dates::today((self.outside.clock)());
         format!("{}-{}-{}", &today[8..10], &today[5..7], &today[..4])

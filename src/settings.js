@@ -105,7 +105,7 @@
     const { last } = await invoke('backup_state');
     const day = last && showDate(last.slice(0, 10));
     $('#last-backup').textContent = `${last
-      ? `Last backup ${day === germanToday() ? 'today' : day}, ${last.slice(11)}.` : 'No backup yet.'} One is made at each start and the last 14 are kept.`;
+      ? `Last backup ${day === todayShown() ? 'today' : day}, ${last.slice(11)}.` : 'No backup yet.'} One is made at each start and the last 14 are kept.`;
   }
 
   /** Says what the change to the picked folder would do, or why it cannot be done. */

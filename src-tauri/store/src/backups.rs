@@ -3,8 +3,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use chrono::{DateTime, NaiveDateTime, Utc};
-use chrono_tz::Europe::Berlin;
+use chrono::{DateTime, Local, NaiveDateTime, Utc};
 use rusqlite::{params, Connection};
 use serde::Serialize;
 
@@ -13,12 +12,12 @@ use crate::{Error, Result};
 /// The folder inside `Tracker Data` that holds them.
 pub(crate) const FOLDER: &str = "backups";
 const KEPT: usize = 14;
-/// Names are German time, so they read and sort as the user expects.
+/// Names are the PC's time, so they read and sort as the user expects.
 const NAME: &str = "tracker-%Y-%m-%d_%H%M%S";
 
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct BackupState {
-    /// When the newest backup was taken, as `YYYY-MM-DDTHH:MM` German time.
+    /// When the newest backup was taken, as `YYYY-MM-DDTHH:MM` on this PC's clock.
     pub last: Option<String>,
     /// The backup due at this start could not be written.
     pub failed: bool,
@@ -28,7 +27,7 @@ pub struct BackupState {
 pub(crate) fn take(db: &Connection, data_dir: &Path, now: DateTime<Utc>) -> Result<()> {
     let folder = data_dir.join(FOLDER);
     fs::create_dir_all(&folder)?;
-    let stem = now.with_timezone(&Berlin).format(NAME).to_string();
+    let stem = now.with_timezone(&Local).format(NAME).to_string();
     let mut target = folder.join(format!("{stem}.db"));
     for again in 2.. {
         if !target.exists() {

@@ -55,11 +55,11 @@ function pendingChoice(app, key, pending) {
     if (key === 'no_answer') return null;
     // The status the job already has: its date and note, to correct.
     const entry = app.events.find((e) => e.id === app.status_event);
-    return { id: app.id, status: key, date: entry ? showDate(entry.date) : germanToday(), note: entry?.note ?? '', from: timelineOf(app) };
+    return { id: app.id, status: key, date: entry ? showDate(entry.date) : todayShown(), note: entry?.note ?? '', from: timelineOf(app) };
   }
   // What was typed for another new status is kept; the current status's own date is not.
   const typed = pending && pending.status !== app.status ? pending : null;
-  return { id: app.id, status: key, date: typed?.date ?? germanToday(), note: typed?.note ?? '', from: timelineOf(app) };
+  return { id: app.id, status: key, date: typed?.date ?? todayShown(), note: typed?.note ?? '', from: timelineOf(app) };
 }
 
 function statusSection(app) {

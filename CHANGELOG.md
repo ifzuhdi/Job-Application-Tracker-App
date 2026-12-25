@@ -7,6 +7,8 @@
 - The "Per day" chart is gone from the overview. The other sections are as before.
 - A posting link that leads to your own PC or network is no longer opened, and the hidden window
   that reads a page can no longer reach any of the app's commands.
+- Dates and times follow your PC's time zone instead of German time. Saved dates stay as
+  they are.
 - SQLite is updated to close a known weakness (RUSTSEC-2026-0459).
 
 ## 1.0.0

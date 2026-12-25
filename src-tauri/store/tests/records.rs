@@ -39,12 +39,13 @@ fn a_blank_title_is_refused_and_nothing_is_saved() {
 }
 
 #[test]
-fn the_applied_date_is_the_date_in_germany() {
-    let dir = tempdir().unwrap();
-    // 23:30 UTC on 5 March is already 6 March in Berlin.
-    let mut store = open(&dir, at(2026, 3, 5, 23, 30));
+fn the_applied_date_is_the_date_on_this_pc() {
+    for (now, date) in [(local(2026, 3, 5, 23, 30), "2026-03-05"), (local(2026, 3, 6, 0, 30), "2026-03-06")] {
+        let dir = tempdir().unwrap();
+        let mut store = open(&dir, now);
 
-    let app = store.create(titled("Optics Engineer")).unwrap();
+        let app = store.create(titled("Optics Engineer")).unwrap();
 
-    assert_eq!(app.applied_date.as_deref(), Some("2026-03-06"));
+        assert_eq!(app.applied_date.as_deref(), Some(date));
+    }
 }

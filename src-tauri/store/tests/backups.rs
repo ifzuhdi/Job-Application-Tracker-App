@@ -21,7 +21,7 @@ fn count_in(database: &Path) -> i64 {
 fn with_one() -> (TempDir, PathBuf) {
     let dir = tempdir().unwrap();
     let data = dir.path().join("Tracker Data");
-    Store::open(&data, outside(at(2026, 3, 1, 8, 0))).unwrap().create(titled("Optics Engineer")).unwrap();
+    Store::open(&data, outside(local(2026, 3, 1, 9, 0))).unwrap().create(titled("Optics Engineer")).unwrap();
     (dir, data)
 }
 
@@ -31,9 +31,9 @@ fn each_start_keeps_a_dated_copy_of_the_records() {
     // There was nothing to copy at the very first start.
     assert!(backups_in(&data).is_empty());
 
-    let store = Store::open(&data, outside(at(2026, 3, 5, 8, 30))).unwrap();
+    let store = Store::open(&data, outside(local(2026, 3, 5, 9, 30))).unwrap();
 
-    // German time.
+    // Named by the PC's clock.
     assert_eq!(backups_in(&data), ["tracker-2026-03-05_093000.db"]);
     assert_eq!(count_in(&data.join("backups").join("tracker-2026-03-05_093000.db")), 1);
     let state = store.backup_state();
@@ -47,10 +47,10 @@ fn the_last_fourteen_backups_are_kept_and_other_files_are_left_alone() {
     fs::write(data.join("backups").join("tracker-before-my-trip.db"), "mine").unwrap();
 
     for day in 2..=17 {
-        Store::open(&data, outside(at(2026, 3, day, 8, 0))).unwrap();
+        Store::open(&data, outside(local(2026, 3, day, 9, 0))).unwrap();
     }
     // Twice in one second.
-    Store::open(&data, outside(at(2026, 3, 17, 8, 0))).unwrap();
+    Store::open(&data, outside(local(2026, 3, 17, 9, 0))).unwrap();
 
     let names = backups_in(&data);
     assert_eq!(names.len(), 15);
@@ -63,13 +63,13 @@ fn the_last_fourteen_backups_are_kept_and_other_files_are_left_alone() {
 #[test]
 fn a_backup_that_cannot_be_written_is_reported_and_the_records_still_open() {
     let (_dir, data) = with_one();
-    Store::open(&data, outside(at(2026, 3, 2, 8, 0))).unwrap();
+    Store::open(&data, outside(local(2026, 3, 2, 9, 0))).unwrap();
     let taken = backups_in(&data);
     // A file where the folder should be.
     fs::rename(data.join("backups"), data.join("old backups")).unwrap();
     fs::write(data.join("backups"), "in the way").unwrap();
 
-    let store = Store::open(&data, outside(at(2026, 3, 3, 8, 0))).unwrap();
+    let store = Store::open(&data, outside(local(2026, 3, 3, 9, 0))).unwrap();
 
     assert!(store.backup_state().failed);
     assert_eq!(store.list().unwrap().len(), 1);
@@ -100,7 +100,7 @@ fn the_records_are_copied_before_their_layout_is_changed() {
     let data = dir.path().join("Tracker Data");
     first_layout(&data);
 
-    Store::open(&data, outside(at(2026, 3, 5, 8, 0))).unwrap();
+    Store::open(&data, outside(local(2026, 3, 5, 9, 0))).unwrap();
 
     assert_eq!(layout_of(&data.join("backups").join(&backups_in(&data)[0])), 1);
     assert!(layout_of(&data.join("tracker.db")) > 1);
@@ -113,7 +113,7 @@ fn without_a_backup_the_layout_is_not_changed() {
     first_layout(&data);
     fs::write(data.join("backups"), "in the way").unwrap();
 
-    let refused = Store::open(&data, outside(at(2026, 3, 5, 8, 0))).unwrap_err().to_string();
+    let refused = Store::open(&data, outside(local(2026, 3, 5, 9, 0))).unwrap_err().to_string();
 
     assert!(refused.starts_with("Your records need updating, but a backup could not be written first"), "{refused}");
     assert_eq!(layout_of(&data.join("tracker.db")), 1);
@@ -123,7 +123,7 @@ fn without_a_backup_the_layout_is_not_changed() {
 fn a_damaged_database_is_left_exactly_as_it_is() {
     for spoil in [spoil_completely, spoil_a_page] {
         let (dir, data) = with_one();
-        let mut store = Store::open(&data, outside(at(2026, 3, 2, 8, 0))).unwrap();
+        let mut store = Store::open(&data, outside(local(2026, 3, 2, 9, 0))).unwrap();
         for n in 0..200 {
             store.create(titled(&format!("Buyer {n}"))).unwrap();
         }
@@ -133,13 +133,13 @@ fn a_damaged_database_is_left_exactly_as_it_is() {
         let before = fs::read(&database).unwrap();
         let backups = backups_in(&data);
 
-        let refused = Store::open(&data, outside(at(2026, 3, 3, 8, 0))).unwrap_err().to_string();
+        let refused = Store::open(&data, outside(local(2026, 3, 3, 9, 0))).unwrap_err().to_string();
         assert_eq!(refused, "The database can’t be read. Nothing was changed.");
 
         // At the next start of the app, the screen is told where to look.
         let places = Places { settings_file: dir.path().join("settings.json"), suggested: dir.path().to_path_buf(), sync_folders: vec![] };
         fs::write(&places.settings_file, serde_json::json!({ "working_folder": dir.path() }).to_string()).unwrap();
-        match places.open(outside(at(2026, 3, 3, 8, 0))).unwrap() {
+        match places.open(outside(local(2026, 3, 3, 9, 0))).unwrap() {
             Opened::Damaged { folder, backups, last_backup } => {
                 assert_eq!(folder, data);
                 assert_eq!(backups, data.join("backups"));
@@ -171,7 +171,7 @@ fn what_is_left_of_an_unfinished_backup_is_never_taken_for_one() {
     fs::create_dir_all(data.join("backups")).unwrap();
     fs::write(data.join("backups").join("tracker-2026-03-05_090000.db.part"), "half").unwrap();
 
-    let store = Store::open(&data, outside(at(2026, 3, 5, 8, 0))).unwrap();
+    let store = Store::open(&data, outside(local(2026, 3, 5, 9, 0))).unwrap();
 
     assert_eq!(backups_in(&data), ["tracker-2026-03-05_090000.db"]);
     assert_eq!(store.backup_state().last.as_deref(), Some("2026-03-05T09:00"));
@@ -182,7 +182,7 @@ fn records_from_a_newer_version_are_not_copied() {
     let (_dir, data) = with_one();
     rusqlite::Connection::open(data.join("tracker.db")).unwrap().execute_batch("PRAGMA user_version = 99").unwrap();
 
-    let refused = Store::open(&data, outside(at(2026, 3, 5, 8, 0))).unwrap_err().to_string();
+    let refused = Store::open(&data, outside(local(2026, 3, 5, 9, 0))).unwrap_err().to_string();
 
     assert!(refused.contains("newer version"), "{refused}");
     assert!(backups_in(&data).is_empty());
@@ -192,10 +192,10 @@ fn records_from_a_newer_version_are_not_copied() {
 fn the_backup_just_taken_is_kept_even_if_the_clock_was_set_back() {
     let (_dir, data) = with_one();
     for day in 2..=15 {
-        Store::open(&data, outside(at(2026, 3, day, 8, 0))).unwrap();
+        Store::open(&data, outside(local(2026, 3, day, 9, 0))).unwrap();
     }
 
-    Store::open(&data, outside(at(2026, 1, 1, 8, 0))).unwrap();
+    Store::open(&data, outside(local(2026, 1, 1, 9, 0))).unwrap();
 
     let names = backups_in(&data);
     assert_eq!(names.len(), 14);

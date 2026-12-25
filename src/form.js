@@ -420,7 +420,7 @@ const form = (() => {
     showFormFiles(!app);
     $('#tracking').open = false;
     $('#form-heading').textContent = app ? 'Edit application' : 'New application';
-    const shown = app ? values(app) : { applied_date: germanToday(), status: 'no_answer' };
+    const shown = app ? values(app) : { applied_date: todayShown(), status: 'no_answer' };
     opened = { status: shown.status, date: shown.status_date ?? '' };
     // An older record may use a currency that is not in the list.
     const currency = element.elements.currency;
@@ -544,7 +544,7 @@ const form = (() => {
   // Going back to the status the job had brings its date back, so nothing is redated by looking.
   element.elements.status.addEventListener('change', () => {
     const status = element.elements.status.value;
-    const today = status === 'no_answer' ? '' : germanToday();
+    const today = status === 'no_answer' ? '' : todayShown();
     element.elements.status_date.value = status === opened.status ? opened.date : today;
   });
 

@@ -149,12 +149,11 @@ fn nothing_is_ever_created_inside_the_job_folder() {
 }
 
 #[test]
-fn the_last_change_is_dated_in_german_time() {
+fn the_last_change_is_dated_by_this_pcs_clock() {
     let pc = tempdir().unwrap();
     let places = places(&pc);
     let folder = pc.path().join("Work");
-    // 23:30 UTC on 5 March is already 6 March in Berlin.
-    let late = outside(at(2026, 3, 5, 23, 30));
+    let late = outside(local(2026, 3, 6, 0, 30));
     places.choose(&folder, late).unwrap().create(titled("Optics Engineer")).unwrap();
 
     let found = places.preview(&folder).unwrap().existing.unwrap();

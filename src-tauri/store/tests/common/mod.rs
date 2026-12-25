@@ -1,5 +1,5 @@
 #![allow(dead_code)]
-use chrono::{DateTime, TimeZone, Utc};
+use chrono::{DateTime, Local, TimeZone, Utc};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -8,6 +8,11 @@ use tracker_store::{Fields, Outside, Store};
 
 pub fn at(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> DateTime<Utc> {
     Utc.with_ymd_and_hms(y, mo, d, h, mi, 0).unwrap()
+}
+
+/// A time as this PC's clock shows it, whatever its time zone.
+pub fn local(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> DateTime<Utc> {
+    Local.with_ymd_and_hms(y, mo, d, h, mi, 0).unwrap().with_timezone(&Utc)
 }
 
 /// A pretend Recycle Bin: remembers what it was given, or refuses like a locked file.
@@ -57,7 +62,7 @@ pub fn titled(title: &str) -> Fields {
     Fields { job_title: title.into(), company: COMPANY.into(), ..Default::default() }
 }
 
-/// Wednesday 16 December 2026, 11:00 in Germany.
+/// Wednesday 16 December 2026, the same day in nearly every time zone.
 pub fn wednesday() -> DateTime<Utc> {
     at(2026, 12, 16, 10, 0)
 }

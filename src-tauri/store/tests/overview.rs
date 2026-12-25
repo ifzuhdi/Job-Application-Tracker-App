@@ -23,10 +23,10 @@ fn this_week_counts_from_monday_against_the_whole_week_before() {
 }
 
 #[test]
-fn a_new_week_starts_at_midnight_german_time() {
+fn a_new_week_starts_at_midnight_on_this_pc() {
     let dir = tempdir().unwrap();
-    // Sunday 23:30 in London is already Monday 00:30 in Germany.
-    let mut store = open(&dir, at(2026, 12, 20, 23, 30));
+    // Half past midnight on a Monday.
+    let mut store = open(&dir, local(2026, 12, 21, 0, 30));
     applied(&mut store, "Sunday", "2026-12-20");
     applied(&mut store, "Monday", "2026-12-21");
 

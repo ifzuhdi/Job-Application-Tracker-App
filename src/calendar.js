@@ -29,7 +29,7 @@ const calendar = (() => {
   }
 
   function draw() {
-    const today = parse(germanToday());
+    const today = parse(todayShown());
     const picked = parse(field.value);
     const head = (label, open, expanded) => h('button', { type: 'button', class: 'cal-head', 'aria-expanded': String(expanded), onclick: open },
       label, icon('m6 9 6 6 6-6'));
@@ -90,13 +90,13 @@ const calendar = (() => {
       ...grid,
       h('div', { class: 'cal-foot' },
         h('button', { type: 'button', class: 'quiet', onclick: () => fill('') }, 'Clear'),
-        h('span', {}, { days: `Today is ${germanToday()}`, months: 'Pick a month', years: 'Pick a year' }[view])));
+        h('span', {}, { days: `Today is ${todayShown()}`, months: 'Pick a month', years: 'Pick a year' }[view])));
     (box.querySelector('.cal-cell.picked') ?? box.querySelector('.cal-cell.now') ?? box.querySelector('.cal-cell'))?.focus();
   }
 
   function open(input) {
     field = input;
-    const start = parse(input.value) ?? parse(germanToday());
+    const start = parse(input.value) ?? parse(todayShown());
     shown = { year: start.year, month: start.month };
     view = 'days';
     // Inside an open dialog the calendar must sit in it, or the dialog would make it inert.
