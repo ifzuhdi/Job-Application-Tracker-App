@@ -31,8 +31,6 @@ foreach ($package in ($meta.packages | Sort-Object { $_.name }, { $_.version }))
 $llama = @'
 MIT License
 
-Copyright (c) 2023-2026 The ggml authors
-
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights
@@ -63,9 +61,10 @@ change that script, not this file.
 
 | Part | What it is | License |
 | --- | --- | --- |
-| The app | The program built from this repository, with the Rust libraries listed below | MIT (see `LICENSE`) |
+| The app | The program built from this repository, with the Rust libraries listed below | No license: all rights reserved |
 | `runner/` | llama.cpp's `llama-server` and its libraries, release b13689, unchanged | MIT |
 | `runner/libomp.dll` | LLVM OpenMP runtime, from the same download | Apache-2.0 with LLVM exceptions; its text is in `runner/LICENSE-LLVM-OpenMP` |
+| WebView2 loader | Microsoft's small library inside the app that finds WebView2 | BSD-3-Clause, below |
 
 Not in the installer:
 
@@ -76,12 +75,71 @@ Not in the installer:
 - **Fonts.** The app uses the Windows system font and ships none.
 
 The app icon was made for this project. The line icons in the screens are drawn in the style
-of Lucide (ISC License, Copyright (c) Lucide Contributors).
+of Lucide, under the ISC License:
 
-## llama.cpp
+```text
+ISC License
 
-llama.cpp also builds in smaller libraries under their own permissive licenses; see
-https://github.com/ggml-org/llama.cpp/tree/b13689/licenses
+Copyright (c) Lucide Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
+OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.
+```
+
+## WebView2 loader
+
+```text
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+   * Redistributions of source code must retain the above copyright notice,
+     this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
+   * The name of Microsoft Corporation, or the names of its contributors may
+     not be used to endorse or promote products derived from this software
+     without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+## Inside the model runner
+
+llama.cpp's server is built with these, under the licenses named:
+
+| Library | Copyright | License |
+| --- | --- | --- |
+| llama.cpp and ggml | Copyright (c) 2023-2026 The ggml authors | MIT |
+| cpp-httplib | Copyright (c) 2017 yhirose | MIT |
+| JSON for Modern C++ | Copyright (c) 2013-2025 Niels Lohmann | MIT |
+| Wuffs | Copyright 2023 The Wuffs Authors | MIT or Apache-2.0, used under MIT |
+| miniaudio | David Reid | Public domain or MIT-0 |
+| subprocess.h | Sheredom | Public domain |
+| sha256.c, rotate-bits.h | Jeff Garzik and others | Public domain and MIT |
+| BoringSSL | The BoringSSL authors | Apache-2.0; the text of the Apache License 2.0 is under "License texts" below |
+
+The MIT License, which applies to each library above marked MIT with its own copyright line:
 
 ```text
 '@)

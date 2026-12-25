@@ -51,7 +51,7 @@ Uninstalling leaves the working folder and its data alone.
 | `scripts/` | `build-release.ps1` builds the installer, `notices.ps1` writes the third-party notices, and `check-private.sh` is run by the git hooks to stop private data being committed |
 | `.github/` | The workflow that builds the installer and publishes releases |
 | `.githooks/` | The git hooks. Turn them on once with `git config core.hooksPath .githooks` |
-| `LICENSE`, `THIRD_PARTY_NOTICES.md` | The app's license (MIT) and those of everything it is built with |
+| `THIRD_PARTY_NOTICES.md` | The licenses of everything the app is built with |
 | `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md` | What changed, how to help, and how to report a problem |
 | `CLAUDE.md` | Working rules for the coding assistant used on this project |
 | `.gitignore`, `.gitattributes` | What git leaves out, and line endings |
@@ -87,7 +87,3 @@ It runs the tests and writes the unsigned installer to `src-tauri/target/release
 The first run downloads the Tauri build tool and NSIS, the program that makes the installer.
 Installing is per user and needs no administrator rights. Releasing and code signing are
 described in [docs/release/releasing.md](docs/release/releasing.md).
-
-## License
-
-[MIT](LICENSE). What it is built with is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
