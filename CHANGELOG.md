@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Reading a link only fills in the fields. The page is no longer saved as a PDF; PDFs already in
+  your job folders stay.
+
 ## 1.0.0
 
 The first public release: one folder per job.

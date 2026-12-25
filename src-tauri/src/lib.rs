@@ -22,10 +22,6 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
-            // Postings printed for forms that a crash left open.
-            if let Some(postings) = commands::postings_dir(app.handle()) {
-                tracker_store::clear_postings(&postings);
-            }
             let places = places::find(app)?;
             if let Some(window) = app.get_webview_window("main") {
                 commands::dress(&window, places.theme());
@@ -70,9 +66,6 @@ pub fn run() {
             commands::templates,
             commands::template_picker,
             commands::add_from_templates,
-            commands::print_posting,
-            commands::discard_posting,
-            commands::place_posting,
             commands::add_templates,
             commands::remove_template,
             commands::open_templates,

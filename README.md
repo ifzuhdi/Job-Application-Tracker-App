@@ -15,7 +15,6 @@ stays on your PC. There is no account and no server.
 ## Features
 
 - **Fill in from a job link.** Paste the address of a posting and check the fields.
-- **The posting is saved as a PDF**, so you still have it when it is taken down.
 - **One folder per job**, holding the files of that application.
 - **Templates.** Keep your résumés, cover letters and certificates once and tick the ones a job needs.
 - **Overview** of your week, where applications end up and how long answers take.
@@ -43,7 +42,7 @@ that lacks it.
 3. **Press New.** Paste the posting's link and press **Fill in**, or type the fields yourself.
    The job title and company are required, because the job's folder is named after them.
 4. **Check the fields**, tick the templates you are sending and add other files if you like.
-5. **Press Save.** The job gets its folder, with copies of your files and the posting as a PDF.
+5. **Press Save.** The job gets its folder, with copies of your files.
 6. **Set the status** on the job's page as answers arrive.
 
 Uninstalling leaves your working folder and everything in it alone.

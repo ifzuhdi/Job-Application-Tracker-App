@@ -1870,8 +1870,6 @@ dependencies = [
  "tracker-reading",
  "tracker-store",
  "trash",
- "webview2-com",
- "windows-core",
 ]
 
 [[package]]

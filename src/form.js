@@ -121,17 +121,15 @@ const form = (() => {
       return;
     }
     const mine = ++reading;
-    dropPosting();
     element.elements.link.value = link;
     conflicts.clear();
     filledNow.clear();
     showStep('reading', { host });
     bar.reading(host);
     try {
-      const draft = await invoke('read_link', { link, progress: progress(mine, link) });
+      const draft = await invoke('read_link', { link, progress: progress(mine) });
       if (mine === reading) {
         fill(draft);
-        if (!posting) printPosting(link);
         model.offer(draft);
         askReplace();
       }
@@ -148,15 +146,13 @@ const form = (() => {
   }
 
   /** Fields appear as they are found; the bar moves on with each stage. */
-  function progress(mine, link) {
+  function progress(mine) {
     const channel = new window.__TAURI__.core.Channel();
     channel.onmessage = (news) => {
       if (mine !== reading) return;
       if (news.stage) bar.stage(news.stage);
       if (news.stage === 'sorting') {
         $('#reading-text').textContent += ' Sorting tasks and qualifications.';
-        // The page was read. Sorting takes minutes, so the PDF must not wait for it: Save may come first.
-        if (link) printPosting(link);
       }
       if (news.field) {
         setField(news.field, news.value);
@@ -244,7 +240,6 @@ const form = (() => {
   $('#link-input').addEventListener('input', () => { $('#link-problem').hidden = true; });
   $('#reading-stop').addEventListener('click', () => {
     reading++;
-    dropPosting();
     bar.hide();
     showStep('link');
     $('#link-input').focus();
@@ -284,7 +279,6 @@ const form = (() => {
     }
     reading++;
     bar.hide();
-    dropPosting();
   });
 
   /** The small bar that stands in for the hidden form. One link is read at a time. */
@@ -413,7 +407,6 @@ const form = (() => {
     }
     editing = app?.id ?? null;
     onlyEmpty = Boolean(app && link);
-    dropPosting();
     element.reset();
     typed.clear();
     reading++;
@@ -507,80 +500,12 @@ const form = (() => {
     if (result.copied.length || result.skipped.length) added = { id: app.id, text: addedText(result) };
   }
 
-  /**
-   * The posting printed to a PDF for this form, while the form is open. Each read gets its own
-   * number, so a slow print of an earlier link can never take the place of a later one.
-   */
-  let posting = null;
-  let prints = 0;
-
-  function printPosting(link) {
-    const mine = { form: ++prints, state: 'printing' };
-    mine.done = invoke('print_posting', { form: mine.form, link }).then(() => true, () => false);
-    posting = mine;
-    showPosting();
-    mine.done.then((printed) => {
-      if (posting !== mine) return;
-      mine.state = printed ? 'ready' : 'failed';
-      showPosting();
-    });
-  }
-
-  /** Forgets this form's posting and removes its PDF, once any print of it has finished. */
-  function dropPosting() {
-    const old = posting;
-    posting = null;
-    showPosting();
-    if (old) old.done.then(() => invoke('discard_posting', { form: old.form }).catch(() => {}));
-  }
-
-  const POSTING_TEXT = {
-    printing: 'Saving the posting as a PDF. You can check the fields meanwhile.',
-    ready: 'Posting saved as a PDF. It goes into the job folder when you save.',
-    failed: 'The posting could not be saved as a PDF. The page may be taken down. The job still saves, without the PDF.',
-  };
-  const POSTING_ICON = { printing: 'M21 12a9 9 0 1 1-9-9', ready: 'm5 12 5 5 9-10', failed: 'M12 8v5M12 16.5v.01M10.3 4.2 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z' };
-
-  function showPosting() {
-    const line = $('#posting-pdf');
-    line.hidden = !posting;
-    if (!posting) return;
-    const mark = icon(POSTING_ICON[posting.state]);
-    mark.classList.toggle('spin', posting.state === 'printing');
-    line.className = `posting-pdf ${posting.state}`;
-    line.setAttribute('role', posting.state === 'failed' ? 'alert' : 'status');
-    line.replaceChildren(mark, h('span', {}, POSTING_TEXT[posting.state]));
-  }
-
-  /** Puts the posting into the saved job's folder once it is printed. The job is saved already. */
-  async function placePosting(app, mine) {
-    const problem = (text) => {
-      const texts = state.problems?.id === app.id ? state.problems.texts : [];
-      state.problems = { id: app.id, texts: [...texts, text] };
-    };
-    if (!(await mine.done)) {
-      problem('The job is saved, but the posting could not be saved as a PDF. The page may be taken down.');
-    } else {
-      try {
-        await invoke('place_posting', { id: app.id, form: mine.form });
-      } catch (message) {
-        problem(`The job is saved, but the posting PDF could not be put in its folder: ${message}`);
-        invoke('discard_posting', { form: mine.form }).catch(() => {});
-      }
-    }
-    if (state.selected === app.id) render();
-  }
-
   /** Saves the job; the form closes only once it is saved. */
   async function send(fields) {
     const app = editing ? await invoke('update', { id: editing, fields }) : await invoke('create', { fields });
     if (!editing) await copyFormFiles(app);
-    // Taken before closing, which would drop it; placed while the job page shows.
-    const mine = posting;
-    posting = null;
     dialog.close();
     await saved(app);
-    if (mine) placePosting(app, mine);
   }
 
   /** Shows why the job was not saved; the form keeps everything that was typed. */

@@ -25,9 +25,6 @@ trash = "=5.4.2"
 tracker-store = { path = "store" }
 tracker-reading = { path = "reading" }
 tauri-plugin-single-instance = "2"
-# WebView2's own print to PDF, for the posting; both come with Tauri already.
-webview2-com = "0.39"
-windows-core = "0.62"
 
 [profile.release]
 codegen-units = 1

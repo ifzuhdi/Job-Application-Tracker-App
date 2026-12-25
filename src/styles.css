@@ -384,11 +384,6 @@ input.date-field[aria-expanded="true"] { border-color: var(--accent); box-shadow
 .form-head { display: flex; flex-direction: column; }
 .filled-from { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; margin: 0 28px 16px; border-radius: 6px; background: var(--card); }
 .filled-from b { font-weight: 600; }
-.posting-pdf { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 0; font-size: 13px; color: var(--sub); }
-.posting-pdf svg { flex: none; margin-top: 1px; }
-.posting-pdf.ready svg { color: var(--yes); }
-.posting-pdf.failed { color: var(--text); }
-.posting-pdf.failed svg { color: var(--talk); }
 .link-box { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub); margin-bottom: 8px; }
 .link-row { display: flex; gap: 8px; }
 .link-row input { flex: 1; min-width: 0; font-size: 14px; }

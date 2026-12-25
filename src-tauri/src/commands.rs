@@ -145,51 +145,6 @@ pub fn add_files(state: Shared, id: String, paths: Vec<PathBuf>) -> Result<Added
     with(&state, |s| s.add_files(&id, &paths))
 }
 
-/// The app's own folder for printed postings, outside the working folder.
-pub fn postings_dir(app: &tauri::AppHandle) -> Option<PathBuf> {
-    use tauri::Manager;
-    // A debug build pointed at a throwaway folder keeps them there too.
-    #[cfg(debug_assertions)]
-    if let Some(root) = std::env::var_os("TRACKER_APP_ROOT") {
-        return Some(PathBuf::from(root).join("postings"));
-    }
-    Some(app.path().app_local_data_dir().ok()?.join("postings"))
-}
-
-fn printed(app: &tauri::AppHandle, form: u32) -> Result<PathBuf, String> {
-    postings_dir(app).map(|dir| dir.join(format!("form-{form}.pdf"))).ok_or_else(|| "The app has no folder for the posting".into())
-}
-
-/// Prints the posting at `link` to the form's PDF, off the window's thread.
-#[tauri::command]
-pub async fn print_posting(app: tauri::AppHandle, form: u32, link: String) -> Result<(), String> {
-    let to = printed(&app, form)?;
-    let print = tauri::async_runtime::spawn_blocking(move || {
-        std::fs::create_dir_all(to.parent().unwrap_or(&to)).map_err(|e| e.to_string())?;
-        let _ = std::fs::remove_file(&to);
-        crate::hidden::print(&app, &link, &to).map_err(|failure| {
-            let _ = std::fs::remove_file(&to);
-            failure.to_string()
-        })
-    });
-    print.await.map_err(|e| e.to_string())?
-}
-
-/// Removes the form's printed posting: the form was closed, or the link read again.
-#[tauri::command]
-pub fn discard_posting(app: tauri::AppHandle, form: u32) {
-    if let Ok(path) = printed(&app, form) {
-        let _ = std::fs::remove_file(path);
-    }
-}
-
-/// Puts the form's printed posting into the saved job's folder.
-#[tauri::command]
-pub fn place_posting(app: tauri::AppHandle, state: Shared, id: String, form: u32) -> Result<tracker_store::Posting, String> {
-    let from = printed(&app, form)?;
-    with(&state, |s| s.place_posting(&id, &from))
-}
-
 /// The templates by category.
 #[tauri::command]
 pub fn templates(state: Shared) -> Result<Templates, String> {

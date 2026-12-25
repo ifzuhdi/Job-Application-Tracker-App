@@ -5,7 +5,6 @@
 //! commands or reach its files. It follows only web links, opens no new windows, downloads
 //! nothing, keeps no cookies afterwards, and is closed when done or after the time limit.
 
-use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::time::Duration;
@@ -26,9 +25,6 @@ pub struct Reader {
     /// The model runner, when both it and a checked model are on this PC.
     pub runner: Option<tracker_reading::runner::Runner>,
 }
-
-/// How long printing the page to a PDF may take.
-const MOST_PRINTING: Duration = Duration::from_secs(30);
 
 /// Closes the hidden window however rendering ends.
 struct Closing(WebviewWindow);
@@ -105,40 +101,4 @@ fn loaded(app: &AppHandle, url: &str) -> Result<Closing, Failure> {
     has_loaded.recv_timeout(MOST_LOADING).map_err(|_| Failure::TooSlow)?;
     std::thread::sleep(SETTLING);
     Ok(window)
-}
-
-/// Prints the page at `url` to a PDF at `to`, with WebView2's own printing: nothing to install.
-pub fn print(app: &AppHandle, url: &str, to: &Path) -> Result<(), Failure> {
-    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_7;
-    use webview2_com::PrintToPdfCompletedHandler;
-    use windows_core::{Interface, HSTRING, PCWSTR};
-
-    let window = loaded(app, url)?;
-    let target = HSTRING::from(to.as_os_str());
-    let (done, finished) = mpsc::channel();
-    window
-        .0
-        .with_webview(move |view| {
-            let failed = done.clone();
-            let started = (|| -> windows_core::Result<()> {
-                // SAFETY: called on the window's own thread, which with_webview runs this on.
-                unsafe {
-                    let core: ICoreWebView2_7 = view.controller().CoreWebView2()?.cast()?;
-                    let handler = PrintToPdfCompletedHandler::create(Box::new(move |result, printed| {
-                        let _ = done.send(result.is_ok() && printed);
-                        Ok(())
-                    }));
-                    core.PrintToPdf(PCWSTR(target.as_ptr()), None, &handler)
-                }
-            })();
-            if started.is_err() {
-                let _ = failed.send(false);
-            }
-        })
-        .map_err(|_| Failure::Broken)?;
-    match finished.recv_timeout(MOST_PRINTING) {
-        Ok(true) if to.is_file() => Ok(()),
-        Ok(_) => Err(Failure::Broken),
-        Err(_) => Err(Failure::TooSlow),
-    }
 }
