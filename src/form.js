@@ -545,7 +545,8 @@ const form = (() => {
   for (const name of ['posted_date', 'deadline', 'status_date', 'applied_date', 'offer_date']) calendar.attach(element.elements[name]);
 
   element.addEventListener('input', (event) => {
-    if (event.target.name) typed.add(event.target.name);
+    // A box without a name, such as a template's tick, counts too: closing would lose it.
+    typed.add(event.target.name);
     if (event.target.name === 'company') needCompany(false);
     $('#form-refused').hidden = true;
     if (['job_title', 'company', 'city', 'link'].includes(event.target.name)) checkSoon();

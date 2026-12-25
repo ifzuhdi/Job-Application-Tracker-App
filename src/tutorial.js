@@ -41,11 +41,16 @@ const tutorial = (() => {
     }
     return [];
   };
-  const all = (...selectors) => selectors.flatMap((selector) => first(selector));
+  const firstOfEach = (...selectors) => selectors.flatMap((selector) => first(selector));
+  // What the form says when it will not save. It sits beside its field, so the whole form is lit.
+  const refused = () => first('#form-problem', '#company-problem', '#form-refused', '#form .field .problem').length;
   const setupOpen = () => $('#setup-dialog').open;
   const savedJob = () => state.apps.find((app) => app.id === saved);
 
-  /** `screen` is what the step is shown on; `target` is what stays clear. */
+  /**
+   * `screen` is what the step is shown on; `target` is what stays clear. A card with no room
+   * beside that covers as little as it can of its controls, or of `keep` where a step names one.
+   */
   const STEPS = [
     {
       title: 'Track your job applications',
@@ -72,17 +77,14 @@ const tutorial = (() => {
     {
       title: 'Add the posting',
       text: 'Paste the job link and press Fill in. Or type the fields yourself.',
-      // The model's cards can follow a reading, and a hidden form leaves its bar behind.
-      screen: 'form',
-      target: () => [
-        ...first('#link-box', '#reading-card', '#read-failed', '#filled-from', '#link-field', '#reading-bar'),
-        ...all('#model-ask', '#model-progress', '#model-failed'),
-      ],
+      // The whole form, so the link can be read or every field typed. The card stays off the link.
+      screen: 'form', target: () => first('#form-dialog'), keep: () => first('#link-box'),
     },
     {
       title: 'Job title and company',
       text: 'Both are required. The job folder is named after them.',
-      screen: 'form', target: () => all('#form label:has([name="job_title"])', '#company-field', '#reading-bar'),
+      screen: 'form',
+      target: () => (refused() ? [$('#form-dialog')] : firstOfEach('#form label:has([name="job_title"])', '#company-field', '#reading-bar')),
     },
     {
       title: 'Add your files',
@@ -92,17 +94,16 @@ const tutorial = (() => {
     {
       title: 'Save',
       text: 'Press Save to keep the job and create its folder.',
-      // A refused save shows why beside its field: the whole form is clear then.
+      // The same for the warning that this job was applied to before.
       screen: 'form',
-      target: () => (first('#form-problem', '#company-problem', '#form-refused', '#form .field .problem').length
-        ? [$('#form-dialog')] : first('#save', '#reading-bar')),
+      target: () => (refused() || first('#form-earlier').length ? [$('#form-dialog')] : first('#save', '#reading-bar')),
     },
     {
       title: 'Follow up',
       text: () => (saved !== null
         ? 'Set the status when you hear back. Open the job folder to see what you sent.'
         : 'After you save a job, its page lets you set the status and open its folder.'),
-      screen: 'job', target: () => (savedJob() ? all('#detail section[aria-label="Status"]', '#detail .job-folder') : []),
+      screen: 'job', target: () => (savedJob() ? firstOfEach('#detail section[aria-label="Status"]', '#detail .job-folder') : []),
     },
     {
       title: 'Your overview',
@@ -114,7 +115,6 @@ const tutorial = (() => {
   const FOLDER = 1;
   const NEW = 3;
   const LINK = 4;
-  const SAVE = 7;
   const FOLLOW = 8;
 
   const USABLE = 'button, input, select, textarea, summary, a[href], [tabindex="0"]';
@@ -201,14 +201,19 @@ const tutorial = (() => {
   function move(by) {
     if (by > 0 && waiting()) return;
     if (at + by < 0) return;
+    // Deleted since, or the folder was changed: the last steps explain it without a job.
+    if (!savedJob()) saved = null;
     if (at + by >= STEPS.length) finish();
     else go(at + by, true);
   }
 
   function finish() {
     const held = layer;
+    const focused = held.contains(document.activeElement);
     layer = null;
     held.remove();
+    // The keyboard stays where the tutorial was pointing.
+    if (focused) (usableIn(shown)[0] ?? $('#to-overview')).focus();
     // If it cannot be written, the tutorial is only offered again at the next start.
     invoke('tutorial_done').catch(() => {});
   }
@@ -283,7 +288,9 @@ const tutorial = (() => {
     if (waiting()) parts.hint.textContent = `Press “${$('#use-folder').textContent}” to go on.`;
     parts.next.setAttribute('aria-disabled', waiting());
     const card = { width: parts.card.offsetWidth, height: parts.card.offsetHeight };
-    const controls = usableIn(nodes).filter((node) => !layer.contains(node)).map((node) => node.getBoundingClientRect());
+    const keep = STEPS[at].keep?.() ?? [];
+    const controls = usableIn(keep.length ? keep : nodes).filter((node) => !layer.contains(node))
+      .map((node) => node.getBoundingClientRect());
     const now = JSON.stringify([hole, card, controls, innerWidth, innerHeight]);
     if (now === drawn) return;
     drawn = now;
@@ -302,7 +309,7 @@ const tutorial = (() => {
     if (at === FOLDER && setupWas && !setupOpen()) go(FOLDER + 1, true);
     else if (at === NEW && formOpen && !formWas) go(LINK);
     // The form was closed without saving: back to where it is opened.
-    else if (at >= LINK && at <= SAVE && formWas && !formOpen && !form.hidden()) go(NEW);
+    else if (STEPS[at].screen === 'form' && formWas && !formOpen && !form.hidden()) go(NEW);
     formWas = $('#form-dialog').open;
   }
 
@@ -346,14 +353,14 @@ const tutorial = (() => {
   globalThis.addEventListener?.('resize', () => { lit = ''; });
 
   return {
-    start,
     /** At start-up: only a PC using the app for the first time has it due. */
     async startIfDue() {
       if (await invoke('tutorial_due').catch(() => false)) start();
     },
     /** Called the moment a job is saved, before its page is drawn. */
     jobSaved(id) {
-      if (!active() || at < LINK || at > SAVE) return;
+      // Also from the last steps: the form may still be open there.
+      if (!active() || at < LINK) return;
       saved = id;
       go(FOLLOW, true);
     },
