@@ -16,12 +16,25 @@ $meta = $reader.DeserializeObject($json)
 
 $rows = New-Object Collections.Generic.List[string]
 $texts = [ordered]@{}
+
+# Libraries whose download holds no license file. Their text is kept in scripts/licenses,
+# copied from the library's own repository.
+$kept = @{
+    'alloc-stdlib' = 'alloc-stdlib.txt'
+    'selectors' = 'selectors.txt'
+    'webview2-com' = 'webview2-com.txt'
+    'webview2-com-macros' = 'webview2-com.txt'
+    'webview2-com-sys' = 'webview2-com.txt'
+}
 foreach ($package in ($meta.packages | Sort-Object { $_.name }, { $_.version })) {
     $key = "$($package.name) $($package.version)"
     if (-not $package.source -or $shipped -notcontains $key) { continue }
     $rows.Add("| $($package.name) | $($package.version) | $($package.license) | $($package.repository) |")
     $folder = Split-Path $package.manifest_path
-    Get-ChildItem $folder -File | Where-Object { $_.Name -match '^(LICEN[CS]E|COPYING|NOTICE|UNLICENSE)' } | Sort-Object Name | ForEach-Object {
+    $files = @(Get-ChildItem $folder -File | Where-Object { $_.Name -match '^(LICEN[CS]E|COPYING|NOTICE|UNLICENSE)' } | Sort-Object Name)
+    if (-not $files -and $kept.ContainsKey($package.name)) { $files = @(Get-Item (Join-Path $PSScriptRoot "licenses/$($kept[$package.name])")) }
+    if (-not $files) { throw "No license text for $key. Add it to scripts/licenses and to the list in this script." }
+    $files | ForEach-Object {
         $text = ([IO.File]::ReadAllText($_.FullName) -replace "`r", '').Trim()
         if (-not $texts.Contains($text)) { $texts[$text] = New-Object Collections.Generic.List[string] }
         $texts[$text].Add($key)

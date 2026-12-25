@@ -676,7 +676,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <http://unlicense.org/>
 ```
 
-### alloc-no-stdlib 3.0.0, brotli 9.1.6, brotli-decompressor 6.4.2
+### alloc-no-stdlib 3.0.0, alloc-stdlib 0.3.0, brotli 9.1.6, brotli-decompressor 6.4.2
 
 ```text
 Copyright (c) 2016 Dropbox, Inc.
@@ -3883,7 +3883,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### cssparser 0.38.0, cssparser-macros 0.7.1
+### cssparser 0.38.0, cssparser-macros 0.7.1, selectors 0.41.0
 
 ```text
 Mozilla Public License Version 2.0
@@ -10219,6 +10219,32 @@ Apache License
 MIT License
 
 Copyright (c) 2023 dAxpeDDa
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### webview2-com 0.39.1, webview2-com-macros 0.8.1, webview2-com-sys 0.39.1
+
+```text
+MIT License
+
+Copyright (c) 2021 Bill Avery
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
