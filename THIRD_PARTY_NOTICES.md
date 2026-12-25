@@ -7,7 +7,7 @@ change that script, not this file.
 
 | Part | What it is | License |
 | --- | --- | --- |
-| The app | The program built from this repository, with the Rust libraries listed below | No license: all rights reserved |
+| The app | The program built from this repository, with the Rust libraries listed below | The app's own code under the MIT License, in `LICENSE` |
 | Rust standard library | Built into the app | MIT or Apache-2.0, used under Apache-2.0; its text is under "License texts" below |
 | Installer | NSIS, with the helper Tauri adds to it | zlib license, the compression under NSIS's exception; helper MIT or Apache-2.0 |
 | `runner/` | llama.cpp's `llama-server` and its libraries, built from the source of release b13689 without the web page that comes with it | MIT; what is inside is listed below |

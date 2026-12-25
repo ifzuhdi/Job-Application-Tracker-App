@@ -81,3 +81,8 @@ on GitHub and attaches it to a release.
 
 Before your first commit, turn on the hooks with `git config core.hooksPath .githooks`; see
 [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+The app's own code is under the [MIT License](LICENSE). What it is built with keeps its own license,
+listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
