@@ -10,7 +10,8 @@ git config core.hooksPath .githooks
 
 The hooks stop documents, databases and real company or job names from being committed or
 pushed. They read the real names from your own working folder, so a commit fails until you have
-at least one job folder. Never skip them.
+at least one job folder. Tell them where it is with
+`git config tracker.jobsDir "C:/path/to/your working folder/Job"`. Never skip them.
 
 ## Changes
 

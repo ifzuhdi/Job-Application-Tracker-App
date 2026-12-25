@@ -1,86 +1,81 @@
 # Job Application Tracker
 
-A small Windows app that keeps track of your job applications: what you applied for, when,
-where it stands, and exactly which files you sent. It will not get you the job. You could do it
-in a spreadsheet; this is the more comfortable way.
+A small Windows app for people who are looking for a job and want to keep track of it: what you
+applied for, when, where each application stands, and exactly which files you sent. Everything
+stays on your PC. There is no account and no server.
 
-## What it does
+![The overview: applications this week, a calendar of the days you applied and where applications end up](assets/screenshots/overview.png)
 
-- One record per application, with status, dates, notes and the posting's text.
-- **Fill in from a link:** paste a posting's address and check the fields. The posting is also
-  saved as a PDF, so you still have it when it is taken down.
+![A job: its status, the posting's text and the files in its folder](assets/screenshots/job.png)
+
+![A new application filled in from a job link](assets/screenshots/new-application.png)
+
+*The screenshots show made-up jobs.*
+
+## Features
+
+- **Fill in from a job link.** Paste the address of a posting and check the fields.
+- **The posting is saved as a PDF**, so you still have it when it is taken down.
 - **One folder per job**, holding the files of that application.
-- **Templates:** keep your résumés, cover letters and certificates once and tick the ones a job
-  needs; they are copied into its folder.
-- An **overview** of your week, where applications end up and how long answers take.
-- Search, filters, CSV export, backups, light and dark.
+- **Templates.** Keep your résumés, cover letters and certificates once and tick the ones a job needs.
+- **Overview** of your week, where applications end up and how long answers take.
+- **CSV export**, search, filters, backups, light and dark.
+- **Works offline.** Only reading a link and downloading the optional model use the internet.
 
-Everything stays on your PC. There is no account and no server.
+## Requirements
+
+Windows 10 or 11, 64-bit. Tested on Windows 11. Nothing else needs to be installed.
 
 ## Install
 
-Windows 11 (or Windows 10 with WebView2). Download the `-setup.exe` from the repository's
-[Releases](https://github.com/ifzuhdi/Job-Application-Tracker-App/releases) page and run it.
-It installs for your user only and needs no administrator rights. The installer is not signed,
-so Windows SmartScreen warns first: choose **More info**, then **Run anyway**.
+1. Download the `-setup.exe` from [Releases](https://github.com/ifzuhdi/Job-Application-Tracker-App/releases).
+2. Run it. It installs for your user only and needs no administrator rights. The installer is
+   not signed, so Windows SmartScreen warns first: choose **More info**, then **Run anyway**.
+3. Open **Job Application Tracker** from the Start menu.
 
-## Using it
+## How to use it
 
-1. On first open, choose the working folder. It gets `Tracker Data` (records and backups),
-   `Job` (one folder per job) and `Templates`.
-2. In **Settings**, add your templates.
-3. Start a new application: paste the posting's link and press **Fill in**, or type the fields.
-   The company is required, because the job's folder is named after it.
-4. Tick the templates to send, add other files if you like, and **Save**.
-5. On the job page, set the status as answers arrive, and add or open files in its folder.
+1. **Choose a working folder** on first start. The app makes three folders in it:
+   `Tracker Data` (records and backups), `Job` (one folder per job) and `Templates`.
+2. **Add your templates** in **Settings**: résumés, cover letters, certificates.
+3. **Press New.** Paste the posting's link and press **Fill in**, or type the fields yourself.
+   The job title and company are required, because the job's folder is named after them.
+4. **Check the fields**, tick the templates you are sending and add other files if you like.
+5. **Press Save.** The job gets its folder, with copies of your files and the posting as a PDF.
+6. **Set the status** on the job's page as answers arrive.
 
-To sort a posting's text into tasks and qualifications, the app can download a model (2.5 GB)
-that runs on your PC. It asks first, and everything else works without it.
+Uninstalling leaves your working folder and everything in it alone.
 
-Uninstalling leaves the working folder and its data alone.
+## The optional reading model
 
-## What is where
+To sort a posting's text into company profile, tasks and qualifications, the app can download a
+model (Qwen3-4B, about 2.5 GB) and run it on your PC with llama.cpp's server, which comes with the
+app. It asks first, shows the progress, and everything else works without it. Licenses of the
+model, the runner and every library are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-| Path | What it holds |
-| --- | --- |
-| `src/` | The screens: plain HTML, CSS and JavaScript, no build step |
-| `src-tauri/` | The desktop app in Rust (Tauri): window, commands and the installer settings |
-| `src-tauri/store/` | The records, job folders, templates and their rules, with their tests |
-| `src-tauri/reading/` | Reading a posting from a link or pasted text, with its tests |
-| `scripts/` | `build-release.ps1` builds the installer, `notices.ps1` writes the third-party notices, and `check-private.sh` is run by the git hooks to stop private data being committed |
-| `.github/` | The workflow that builds the installer and publishes releases |
-| `.githooks/` | The git hooks. Turn them on once with `git config core.hooksPath .githooks` |
-| `THIRD_PARTY_NOTICES.md` | The licenses of everything the app is built with |
-| `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md` | What changed, how to help, and how to report a problem |
-| `.gitignore`, `.gitattributes` | What git leaves out, and line endings |
+## For developers
 
-Not in git: `src-tauri/target/` (build output), `src-tauri/gen/` (made by every build) and
-`src-tauri/runner/` (the model runner, fetched by `build.rs`).
+The screens are plain HTML, CSS and JavaScript in `src/`, with no build step. The app is Rust
+(Tauri) in `src-tauri/`: the records and job folders in `store/`, reading a posting in `reading/`.
 
-### Files only for you
+You need [Rust](https://rustup.rs) (the version in `src-tauri/rust-toolchain.toml` is picked up
+by itself) and the Visual Studio C++ build tools. The first build downloads the model runner.
 
-Put notes, scratch files and test data you want to keep out of git in a `local/` folder at the
-top. It is ignored. Ignores that only matter on your own PC go in `.git/info/exclude`, which
-is never shared, rather than in `.gitignore`.
-
-
-## Build from source
-
-Needs Rust and the Visual Studio C++ build tools. Nothing else: the screens are plain
-HTML, CSS and JavaScript.
-
-```
+```powershell
 cd src-tauri
 cargo test --workspace   # the rules, on temporary folders with made-up data
 cargo run                # the app
 ```
 
-### The installer
+Build the installer from the repository's root:
 
-```
+```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build-release.ps1
 ```
 
-It runs the tests and writes the unsigned installer to `src-tauri/target/release/bundle/nsis/`.
-The first run downloads the Tauri build tool and NSIS, the program that makes the installer.
-Installing is per user and needs no administrator rights.
+It runs the tests and writes the installer to `src-tauri/target/release/bundle/nsis/`. The first
+run downloads the Tauri build tool and NSIS. A version tag (`v1.2.3`) builds the same installer
+on GitHub and attaches it to a release.
+
+Before your first commit, turn on the hooks with `git config core.hooksPath .githooks`; see
+[CONTRIBUTING.md](CONTRIBUTING.md).
