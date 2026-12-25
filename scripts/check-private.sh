@@ -4,9 +4,12 @@
 #   check-private.sh commits <sha>.. each listed commit (used before a push)
 # Real names are read from this PC at run time and are never stored in the repository.
 export LC_ALL=C.UTF-8
+# Where they are read from is this PC's own setting, never published:
+#   git config tracker.jobsDir  a folder holding one folder per company and job
+#   git config tracker.db       an older tracker's db.json, if there is one
 home=$(cygpath -u "$USERPROFILE" 2>/dev/null || echo "$HOME")
-jobs_dir=${TRACKER_JOBS_DIR:-"$home/Documents/Applications/Job"}
-dbs=${TRACKER_DB:-}
+jobs_dir=${TRACKER_JOBS_DIR:-$(git config --get tracker.jobsDir || echo "$home/Documents/Applications/Job")}
+dbs=${TRACKER_DB:-$(git config --get tracker.db)}
 
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"' EXIT
@@ -28,6 +31,8 @@ failed=0
 check() {
   case $(printf '%s' "$1" | tr 'A-Z' 'a-z') in
     src-tauri/icons/*) ;;
+    # The README's screenshots, taken with made-up data only.
+    assets/screenshots/*.png) ;;
     data/*|*/data/*|*db.json|*.pdf|*.doc|*.docx|*.csv|*.db|*.sqlite*|*.zip|*.env*|*.key|*.pem|*.png|*.jpg|*.jpeg)
       echo "check-private: private file type: $1" >&2; failed=1; return ;;
   esac
