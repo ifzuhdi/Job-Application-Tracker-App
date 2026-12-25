@@ -13,9 +13,9 @@ use serde_json::{json, Value};
 
 use crate::{Failure, Question};
 
-/// Loading the 2,5 GB model from disk.
 /// No console window flashes up for the server.
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+/// Loading the 2,5 GB model from disk.
 const MOST_STARTING: Duration = Duration::from_secs(120);
 /// The slowest measured posting took about three minutes.
 const MOST_ANSWERING: Duration = Duration::from_secs(600);

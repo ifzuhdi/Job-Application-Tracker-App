@@ -11,9 +11,33 @@ const ZIP_SHA256: &str = "31a6fbf02585597785f319d1b2a2a28e23af658fb9e9bd67637d7c
 /// The server and the libraries it loads; the other tools in the release are left out.
 const KEEP: &str = "'llama-server.exe','llama-server-impl.dll','llama-common.dll','llama.dll','mtmd.dll','ggml.dll','ggml-base.dll','ggml-cpu-*.dll','libomp.dll','LICENSE*'";
 
+/// The Visual C++ runtime the server needs. A PC without it cannot start the server, so the files
+/// are shipped next to it, from the build tools' folder of files meant to be redistributed.
+const RUNTIME: [&str; 3] = ["msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"];
+
 fn main() {
     fetch_runner();
+    copy_runtime();
     tauri_build::build()
+}
+
+fn copy_runtime() {
+    if RUNTIME.iter().all(|file| Path::new("runner").join(file).is_file()) {
+        return;
+    }
+    let files = RUNTIME.map(|file| format!("'{file}'")).join(",");
+    let script = format!(
+        "$ErrorActionPreference = 'Stop'
+         $vs = & \"${{env:ProgramFiles(x86)}}\\Microsoft Visual Studio\\Installer\\vswhere.exe\" -latest -products * -property installationPath
+         $from = Get-ChildItem \"$vs\\VC\\Redist\\MSVC\\*\\x64\\Microsoft.VC*.CRT\" -Directory | Sort-Object FullName | Select-Object -Last 1
+         {files} | ForEach-Object {{ Copy-Item (Join-Path $from.FullName $_) 'runner' }}"
+    );
+    run(&script, "Could not copy the Visual C++ runtime. Install the Visual Studio C++ build tools and build again.");
+}
+
+fn run(script: &str, failure: &str) {
+    let status = Command::new("powershell").args(["-NoProfile", "-NonInteractive", "-Command", script]).status();
+    assert!(matches!(status, Ok(status) if status.success()), "{failure}");
 }
 
 fn fetch_runner() {
@@ -37,8 +61,5 @@ fn fetch_runner() {
          Set-Content -Path 'runner/release-{RELEASE}' -Value '{ZIP_URL}'",
         zip = zip.display()
     );
-    let status = Command::new("powershell").args(["-NoProfile", "-NonInteractive", "-Command", &script]).status();
-    if !matches!(status, Ok(status) if status.success()) {
-        panic!("Could not fetch the model runner (llama.cpp {RELEASE}). Check the internet connection and build again.");
-    }
+    run(&script, &format!("Could not fetch the model runner (llama.cpp {RELEASE}). Check the internet connection and build again."));
 }
