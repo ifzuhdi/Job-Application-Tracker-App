@@ -34,6 +34,12 @@ that lacks it.
    not signed, so Windows SmartScreen warns first: choose **More info**, then **Run anyway**.
 3. Open **Job Application Tracker** from the Start menu.
 
+**Update:** close the app, download the newer `-setup.exe` and run it. Your records and job
+folders stay.
+
+**Remove:** in Windows **Settings** > **Apps** > **Installed apps**, uninstall **Job Application
+Tracker**. Your working folder and everything in it stay.
+
 ## How to use it
 
 On first use a short tutorial walks you through these steps. You can skip it, and show it again
@@ -48,7 +54,20 @@ from **Settings**.
 5. **Press Save.** The job gets its folder, with copies of your files.
 6. **Set the status** on the job's page as answers arrive.
 
-Uninstalling leaves your working folder and everything in it alone.
+## Your data
+
+Your records and job folders are in the working folder you choose; the app suggests
+`Documents\Applications`. Its own settings are in `%APPDATA%`,
+and the reading model, if you download it, in `%LOCALAPPDATA%`.
+
+The app has no account and no server. It uses the internet to read a posting link you give it,
+which that website sees like a visit from a browser, and to download the model from Hugging Face
+when you ask for it. More in [SECURITY.md](SECURITY.md).
+
+## Help
+
+Ask in [Issues](https://github.com/ifzuhdi/Job-Application-Tracker-App/issues). They are public,
+so leave out real job data and documents.
 
 ## The optional reading model
 
