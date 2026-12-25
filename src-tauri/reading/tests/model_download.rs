@@ -180,3 +180,11 @@ fn a_slow_steady_download_is_not_cut_off() {
     server.join().unwrap();
     assert!(got.is_ok(), "{got:?}");
 }
+
+#[test]
+fn the_apps_model_is_asked_for_at_a_fixed_revision() {
+    // A branch such as `main` can move to another file; a commit cannot.
+    let url = model::QWEN3_4B.url;
+    let revision = url.split("/resolve/").nth(1).and_then(|rest| rest.split('/').next()).unwrap_or_default();
+    assert!(revision.len() == 40 && revision.bytes().all(|b| b.is_ascii_hexdigit()), "{url}");
+}
