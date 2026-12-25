@@ -1,0 +1,42 @@
+# Every pull request, and main: the tests, clippy and a look for known weaknesses in the
+# libraries.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Interface tests
+        shell: pwsh
+        run: node --test (Get-ChildItem tests/ui/*.test.js)
+
+      - name: Tests
+        working-directory: src-tauri
+        run: cargo test --workspace --locked
+
+      - name: Add clippy
+        working-directory: src-tauri
+        run: rustup component add clippy
+
+      - name: Clippy
+        working-directory: src-tauri
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --version 0.23.0 --locked
+
+      - name: Known weaknesses
+        working-directory: src-tauri
+        run: cargo audit
