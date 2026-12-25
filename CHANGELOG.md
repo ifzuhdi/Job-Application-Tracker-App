@@ -7,7 +7,7 @@
 - Reading a link only fills in the fields. The page is no longer saved as a PDF; PDFs already in
   your job folders stay.
 - The "Per day" chart is gone from the overview. The other sections are as before.
-- A posting link that leads to your own PC or network is no longer opened, and the hidden window
+- A posting link that leads to your own PC or network is no longer read, and the hidden window
   that reads a page can no longer reach any of the app's commands. What the page fetches by
   itself is not filtered.
 - Dates and times follow your PC's time zone instead of German time. Saved dates stay as
