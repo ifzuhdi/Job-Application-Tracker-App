@@ -113,7 +113,7 @@ const form = (() => {
 
   /** Reads a posting link into the form. Typed fields are kept; nothing is saved. */
   async function readLink(link) {
-    link = link.trim();
+    link = withScheme(link);
     const host = hostOf(link);
     if (!host) {
       $('#link-problem').hidden = false;

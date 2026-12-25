@@ -36,6 +36,12 @@ const rules = { limits: {}, statuses: [], sorts: [] };
 const statusName = (key) => rules.statuses.find(([k]) => k === key)?.[1] ?? key;
 const statusColor = (key) => ({ rejected: 'var(--sub)', accepted: 'var(--yes)', no_answer: 'var(--sub)' }[key] ?? 'var(--talk)');
 
+/** A link as typed, with `https://` added where a web address was typed without it. */
+const withScheme = (typed) => {
+  const link = typed.trim();
+  return /^[^\s/\\:@?#]+\.[^\s/\\:@?#]+(:\d+)?([/?#]|$)/.test(link) ? `https://${link}` : link;
+};
+
 /** Today on this PC's clock, as DD.MM.YYYY. */
 const todayShown = () => new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
 

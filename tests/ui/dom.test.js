@@ -32,3 +32,13 @@ test('today is the date this PC shows, whatever its time zone', () => {
   const { todayShown } = load(['dom.js'], 'todayShown', { Date: Clock });
   assert.equal(todayShown(), '05.03.2026');
 });
+
+test('a link typed without https:// gets it, and nothing else is changed', () => {
+  const { withScheme } = load(['dom.js'], 'withScheme');
+  assert.equal(withScheme(' www.example.com/jobs/1 '), 'https://www.example.com/jobs/1');
+  assert.equal(withScheme('jobs.example.de:8080?id=2'), 'https://jobs.example.de:8080?id=2');
+  assert.equal(withScheme('http://example.com/a'), 'http://example.com/a');
+  for (const other of ['example', 'two words.com', 'mailto:a@example.com', 'C:\\jobs\\posting.html', 'file://host.name/x', '']) {
+    assert.equal(withScheme(other), other);
+  }
+});
