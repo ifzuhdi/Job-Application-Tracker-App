@@ -45,6 +45,19 @@ const showDate = (iso) => (iso ? iso.split('-').reverse().join('.') : '');
 /** "1 day", "2 days". */
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+/** Messages in an alert box; nothing when there are none. */
+const problemList = (texts) => texts.length > 0 && h('div', { class: 'problems', role: 'alert' }, texts.map((text) => h('span', {}, text)));
+
+/** A line under a dialog field, hidden while empty. */
+function showNote(selector, text) {
+  $(selector).textContent = text || '';
+  $(selector).hidden = !text;
+}
+
+/* What picking a working folder says, on the first screen and in the settings. */
+const subfolderNote = (preview) => (preview.subfolder ? `This folder holds other things, so the app will use ${preview.working_folder}` : '');
+const syncNote = (preview) => (preview.synced_by ? `${preview.synced_by} syncs this folder. Syncing while the app writes can damage the database.` : '');
+
 function showMoney(amount, currency) {
   if (amount === null || amount === undefined) return '';
   try {

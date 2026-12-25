@@ -73,7 +73,7 @@ fn the_same_file_added_twice_is_numbered_the_second_time() {
     let (store, id, folder) = with_job(&dir);
     let resume = source(&dir, "Resume.pdf", "one");
 
-    store.add_files(&id, &[resume.clone()]).unwrap();
+    store.add_files(&id, std::slice::from_ref(&resume)).unwrap();
     let again = store.add_files(&id, &[resume]).unwrap();
 
     assert_eq!(names(&again.copied), [("Resume (2).pdf", true)]);

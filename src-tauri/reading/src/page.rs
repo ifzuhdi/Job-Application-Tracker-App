@@ -8,10 +8,16 @@ use std::sync::LazyLock;
 static BLOCK: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"(?is)<script[^>]*type\s*=\s*["']?application/ld\+json["']?[^>]*>(.*?)</script>"#).unwrap());
 
+static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]*>").unwrap());
+
+/// Every `JobPosting` in the page's JSON-LD blocks.
+fn postings(html: &str) -> impl Iterator<Item = Value> + '_ {
+    BLOCK.captures_iter(html).filter_map(|block| parse(&block[1])).filter_map(|data| posting(&data).cloned())
+}
+
 /// Fills `draft` from the first `JobPosting` on the page, telling `found` about each field.
 pub(crate) fn declared(html: &str, draft: &mut Draft, found: &mut dyn FnMut(&'static str, &str)) {
-    let declared = BLOCK.captures_iter(html).filter_map(|block| parse(&block[1])).find_map(|data| posting(&data).cloned());
-    let Some(job) = declared.or_else(|| microdata(html)) else {
+    let Some(job) = postings(html).next().or_else(|| microdata(html)) else {
         return;
     };
     let mut set = |name: &'static str, slot: &mut Option<String>, value: Option<String>| {
@@ -166,7 +172,6 @@ pub(crate) fn text(value: &Value) -> Option<String> {
         Value::Number(n) => n.to_string(),
         _ => return None,
     };
-    static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]*>").unwrap());
     let plain = decode(&TAG.replace_all(&decode(&raw), " "));
     let tidy = squash(&plain);
     (!tidy.is_empty()).then_some(tidy)
@@ -208,17 +213,13 @@ pub(crate) const FEW_WORDS: usize = 150;
 pub(crate) fn words(html: &str) -> usize {
     static HIDDEN: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"(?is)<(script|style|noscript|template|head)\b[^>]*>.*?</(script|style|noscript|template|head)>").unwrap());
-    static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]*>").unwrap());
     TAG.replace_all(&HIDDEN.replace_all(html, " "), " ").split_whitespace().count()
 }
 
 /// The posting as lines a reader would see: the page's own `JobPosting` description when it
 /// has one of at least five lines, otherwise the visible page.
 pub(crate) fn lines(html: &str) -> Vec<String> {
-    let description = BLOCK
-        .captures_iter(html)
-        .filter_map(|block| parse(&block[1]))
-        .find_map(|data| posting(&data).and_then(|job| job["description"].as_str().map(String::from)));
+    let description = postings(html).find_map(|job| job["description"].as_str().map(String::from));
     if let Some(description) = description {
         // Sites often escape the description twice.
         let mut markup = description.replace("\\n", "\n");
@@ -247,7 +248,6 @@ fn visible_lines(markup: &str) -> Vec<String> {
         Regex::new(r"(?is)<(script|style|noscript|template|svg|head|nav|footer|header)\b[^>]*>.*?</(script|style|noscript|template|svg|head|nav|footer|header)>").unwrap()
     });
     static BREAK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)<(br|/p|/li|/h\d|/div|/tr|li|p|h\d)\b[^>]*>").unwrap());
-    static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]*>").unwrap());
     let shown = HIDDEN.replace_all(markup, " ");
     let broken = BREAK.replace_all(&shown, "\n");
     let plain = decode(&TAG.replace_all(&broken, " "));
