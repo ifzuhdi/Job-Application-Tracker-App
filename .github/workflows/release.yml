@@ -7,14 +7,18 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
+# Only the job that makes the release may write; the one that builds cannot.
 permissions:
-  contents: write
+  contents: read
 
+# Actions are pinned to a commit, so a moved tag cannot change what runs.
 jobs:
   installer:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Check that the tag matches the app's version
         if: github.ref_type == 'tag'
@@ -27,19 +31,31 @@ jobs:
         shell: powershell
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: installer
           path: src-tauri/target/release/bundle/nsis/*-setup.exe
           if-no-files-found: error
 
+  release:
+    if: github.ref_type == 'tag'
+    needs: installer
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: installer
+          path: installer
+
       - name: Attach the installer to the release
-        if: github.ref_type == 'tag'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          $setup = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe
+          $setup = Get-ChildItem installer/*-setup.exe
           $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
           gh release create $env:GITHUB_REF_NAME $setup.FullName --title $env:GITHUB_REF_NAME --notes "Not signed: Windows SmartScreen warns first. SHA-256: $hash"
           if ($LASTEXITCODE -ne 0) { throw 'The release could not be created.' }
