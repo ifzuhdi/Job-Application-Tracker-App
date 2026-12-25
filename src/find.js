@@ -26,12 +26,6 @@ async function renderList() {
   if (focused) $(`#list [data-id="${focused}"]`)?.focus();
 }
 
-function showStatus(status) {
-  query.status = status;
-  $('#status-filter').value = status;
-  renderList().catch(showUnreadable);
-}
-
 /** Drops the search and the filter, so that everything is listed. */
 function showEverything() {
   query.search = '';
@@ -54,7 +48,10 @@ $('#search').addEventListener('input', (event) => {
   query.search = event.target.value;
   renderList().catch(showUnreadable);
 });
-$('#status-filter').addEventListener('change', (event) => showStatus(event.target.value));
+$('#status-filter').addEventListener('change', (event) => {
+  query.status = event.target.value;
+  renderList().catch(showUnreadable);
+});
 $('#sort').addEventListener('change', (event) => {
   query.sort = event.target.value;
   renderList().catch(showUnreadable);

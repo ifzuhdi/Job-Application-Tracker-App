@@ -2,33 +2,10 @@
 //! shown; deleting their job sends them to the Recycle Bin.
 
 use std::fs;
-use std::path::Path;
 
-use serde::Serialize;
-
-use crate::{Error, Result, Store};
-
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct Document {
-    pub id: String,
-    pub kind: String,
-    /// The file's name as it was attached.
-    pub name: String,
-    pub size: u64,
-    /// `YYYY-MM-DD`
-    pub added: String,
-}
+use crate::{Result, Store};
 
 impl Store {
-    /// The app's own folder is never a place to write a copy or an export to.
-    pub(crate) fn refuse_inside_data(&self, destination: &Path) -> Result<()> {
-        let folder = destination.parent().map(fs::canonicalize).transpose()?;
-        if folder.is_some_and(|folder| folder.starts_with(fs::canonicalize(&self.dir).unwrap_or_default())) {
-            return Err(Error::refused("Choose a folder outside Tracker Data"));
-        }
-        Ok(())
-    }
-
     /// Sends files to the Recycle Bin. One it cannot take stays where it is and is named.
     pub(crate) fn recycle(&self, relative: Vec<String>) -> Vec<String> {
         let mut kept = Vec::new();

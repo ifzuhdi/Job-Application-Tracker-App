@@ -149,9 +149,7 @@ const form = (() => {
 
   /** Fields appear as they are found; the bar moves on with each stage. */
   function progress(mine) {
-    const Channel = window.__TAURI__?.core?.Channel;
-    if (!Channel) return undefined;
-    const channel = new Channel();
+    const channel = new window.__TAURI__.core.Channel();
     channel.onmessage = (news) => {
       if (mine !== reading) return;
       if (news.stage) bar.stage(news.stage);
@@ -362,9 +360,8 @@ const form = (() => {
       downloading = true;
       problem = null;
       show();
-      const Channel = window.__TAURI__?.core?.Channel;
-      const progress = Channel ? new Channel() : undefined;
-      if (progress) progress.onmessage = (done) => { now = { ...now, done }; show(); };
+      const progress = new window.__TAURI__.core.Channel();
+      progress.onmessage = (done) => { now = { ...now, done }; show(); };
       try {
         await invoke('download_model', { progress });
         now = { ...now, state: 'ready', done: now.total };
@@ -474,7 +471,7 @@ const form = (() => {
   function showAdded() {
     $('#form-added').replaceChildren(...formFiles.map((path, at) => {
       const name = path.split(/[\\/]/).pop();
-      return folderRow(name, 'Copied in when you save', 'Remove', () => { formFiles.splice(at, 1); showAdded(); }, false);
+      return folderRow(name, 'Copied in when you save', 'Remove', () => { formFiles.splice(at, 1); showAdded(); });
     }));
   }
 

@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use crate::{Application, Result, Store, STATUSES};
+use crate::{Application, Error, Result, Store, STATUSES};
 
 const HEAD: [&str; 12] = [
     "Job name", "Company", "Location", "Status", "Status date", "Salary", "Currency",
@@ -73,5 +73,16 @@ fn cell(value: &str) -> String {
         format!("\"{}\"", value.replace('"', "\"\""))
     } else {
         value
+    }
+}
+
+impl Store {
+    /// The app's own folder is never a place to write a copy or an export to.
+    fn refuse_inside_data(&self, destination: &Path) -> Result<()> {
+        let folder = destination.parent().map(fs::canonicalize).transpose()?;
+        if folder.is_some_and(|folder| folder.starts_with(fs::canonicalize(&self.dir).unwrap_or_default())) {
+            return Err(Error::refused("Choose a folder outside Tracker Data"));
+        }
+        Ok(())
     }
 }

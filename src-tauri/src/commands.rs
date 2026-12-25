@@ -43,8 +43,14 @@ fn outside() -> Outside {
 /// Runs one store operation and turns its error into a message for the screen.
 fn with<T>(state: &Shared, f: impl FnOnce(&mut Store) -> tracker_store::Result<T>) -> Result<T, String> {
     let mut session = lock(state)?;
-    let store = session.store.as_mut().ok_or("Choose a working folder first")?;
+    let store = session.store.as_mut().ok_or(NO_STORE)?;
     f(store).map_err(|e| e.to_string())
+}
+
+const NO_STORE: &str = "Choose a working folder first";
+
+fn open_folder(app: &tauri::AppHandle, path: &std::path::Path) -> Result<(), String> {
+    app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| format!("The folder could not be opened: {e}"))
 }
 
 /// What the screen should show when the app starts.
@@ -134,7 +140,7 @@ pub async fn pick_files(window: tauri::Window) -> Vec<PathBuf> {
 }
 
 /// Copies files, picked or dropped, into a job's folder.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn add_files(state: Shared, id: String, paths: Vec<PathBuf>) -> Result<Added, String> {
     with(&state, |s| s.add_files(&id, &paths))
 }
@@ -191,7 +197,7 @@ pub fn templates(state: Shared) -> Result<Templates, String> {
 }
 
 /// Copies files, picked or dropped, into a template category.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn add_templates(state: Shared, category: String, paths: Vec<PathBuf>) -> Result<Added, String> {
     with(&state, |s| s.add_templates(&category, &paths))
 }
@@ -206,19 +212,19 @@ pub struct Picker {
 #[tauri::command]
 pub fn template_picker(state: Shared) -> Result<Picker, String> {
     let session = lock(&state)?;
-    let store = session.store.as_ref().ok_or("Choose a working folder first")?;
+    let store = session.store.as_ref().ok_or(NO_STORE)?;
     let templates = store.templates().map_err(|e| e.to_string())?;
     let ticked = templates.still_there(&session.places.last_ticks());
     Ok(Picker { templates, ticked })
 }
 
 /// Copies the ticked templates into a job's folder and remembers the ticks for next time.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn add_from_templates(state: Shared, id: String, picks: Vec<TemplatePick>) -> Result<Added, String> {
     let session = lock(&state)?;
     // Only a convenience for next time: a settings file that cannot be written loses no files.
     let _ = session.places.set_last_ticks(&picks);
-    let store = session.store.as_ref().ok_or("Choose a working folder first")?;
+    let store = session.store.as_ref().ok_or(NO_STORE)?;
     store.add_from_templates(&id, &picks).map_err(|e| e.to_string())
 }
 
@@ -232,9 +238,7 @@ pub fn remove_template(state: Shared, category: String, name: String) -> Result<
 #[tauri::command]
 pub fn open_templates(app: tauri::AppHandle, state: Shared) -> Result<(), String> {
     let path = with(&state, |s| s.templates_folder())?;
-    app.opener()
-        .open_path(path.to_string_lossy(), None::<&str>)
-        .map_err(|e| format!("The folder could not be opened: {e}"))
+    open_folder(&app, &path)
 }
 
 #[tauri::command]
@@ -387,9 +391,7 @@ pub fn backup_state(state: Shared) -> Result<BackupState, String> {
 pub fn show_backups(app: tauri::AppHandle, state: Shared) -> Result<(), String> {
     let (folder, backups) = lock(&state)?.damaged.clone().ok_or("There is no damaged database")?;
     let shown = if backups.is_dir() { backups } else { folder };
-    app.opener()
-        .open_path(shown.to_string_lossy(), None::<&str>)
-        .map_err(|e| format!("The folder could not be opened: {e}"))
+    open_folder(&app, &shown)
 }
 
 #[tauri::command]
@@ -452,18 +454,14 @@ pub fn open_job_folder(app: tauri::AppHandle, state: Shared, id: String) -> Resu
     if !folder.there {
         return Err(format!("This folder is not there any more: {}", folder.path.display()));
     }
-    app.opener()
-        .open_path(folder.path.to_string_lossy(), None::<&str>)
-        .map_err(|e| format!("The folder could not be opened: {e}"))
+    open_folder(&app, &folder.path)
 }
 
 /// Opens a same-named folder in Explorer, to look inside before choosing.
 #[tauri::command]
 pub fn look_inside(app: tauri::AppHandle, state: Shared, folder: String) -> Result<(), String> {
     let path = with(&state, |s| s.folder_under_job(&folder))?;
-    app.opener()
-        .open_path(path.to_string_lossy(), None::<&str>)
-        .map_err(|e| format!("The folder could not be opened: {e}"))
+    open_folder(&app, &path)
 }
 
 /// Opens a document, picture or folder from a job's folder. Anything else, such as a program,

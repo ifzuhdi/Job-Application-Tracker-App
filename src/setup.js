@@ -15,11 +15,6 @@ const start = (() => {
   let picked = '';
   let settled = false;
 
-  const note = (id, text) => {
-    get(id).textContent = text || '';
-    get(id).hidden = !text;
-  };
-
   function existingText(existing) {
     if (!existing) return '';
     const count = existing.applications;
@@ -34,16 +29,16 @@ const start = (() => {
     get('folder-label').textContent = folder === suggested ? 'Suggested folder' : 'Chosen folder';
     problem.hidden = true;
     use.disabled = true;
-    ['note-subfolder', 'note-existing', 'note-synced'].forEach((id) => note(id, ''));
+    ['#note-subfolder', '#note-existing', '#note-synced'].forEach((id) => showNote(id, ''));
     use.textContent = 'Use this folder';
     try {
       const preview = await invoke('preview_folder', { picked: folder });
       if (picked !== folder) return;
       const full = preview.working_folder;
       get('tree-root').textContent = full.split('\\').filter(Boolean).pop();
-      note('note-subfolder', preview.subfolder ? `This folder holds other things, so the app will use ${full}` : '');
-      note('note-existing', existingText(preview.existing));
-      note('note-synced', preview.synced_by ? `${preview.synced_by} syncs this folder. Syncing while the app writes can damage the database.` : '');
+      showNote('#note-subfolder', subfolderNote(preview));
+      showNote('#note-existing', existingText(preview.existing));
+      showNote('#note-synced', syncNote(preview));
       use.textContent = preview.synced_by ? 'Use it anyway' : 'Use this folder';
       use.disabled = false;
     } catch (message) {

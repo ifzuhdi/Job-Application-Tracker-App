@@ -2,6 +2,7 @@
 //! posting is sorted, listens on 127.0.0.1 on a free port with a one-time key, and is stopped
 //! as soon as the answer is in, however reading ends.
 
+use std::os::windows::process::CommandExt;
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -13,6 +14,8 @@ use serde_json::{json, Value};
 use crate::{Failure, Question};
 
 /// Loading the 2,5 GB model from disk.
+/// No console window flashes up for the server.
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const MOST_STARTING: Duration = Duration::from_secs(120);
 /// The slowest measured posting took about three minutes.
 const MOST_ANSWERING: Duration = Duration::from_secs(600);
@@ -53,8 +56,8 @@ impl Runner {
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
-        hide_console(&mut command);
-        let _running = Running(command.spawn().map_err(|_| Failure::Broken)?);
+        command.creation_flags(CREATE_NO_WINDOW);
+        let mut running = Running(command.spawn().map_err(|_| Failure::Broken)?);
         let base = format!("http://127.0.0.1:{port}");
         let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(MOST_ANSWERING)).build().into();
 
@@ -63,6 +66,10 @@ impl Runner {
             let ready = agent.get(format!("{base}/health")).call().is_ok_and(|response| response.status() == 200);
             if ready {
                 break;
+            }
+            // A server that already ended will never answer.
+            if !matches!(running.0.try_wait(), Ok(None)) {
+                return Err(Failure::Broken);
             }
             if started.elapsed() > MOST_STARTING {
                 return Err(Failure::TooSlow);
@@ -91,16 +98,6 @@ impl Runner {
         reply["choices"][0]["message"]["content"].as_str().map(String::from).ok_or(Failure::Broken)
     }
 }
-
-#[cfg(windows)]
-fn hide_console(command: &mut Command) {
-    use std::os::windows::process::CommandExt;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    command.creation_flags(CREATE_NO_WINDOW);
-}
-
-#[cfg(not(windows))]
-fn hide_console(_command: &mut Command) {}
 
 /// Whether both the runner and a checked model are on this PC.
 pub fn ready(program: &Path, model: &Path) -> bool {
