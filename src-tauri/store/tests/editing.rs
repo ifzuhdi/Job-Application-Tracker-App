@@ -111,6 +111,18 @@ fn salaries_can_be_typed_the_english_way() {
 }
 
 #[test]
+fn a_comma_that_could_mean_two_things_is_still_asked_about() {
+    let dir = tempdir().unwrap();
+    let mut store = open(&dir, at(2026, 3, 5, 10, 0));
+
+    for typed in ["0,500", ",500", "1.5,000", "00,000"] {
+        let refused = store.create(Fields { salary: typed.into(), ..everything() }).unwrap_err();
+        assert_eq!(refused.to_string(), "Enter the salary as a number, such as 62000", "{typed}");
+    }
+    assert!(store.list().unwrap().is_empty());
+}
+
+#[test]
 fn a_removed_application_is_gone_and_the_others_stay() {
     let dir = tempdir().unwrap();
     let mut store = open(&dir, at(2026, 3, 5, 10, 0));

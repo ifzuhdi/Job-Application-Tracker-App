@@ -70,6 +70,14 @@ pub(crate) fn salary(typed: &str) -> Result<Option<f64>> {
     if value.is_empty() {
         return Ok(None);
     }
+    // Three digits after a comma, behind a short start, could be German decimals or English
+    // thousands. It is read only where the start makes thousands plain; otherwise ask.
+    if let Some((start, rest)) = value.split_once(',') {
+        let plain = !start.starts_with('0') && !start.is_empty() && start.bytes().all(|b| b.is_ascii_digit());
+        if start.len() <= 3 && rest.len() == 3 && !plain {
+            return Err(salary_unreadable());
+        }
+    }
     // Thousands come in threes, after a first group of one to three.
     let grouped = |sign| {
         let mut groups = value.split(sign);
