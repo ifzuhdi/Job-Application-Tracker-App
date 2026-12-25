@@ -65,14 +65,13 @@ change that script, not this file.
 | `runner/` | llama.cpp's `llama-server` and its libraries, release b13689, unchanged | MIT |
 | `runner/libomp.dll` | LLVM OpenMP runtime, from the same download | Apache-2.0 with LLVM exceptions; its text is in `runner/LICENSE-LLVM-OpenMP` |
 | `runner/msvcp140.dll`, `runner/vcruntime140*.dll` | Microsoft Visual C++ runtime, unchanged | Microsoft's terms for redistributable files of Visual Studio |
+| WebView2 Runtime installer | Microsoft's page renderer, set up only on a PC that lacks it; Microsoft's own offline installer, unchanged | Microsoft Edge WebView2 Runtime license terms; Microsoft provides it for apps to ship |
 | WebView2 loader | Microsoft's small library inside the app that finds WebView2 | BSD-3-Clause, below |
 
 Not in the installer:
 
 - **The reading model**, Qwen3-4B (GGUF, Q4_K_M) by the Qwen team, Apache-2.0. The app
   downloads it from Hugging Face only when you ask it to.
-- **WebView2**, Microsoft's page renderer. It is part of Windows 11; on an older Windows the
-  installer fetches it from Microsoft.
 - **Fonts.** The app uses the Windows system font and ships none.
 
 The app icon was made for this project. The line icons in the screens are drawn in the style
