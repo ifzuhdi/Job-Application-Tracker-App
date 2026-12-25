@@ -24,7 +24,9 @@ stays on your PC. There is no account and no server.
 
 ## Requirements
 
-Windows 10 or 11, 64-bit. Tested on Windows 11. Nothing else needs to be installed.
+Windows 10 or 11, 64-bit. Tested on Windows 11. Nothing else needs to be installed, and
+setup needs no internet: the installer carries everything, including Microsoft's WebView2 for a PC
+that lacks it.
 
 ## Install
 
