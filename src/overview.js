@@ -72,6 +72,16 @@ const overview = (() => {
     next.focus();
   }
 
+  /** A narrower window can hide the week that holds the Tab stop: it moves to today then. */
+  function keepStopInSight(weeks) {
+    new ResizeObserver(() => {
+      const stop = weeks.querySelector('button.day[tabindex="0"]');
+      if (!stop || stop.offsetParent) return;
+      stop.tabIndex = -1;
+      [...weeks.querySelectorAll('button.day')].at(-1).tabIndex = 0;
+    }).observe(weeks);
+  }
+
   /** Weeks as columns, Monday at the top, darker where more were sent. */
   function calendar(figures) {
     const weeks = [];
@@ -90,10 +100,12 @@ const overview = (() => {
           onclick: () => { atDay = day.date; pick(n ? `${plural(n, 'application')} on ${showDate(day.date)}` : `No applications on ${showDate(day.date)}`, day.ids); },
         });
       })));
+    const grid = h('div', { class: 'weeks', onkeydown: moveDay }, columns);
+    keepStopInSight(grid);
     return h('section', { class: 'ov-days', 'aria-label': 'Days you applied' },
       h('h3', {}, 'Days you applied'),
       h('div', { class: 'cal' },
-        h('div', { class: 'weeks', onkeydown: moveDay }, columns),
+        grid,
         h('div', { class: 'day-names', 'aria-hidden': 'true' }, DAY_NAMES.map((name) => h('span', {}, name)))));
   }
 
