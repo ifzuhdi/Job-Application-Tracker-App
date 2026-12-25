@@ -1,0 +1,3 @@
+# The Rust version releases are built with. Raise it on purpose, then rebuild and test.
+[toolchain]
+channel = "1.100.1"
