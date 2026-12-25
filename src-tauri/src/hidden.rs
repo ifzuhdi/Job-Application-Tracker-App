@@ -2,15 +2,16 @@
 //! that show nothing without their scripts.
 //!
 //! The hidden window loads a remote site: it gets no command (see `lib.rs`), so it cannot reach
-//! the app's files. It follows only links to the public web, opens no new windows, downloads
-//! nothing, keeps no cookies afterwards, and is closed when done or after the time limit.
+//! the app's files. The page itself only moves to addresses that lead to the public web; what
+//! it fetches or frames is not filtered. It opens no new windows, downloads nothing, keeps no
+//! cookies afterwards, and is closed when done or after the time limit.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::time::Duration;
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{AppHandle, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
-use tracker_reading::address::{leads_public, named_public};
+use tracker_reading::address::leads_public;
 use tracker_reading::{Failure, Fetched, Outside, Web, MOST_RENDERED};
 
 /// How long a page may take to load in the hidden window.
@@ -91,7 +92,8 @@ fn loaded(app: &AppHandle, url: &str) -> Result<Closing, Failure> {
         .focused(false)
         .skip_taskbar(true)
         .incognito(true)
-        .on_navigation(|to| matches!(to.scheme(), "http" | "https") && named_public(to.as_str()))
+        // Looked up, since a name can lead to this PC or its network.
+        .on_navigation(|to| matches!(to.scheme(), "http" | "https") && leads_public(to.as_str()))
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_download(|_, _| false)
         .on_page_load(move |_, page| {
