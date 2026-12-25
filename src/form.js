@@ -318,7 +318,7 @@ const form = (() => {
    * the form is closed, and its card shows again when the form opens.
    */
   const model = (() => {
-    const number = (bytes) => (bytes / 1e9).toFixed(1).replace('.', ',');
+    const number = (bytes) => (bytes / 1e9).toFixed(1);
     const gb = (bytes) => `${number(bytes)} GB`;
     let now = { state: 'missing', done: 0, total: 0 };
     let downloading = false;

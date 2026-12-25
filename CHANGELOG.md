@@ -15,6 +15,7 @@
 - In a small window the job folder's buttons keep their names on one line.
 - The overview's calendar is one Tab stop, and the arrow keys move through its days.
 - The example text in the job title and city fields is neutral.
+- The model's size reads "2.5 GB", as English writes it.
 - SQLite is updated to close a known weakness (RUSTSEC-2026-0459).
 
 ## 1.0.0
