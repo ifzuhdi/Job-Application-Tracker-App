@@ -307,9 +307,5 @@ const overview = (() => {
       header(figures), calendar(figures), flowsSection(figures), pickedList(), answersSection(figures), waitsSection(figures), boxSection(figures)));
   }
 
-  return {
-    draw,
-    /** Leaves what was listed, so the overview starts clean next time. */
-    forget() { picked = null; },
-  };
+  return { draw };
 })();

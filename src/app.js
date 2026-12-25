@@ -37,8 +37,13 @@ function showOverview() {
 
 /** Replaces one application with what the store returned. */
 function replace(app) {
-  state.apps = state.apps.map((other) => (other.id === app.id ? app : other));
+  put(app);
   render();
+}
+
+/** Takes the changed application without drawing, for callers that draw afterwards. */
+function put(app) {
+  state.apps = state.apps.map((other) => (other.id === app.id ? app : other));
 }
 
 /** What a date box was opened from: once this changes, the box is out of date. */
@@ -66,7 +71,7 @@ function statusSection(app) {
       type: 'button', 'aria-pressed': String(key === shown), style: key === shown ? `color: ${statusColor(key)}` : null,
       onclick: () => {
         state.pending = pendingChoice(app, key, pending);
-        render();
+        renderDetail().catch(showUnreadable);
         $('.pending input')?.focus();
       },
     }, name))));
@@ -172,7 +177,7 @@ function timelineSection(app) {
 }
 
 /** What stayed behind after a delete; shown whatever the pane holds. */
-const notice = () => state.notice.length > 0 && h('div', { class: 'problems', role: 'alert' }, state.notice.map((text) => h('span', {}, text)));
+const notice = () => problemList(state.notice);
 
 async function renderDetail() {
   $('#to-overview').setAttribute('aria-current', String(state.selected === null));
@@ -236,7 +241,7 @@ const deleting = { id: null };
 function askDelete(app) {
   deleting.id = app.id;
   const at = app.company ? ` at ${app.company}` : '';
-  const files = app.documents.length ? ' Files attached in the app before go to the Recycle Bin.' : '';
+  const files = app.attached ? ' Files attached in the app before go to the Recycle Bin.' : '';
   const folder = app.folder ? ' Its job folder stays as it is.' : '';
   $('#delete-text').textContent = `${app.job_title}${at}. This cannot be undone.${files}${folder}`;
   $('#delete-problem').hidden = true;
@@ -247,10 +252,9 @@ $('#delete-confirm').addEventListener('click', async () => {
   try {
     const kept = await invoke('remove', { id: deleting.id });
     $('#delete-dialog').close();
-    await reload();
     // The application is gone, so say what stayed on the screen that follows.
     state.notice = kept;
-    render();
+    await reload();
   } catch (message) {
     $('#delete-problem').textContent = message;
     $('#delete-problem').hidden = false;

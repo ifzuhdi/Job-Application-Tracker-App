@@ -16,10 +16,6 @@
   let busy = false; // a change is running
   let lost = false; // no records could be opened after it
 
-  const note = (id, text) => {
-    $(id).textContent = text || '';
-    $(id).hidden = !text;
-  };
   const how = () => dialog.querySelector('input[name="how"]:checked').value;
   const size = (bytes) => (bytes >= 1048576
     ? `${Math.round(bytes / 1048576)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
@@ -32,13 +28,13 @@
 
   async function chooseTheme(theme) {
     const before = document.documentElement.dataset.theme;
-    note('#theme-problem', '');
+    showNote('#theme-problem', '');
     try {
       await invoke('set_theme', { theme });
       showTheme(theme);
     } catch (message) {
       showTheme(before);
-      note('#theme-problem', `The theme was not saved. ${message}`);
+      showNote('#theme-problem', `The theme was not saved. ${message}`);
     }
   }
 
@@ -52,12 +48,12 @@
   /** The templates by category, each with Add files and a drop place, each file with Remove. */
   async function showTemplates() {
     const groups = $('#template-groups');
-    note('#templates-problem', '');
+    showNote('#templates-problem', '');
     let templates;
     try {
       templates = await invoke('templates');
     } catch (message) {
-      note('#templates-problem', String(message));
+      showNote('#templates-problem', String(message));
       return groups.replaceChildren();
     }
     groups.replaceChildren(...templates.groups.map((group) => h('div', { class: 'template-group', 'data-drop': 'template', 'data-category': group.key, 'data-label': group.label },
@@ -81,11 +77,11 @@
       await showTemplates();
       const numbered = result.copied.filter((c) => c.numbered).map((c) => `${c.from} was already there, so the new one is ${c.name}.`);
       if (numbered.length || result.skipped.length) {
-        const skipped = result.skipped.length ? [`Only files are copied, so this was left out: ${result.skipped.join(', ')}.`] : [];
-        note('#templates-problem', [...numbered, ...skipped].join(' '));
+        const skipped = result.skipped.length ? [leftOut(result.skipped)] : [];
+        showNote('#templates-problem', [...numbered, ...skipped].join(' '));
       }
     } catch (message) {
-      note('#templates-problem', String(message));
+      showNote('#templates-problem', String(message));
     }
   }
   dropPlaces.template = (target, paths) => addTemplates(target.dataset.category, paths);
@@ -96,14 +92,14 @@
       await showTemplates();
     } catch (message) {
       await showTemplates();
-      note('#templates-problem', String(message));
+      showNote('#templates-problem', String(message));
     }
   }
 
   async function home() {
     show('home');
     showTemplates();
-    note('#theme-problem', '');
+    showNote('#theme-problem', '');
     from = await invoke('working_folder');
     $('#current-folder').textContent = from;
     const { last } = await invoke('backup_state');
@@ -118,19 +114,19 @@
     const start = $('#change-start');
     start.textContent = { move: 'Move files', copy: 'Copy files', fresh: 'Start fresh' }[how()];
     start.disabled = true;
-    ['#change-problem', '#change-subfolder', '#change-synced', '#change-takes'].forEach((id) => note(id, ''));
+    ['#change-problem', '#change-subfolder', '#change-synced', '#change-takes'].forEach((id) => showNote(id, ''));
     if (!picked) return;
     try {
       const preview = await invoke('check_change', { picked, how: how() });
       if (asked !== checking) return;
-      note('#change-subfolder', preview.subfolder ? `This folder holds other things, so the app will use ${preview.working_folder}` : '');
-      note('#change-synced', preview.synced_by ? `${preview.synced_by} syncs this folder. Syncing while the app writes can damage the database.` : '');
+      showNote('#change-subfolder', subfolderNote(preview));
+      showNote('#change-synced', syncNote(preview));
       if (how() !== 'fresh') {
-        note('#change-takes', `Everything in the folder goes along, including files you put there yourself: ${plural(preview.files, 'file')}, ${size(preview.bytes)}.`);
+        showNote('#change-takes', `Everything in the folder goes along, including files you put there yourself: ${plural(preview.files, 'file')}, ${size(preview.bytes)}.`);
       }
       start.disabled = false;
     } catch (message) {
-      if (asked === checking) note('#change-problem', message);
+      if (asked === checking) showNote('#change-problem', message);
     }
   }
 
@@ -183,7 +179,7 @@
         $('#change-copied').textContent = `${plural(report.copied, 'file')} copied and checked.`;
         $('#change-old').textContent = mode === 'move'
           ? `${plural(report.recycled, 'file')} sent to the Recycle Bin.` : 'The old folder is as it was.';
-        note('#change-behind', report.left.length ? 'Left where they were:' : '');
+        showNote('#change-behind', report.left.length ? 'Left where they were:' : '');
         $('#change-left').hidden = !report.left.length;
         $('#change-left').replaceChildren(...report.left.map((text) => h('li', {}, text)));
         show('done', mode === 'move' ? 'moved' : 'done');
@@ -218,7 +214,7 @@
   invoke('theme').then(showTheme);
   dialog.querySelectorAll('input[name="theme"]').forEach((radio) => radio.addEventListener('change', () => chooseTheme(radio.value)));
   $('#to-choose').addEventListener('click', choose);
-  $('#open-templates').addEventListener('click', () => invoke('open_templates').catch((message) => note('#templates-problem', String(message))));
+  $('#open-templates').addEventListener('click', () => invoke('open_templates').catch((message) => showNote('#templates-problem', String(message))));
   // Saving a job asked for a working folder: straight to changing it, over the form.
   $('#no-working-choose').addEventListener('click', async () => {
     $('#no-working-dialog').close();

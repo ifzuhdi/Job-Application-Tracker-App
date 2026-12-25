@@ -2,10 +2,11 @@
 //! ticked. Categories are groupings only; nothing else is recorded about a template.
 
 use std::fs;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::job_folder::{hidden_file, single_name};
 use crate::copy::copy_into;
 use crate::folder::TEMPLATES;
 use crate::{Added, Error, Result, Store};
@@ -74,7 +75,7 @@ impl Store {
                     .filter_map(|entry| {
                         let meta = entry.metadata().ok().filter(|m| m.is_file())?;
                         let name = entry.file_name().to_string_lossy().into_owned();
-                        (!name.eq_ignore_ascii_case("desktop.ini") && !name.starts_with("~$")).then_some(TemplateFile { name, size: meta.len() })
+                        (!hidden_file(&name)).then_some(TemplateFile { name, size: meta.len() })
                     })
                     .collect();
                 files.sort_by_key(|file| file.name.to_lowercase());
@@ -99,10 +100,7 @@ impl Store {
     /// Copies ticked templates into a job's folder under their own names; a name taken there is
     /// numbered. A template that is gone is left out and named.
     pub fn add_from_templates(&self, id: &str, picks: &[TemplatePick]) -> Result<Added> {
-        let folder = self.job_folder(id)?;
-        if !folder.there {
-            return Err(Error::refused("This job's folder is not there any more"));
-        }
+        let folder = self.existing_folder(id)?;
         let mut sources = Vec::new();
         let mut gone = Vec::new();
         for pick in picks {
@@ -111,7 +109,7 @@ impl Store {
                 Err(_) => gone.push(pick.name.clone()),
             }
         }
-        let mut added = copy_into(&folder.path, &sources)?;
+        let mut added = copy_into(&folder, &sources)?;
         added.skipped.extend(gone);
         Ok(added)
     }
@@ -124,12 +122,9 @@ impl Store {
     }
 
     /// One template's file, never anything outside its category.
-    pub fn template_path(&self, category: &str, name: &str) -> Result<PathBuf> {
+    fn template_path(&self, category: &str, name: &str) -> Result<PathBuf> {
         let folder = self.category_folder(category)?;
-        let mut parts = Path::new(name).components();
-        let (Some(Component::Normal(part)), None) = (parts.next(), parts.next()) else {
-            return Err(Error::refused("That file is not a template"));
-        };
+        let part = single_name(name).ok_or_else(|| Error::refused("That file is not a template"))?;
         let path = folder.join(part);
         if !path.is_file() {
             return Err(Error::refused("That template is not there any more"));

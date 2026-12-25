@@ -17,8 +17,8 @@ pub struct Application {
     pub waiting_days: Option<i64>,
     /// Oldest first by their date.
     pub events: Vec<Event>,
-    /// In the order they were attached.
-    pub documents: Vec<crate::Document>,
+    /// Whether files attached before job folders are still kept for it.
+    pub attached: bool,
     /// The job's folder relative to the working folder, with "/" between parts.
     pub folder: Option<String>,
     pub salary: Option<f64>,

@@ -1,13 +1,13 @@
 //! The posting printed to a PDF when a link is read. It waits in the app's own temporary
 //! folder, outside the working folder, until the form is saved or closed.
 
-use std::fs::{self, OpenOptions};
-use std::io::ErrorKind;
+use std::fs;
 use std::path::Path;
 
 use serde::Serialize;
 
-use crate::job_folder::job_name;
+use crate::copy::copy_new;
+use crate::names::job_name;
 use crate::{Error, Result, Store};
 
 /// The longest name the posting gets, ending included.
@@ -44,19 +44,10 @@ impl Store {
         let placed = if taken {
             Posting::AlreadyThere(name)
         } else {
-            let mut from = fs::File::open(printed)?;
-            let target = folder.join(&name);
-            match OpenOptions::new().write(true).create_new(true).open(&target) {
-                Ok(mut to) => {
-                    if let Err(failed) = std::io::copy(&mut from, &mut to) {
-                        drop(to);
-                        let _ = fs::remove_file(&target);
-                        return Err(failed.into());
-                    }
-                    Posting::Placed(name)
-                }
-                Err(e) if e.kind() == ErrorKind::AlreadyExists => Posting::AlreadyThere(name),
-                Err(e) => return Err(e.into()),
+            if copy_new(&mut fs::File::open(printed)?, &folder.join(&name))? {
+                Posting::Placed(name)
+            } else {
+                Posting::AlreadyThere(name)
             }
         };
         let _ = fs::remove_file(printed);

@@ -18,23 +18,23 @@ async function documentAction(action) {
   render();
 }
 
-function folderRow(name, info, label, onclick, open) {
+function folderRow(name, info, label, onclick) {
   return h('div', { class: 'file-row' },
     h('span', { class: 'file-name', title: name }, name),
     h('span', { class: 'file-info' }, info),
-    h('button', { type: 'button', class: open ? 'quiet open' : 'quiet', onclick }, label));
+    h('button', { type: 'button', class: 'quiet', onclick }, label));
 }
 
 /** "Choose folder": connects or repairs, through the Windows folder picker. */
 const chooseFolder = (app) => documentAction(async () => {
   const folder = await invoke('pick_folder');
-  if (folder) replace(await invoke('use_folder', { id: app.id, folder }));
+  if (folder) put(await invoke('use_folder', { id: app.id, folder }));
 });
 
 /** "Make folder", or the same-named folder offered first when one is there. */
 async function makeFolder(app) {
   const same = await invoke('same_named_folder', { id: app.id }).catch(() => null);
-  if (!same) return documentAction(async () => replace(await invoke('make_new_folder', { id: app.id })));
+  if (!same) return documentAction(async () => put(await invoke('make_new_folder', { id: app.id })));
   offerFolder(same, async (choice) => replace(await invoke(
     choice === 'use' ? 'use_folder' : 'make_new_folder',
     choice === 'use' ? { id: app.id, folder: same.folder } : { id: app.id })));
@@ -48,7 +48,7 @@ function offerFolder(same, choose) {
   offered = { same, choose };
   $('#same-folder-company').textContent = same.company;
   $('#same-folder-name').textContent = same.name;
-  const files = `${same.files} ${same.files === 1 ? 'file' : 'files'}`;
+  const files = plural(same.files, 'file');
   $('#same-folder-meta').textContent = same.changed ? `${files} · last changed ${showDate(same.changed)}` : files;
   $('#same-folder-dated').textContent = `A new folder would be named ${same.dated}.`;
   $('#same-folder-problem').hidden = true;
@@ -139,14 +139,17 @@ $('#picker-copy').addEventListener('click', async () => {
 /** What the last adding of files did, shown on that job's page until another job is shown. */
 let added = null;
 
+const leftOut = (names) => `Only files are copied, so this was left out: ${names.join(', ')}.`;
+const problemsFor = (id) => (state.problems.id === id ? state.problems.texts : []);
+
 /** One line on what was copied in, which file got a number, and what was left out. */
 function addedText(result) {
   const count = result.copied.length;
-  const parts = [count ? `${count} ${count === 1 ? 'file' : 'files'} copied in.` : 'Nothing was copied in.'];
+  const parts = [count ? `${plural(count, 'file')} copied in.` : 'Nothing was copied in.'];
   for (const file of result.copied.filter((c) => c.numbered)) {
     parts.push(`A file named ${file.from} was already there, so the new one is ${file.name}.`);
   }
-  if (result.skipped.length) parts.push(`Only files are copied, so this was left out: ${result.skipped.join(', ')}.`);
+  if (result.skipped.length) parts.push(leftOut(result.skipped));
   return parts.join(' ');
 }
 
@@ -159,7 +162,6 @@ async function addFiles(id, paths) {
 }
 
 function folderSection(app) {
-  const problems = state.problems.id === app.id ? state.problems.texts : [];
   if (added?.id !== app.id) added = null;
   const body = h('div', { class: 'folder-body' });
   const section = h('section', { class: 'job-folder', 'aria-label': 'Job folder', 'data-drop': 'job' },
@@ -170,7 +172,7 @@ function folderSection(app) {
         h('button', { type: 'button', class: 'outline', onclick: () => documentAction(() => invoke('open_job_folder', { id: app.id })) }, 'Open folder'),
         h('button', { type: 'button', class: 'outline', onclick: () => pickTemplates(app) }, 'Add from templates'),
         h('button', { type: 'button', class: 'outline', onclick: async () => addFiles(app.id, await invoke('pick_files')) }, 'Add files'))),
-    problems.length > 0 && h('div', { class: 'problems', role: 'alert' }, problems.map((text) => h('span', {}, text))),
+    problemList(problemsFor(app.id)),
     body);
   invoke('job_folder', { id: app.id }).then((folder) => {
     if (!folder.there) {
@@ -186,7 +188,7 @@ function folderSection(app) {
     const row = (file) => {
       const opens = file.opens || file.kind === 'Folder';
       const info = file.kind === 'Folder' ? 'Folder' : opens ? `${file.kind} · ${showSize(file.size)}` : `${file.kind} · shown, not opened`;
-      return folderRow(file.name, info, opens ? 'Open' : 'Show in Explorer', () => open(file.name), opens);
+      return folderRow(file.name, info, opens ? 'Open' : 'Show in Explorer', () => open(file.name));
     };
     // Two groups, each with its count; an empty one is left out.
     const group = (title, files) => files.length > 0 && h('div', { class: 'file-group', role: 'group', 'aria-label': title },
@@ -201,16 +203,15 @@ function folderSection(app) {
       h('div', { class: 'drop-strip' }, icon('M12 4v11M7 10l5 5 5-5M5 20h14'),
         h('span', { class: 'idle' }, 'Drop files from Explorer here to copy them in'), h('span', { class: 'ready' })),
     ].filter(Boolean));
-  }).catch((message) => body.replaceChildren(h('div', { class: 'problems', role: 'alert' }, h('span', {}, String(message)))));
+  }).catch((message) => body.replaceChildren(problemList([String(message)])));
   return section;
 }
 
 /** The job folder section of a job that has no folder yet. */
 function noFolderSection(app) {
-  const problems = state.problems.id === app.id ? state.problems.texts : [];
   return h('section', { class: 'job-folder', 'aria-label': 'Job folder' },
     h('div', { class: 'folder-head' }, h('h3', {}, 'Job folder')),
-    problems.length > 0 && h('div', { class: 'problems', role: 'alert' }, problems.map((text) => h('span', {}, text))),
+    problemList(problemsFor(app.id)),
     noFolderCard(app));
 }
 
@@ -233,7 +234,7 @@ window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(({ payload }) => {
     return;
   }
   target.classList.add('dropping');
-  const files = `${dragged} ${dragged === 1 ? 'file' : 'files'}`;
+  const files = plural(dragged, 'file');
   const ready = target.querySelector('.ready');
   if (ready && target.dataset.drop === 'job') ready.textContent = `Drop to copy ${files} into this folder`;
   if (ready && target.dataset.drop === 'template') ready.textContent = `Drop to add ${files} to ${target.dataset.label}`;
