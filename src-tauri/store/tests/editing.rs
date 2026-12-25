@@ -100,14 +100,14 @@ fn salaries_can_be_typed_the_german_way() {
 }
 
 #[test]
-fn an_english_thousands_comma_is_refused_rather_than_read_as_a_decimal() {
+fn salaries_can_be_typed_the_english_way() {
     let dir = tempdir().unwrap();
     let mut store = open(&dir, at(2026, 3, 5, 10, 0));
 
-    let refused = store.create(Fields { salary: "62,000".into(), ..everything() }).unwrap_err();
-
-    assert_eq!(refused.to_string(), "Enter the salary as a number, such as 62000");
-    assert!(store.list().unwrap().is_empty());
+    for (typed, read) in [("62,000", 62000.0), ("1,250,000", 1250000.0), ("62,000.50", 62000.5), ("62,5", 62.5), ("62000,000", 62000.0)] {
+        let app = store.create(Fields { salary: typed.into(), ..everything() }).unwrap();
+        assert_eq!(app.salary, Some(read), "{typed}");
+    }
 }
 
 #[test]

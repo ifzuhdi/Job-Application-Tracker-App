@@ -64,26 +64,28 @@ pub(crate) fn date(name: &str, typed: &str) -> Result<Option<String>> {
         .ok_or_else(|| Error::refused(format!("Enter the {name} as DD.MM.YYYY")))
 }
 
-/// A salary typed as `62000`, `62.000 €` or `2.500,50`.
+/// A salary typed as `62000`, `62.000 €`, `62,000` or `2.500,50`.
 pub(crate) fn salary(typed: &str) -> Result<Option<f64>> {
-    let mut value: String = typed.chars().filter(|c| !c.is_whitespace() && *c != '€').collect();
+    let value: String = typed.chars().filter(|c| !c.is_whitespace() && *c != '€').collect();
     if value.is_empty() {
         return Ok(None);
     }
-    let mut groups = value.split('.');
-    let thousands = groups.next().is_some_and(|first| !first.is_empty() && first.len() <= 3)
-        && value.contains('.')
-        && groups.all(|group| group.len() == 3);
-    // "62,000" is an English sixty-two thousand, not a German 62. Ask instead of guessing.
-    if value.split_once(',').is_some_and(|(whole, rest)| whole.len() <= 3 && rest.len() == 3) {
-        return Err(salary_unreadable());
-    }
-    if value.contains(',') {
-        value = value.replace('.', "").replace(',', ".");
-    } else if thousands {
-        value = value.replace('.', "");
-    }
-    value
+    // Thousands come in threes, after a first group of one to three.
+    let grouped = |sign| {
+        let mut groups = value.split(sign);
+        groups.next().is_some_and(|first| (1..=3).contains(&first.len())) && groups.all(|group| group.len() == 3)
+    };
+    // The German and the English way swap the two signs: with both, the later one marks the
+    // decimals. A lone sign marks thousands where the digits come in threes.
+    let plain = match (value.rfind(','), value.rfind('.')) {
+        (Some(comma), Some(point)) if comma > point => value.replace('.', "").replace(',', "."),
+        (Some(_), Some(_)) => value.replace(',', ""),
+        (Some(_), None) if grouped(',') => value.replace(',', ""),
+        (Some(_), None) => value.replace(',', "."),
+        (None, Some(_)) if grouped('.') => value.replace('.', ""),
+        _ => value.clone(),
+    };
+    plain
         .parse::<f64>()
         .ok()
         .filter(|n| n.is_finite() && *n >= 0.0)
