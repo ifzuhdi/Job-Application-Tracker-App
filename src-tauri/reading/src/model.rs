@@ -17,7 +17,7 @@ pub struct ModelFile {
     pub sha256: &'static str,
 }
 
-/// The model the app uses, chosen by measuring it on the owner's postings (ticket 03).
+/// The model the app uses, chosen by measuring it on real postings.
 pub const QWEN3_4B: ModelFile = ModelFile {
     name: "Qwen3-4B-Q4_K_M.gguf",
     url: "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf",

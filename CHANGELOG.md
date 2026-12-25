@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
-Phase 3: one folder per job.
+The first public release: one folder per job.
 
 - Every saved job has its folder; the company is required.
 - A folder with the same name is offered, with the choice to make a dated one.
