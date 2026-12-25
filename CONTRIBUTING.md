@@ -2,7 +2,7 @@
 
 ## Set up
 
-Follow "Build from source" in the README, then turn the git hooks on once:
+Follow "For developers" in the README, then turn the git hooks on once:
 
 ```
 git config core.hooksPath .githooks
