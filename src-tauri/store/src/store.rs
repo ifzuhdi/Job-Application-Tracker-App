@@ -1,11 +1,11 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, SecondsFormat, Utc};
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
 use crate::{
-    backups, checks, dates, documents, schema, Application, BackupState, Document, Error, Event, Fields, Result,
+    backups, checks, dates, attached, schema, Application, BackupState, Error, Event, Fields, Result,
 };
 
 /// The current time, handed in from outside so tests can set it.
@@ -81,9 +81,9 @@ impl Store {
         let rows = query.query_map([], application)?;
         let mut apps: Vec<Application> = rows.collect::<rusqlite::Result<_>>()?;
         let mut events = self.events(None)?;
-        let mut documents = self.documents(None)?;
+        let attached = self.attached(None)?;
         for app in &mut apps {
-            app.documents = documents.remove(&app.id).unwrap_or_default();
+            app.attached = attached.contains(&app.id);
             app.events = events.remove(&app.id).unwrap_or_default();
             self.derive(app);
         }
@@ -236,7 +236,7 @@ impl Store {
 
     /// Deletes an application and recycles the files attached to it before job folders. Returns what had to be kept.
     pub fn remove(&mut self, id: &str) -> Result<Vec<String>> {
-        let files = documents::paths(&self.db, "application_id = ?1", params![id])?;
+        let files = attached::paths(&self.db, "application_id = ?1", params![id])?;
         if self.db.execute("DELETE FROM applications WHERE id = ?1", params![id])? == 0 {
             return Err(gone());
         }
@@ -250,7 +250,7 @@ impl Store {
             .optional()?
             .ok_or_else(gone)?;
         app.events = self.events(Some(id))?.remove(id).unwrap_or_default();
-        app.documents = self.documents(Some(id))?.remove(id).unwrap_or_default();
+        app.attached = self.attached(Some(id))?.contains(id);
         self.derive(&mut app);
         Ok(app)
     }
@@ -273,23 +273,11 @@ impl Store {
         Ok(events)
     }
 
-    /// Documents by application, for one application or all of them.
-    fn documents(&self, id: Option<&str>) -> Result<HashMap<String, Vec<Document>>> {
-        let mut query = self
-            .db
-            .prepare("SELECT * FROM documents WHERE ?1 IS NULL OR application_id = ?1 ORDER BY rowid")?;
-        let mut rows = query.query(params![id])?;
-        let mut documents: HashMap<String, Vec<Document>> = HashMap::new();
-        while let Some(row) = rows.next()? {
-            documents.entry(row.get("application_id")?).or_default().push(Document {
-                id: row.get("id")?,
-                kind: row.get("kind")?,
-                name: row.get("name")?,
-                size: row.get::<_, i64>("size")? as u64,
-                added: row.get("added")?,
-            });
-        }
-        Ok(documents)
+    /// The applications with files attached before job folders, for one or all of them.
+    fn attached(&self, id: Option<&str>) -> Result<HashSet<String>> {
+        let mut query = self.db.prepare("SELECT DISTINCT application_id FROM documents WHERE ?1 IS NULL OR application_id = ?1")?;
+        let rows = query.query_map(params![id], |row| row.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
     /// Fills what is worked out from a record rather than stored in it.
@@ -403,7 +391,7 @@ pub(crate) fn insert(db: &Connection, app: &Application) -> Result<()> {
     write(db, app)
 }
 
-fn set_folder(db: &Connection, id: &str, folder: &str) -> Result<()> {
+pub(crate) fn set_folder(db: &Connection, id: &str, folder: &str) -> Result<()> {
     db.execute("UPDATE applications SET folder = ?2 WHERE id = ?1", params![id, folder])?;
     Ok(())
 }
@@ -439,7 +427,7 @@ fn application(row: &Row) -> rusqlite::Result<Application> {
         status_event: None,
         waiting_days: None,
         events: Vec::new(),
-        documents: Vec::new(),
+        attached: false,
         folder: row.get("folder")?,
         notes: row.get("notes")?,
         profile: row.get("profile")?,

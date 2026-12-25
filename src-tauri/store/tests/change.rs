@@ -293,9 +293,12 @@ fn only_the_files_actually_copied_are_counted() {
     assert_eq!(fs::read_to_string(new.join("desktop.ini")).unwrap(), "theirs");
 }
 
+/// What the bin was given: the file's name and the working folder at that moment.
+type Taken = Arc<Mutex<Vec<(String, PathBuf)>>>;
+
 /// A Recycle Bin that cannot take files with `stubborn` in their name. It notes which
 /// working folder was remembered each time it was used.
-fn bin(places: &Places, stubborn: &'static str) -> (Outside, Arc<Mutex<Vec<(String, PathBuf)>>>) {
+fn bin(places: &Places, stubborn: &'static str) -> (Outside, Taken) {
     let taken = Arc::new(Mutex::new(Vec::new()));
     let (seen, places) = (taken.clone(), places.clone());
     let outside = Outside {

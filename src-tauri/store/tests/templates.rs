@@ -58,8 +58,8 @@ fn added_templates_are_copied_in_numbered_on_a_clash_and_listed_by_name() {
     let resume = source(&dir, "Resume EN.pdf");
 
     store.add_templates("resume", &[resume.clone(), source(&dir, "CV DE.docx")]).unwrap();
-    let again = store.add_templates("resume", &[resume.clone()]).unwrap();
-    store.add_templates("certificates", &[resume.clone()]).unwrap();
+    let again = store.add_templates("resume", std::slice::from_ref(&resume)).unwrap();
+    store.add_templates("certificates", std::slice::from_ref(&resume)).unwrap();
 
     assert_eq!(again.copied[0].name, "Resume EN (2).pdf");
     assert!(resume.is_file());

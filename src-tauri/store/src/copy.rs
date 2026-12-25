@@ -29,11 +29,7 @@ pub struct Added {
 impl Store {
     /// Copies files into a job's folder. The folder must be there; it is never made here.
     pub fn add_files(&self, id: &str, sources: &[PathBuf]) -> Result<Added> {
-        let folder = self.job_folder(id)?;
-        if !folder.there {
-            return Err(Error::refused("This job's folder is not there any more"));
-        }
-        copy_into(&folder.path, sources)
+        copy_into(&self.existing_folder(id)?, sources)
     }
 }
 
@@ -58,21 +54,28 @@ fn copy_one(source: &Path, folder: &Path, name: &str) -> Result<Copied> {
     let (stem, ending) = split(name);
     for n in 1..1000 {
         let candidate = if n == 1 { name.to_string() } else { format!("{stem} ({n}){ending}") };
-        let path = folder.join(&candidate);
-        // create_new fails when any file has the name, in any case on Windows.
-        let mut to = match OpenOptions::new().write(true).create_new(true).open(&path) {
-            Ok(file) => file,
-            Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
-            Err(e) => return Err(e.into()),
-        };
-        if let Err(e) = io::copy(&mut from, &mut to) {
-            drop(to);
-            let _ = fs::remove_file(&path);
-            return Err(e.into());
+        if !copy_new(&mut from, &folder.join(&candidate))? {
+            continue;
         }
         return Ok(Copied { from: name.to_string(), name: candidate, numbered: n > 1 });
     }
     Err(Error::refused(format!("{name}: too many files with this name")))
+}
+
+/// Writes `from` to a new file at `to`; false when a file already has the name. create_new fails
+/// for any file with it, in any case on Windows. A half-written file is removed.
+pub(crate) fn copy_new(from: &mut File, to: &Path) -> io::Result<bool> {
+    let mut file = match OpenOptions::new().write(true).create_new(true).open(to) {
+        Ok(file) => file,
+        Err(e) if e.kind() == ErrorKind::AlreadyExists => return Ok(false),
+        Err(e) => return Err(e),
+    };
+    if let Err(e) = io::copy(from, &mut file) {
+        drop(file);
+        let _ = fs::remove_file(to);
+        return Err(e);
+    }
+    Ok(true)
 }
 
 /// "Resume.pdf" as ("Resume", ".pdf"); a name without an ending, or starting with a dot, whole.
