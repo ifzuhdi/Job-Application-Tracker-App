@@ -331,7 +331,8 @@ const form = (() => {
       $('#model-ask').hidden = card !== 'ask';
       $('#model-progress').hidden = card !== 'progress';
       $('#model-failed').hidden = card !== 'failed';
-      $('#model-stop').disabled = stopAsked;
+      // Not `disabled`, which would throw the keyboard's focus away.
+      $('#model-stop').setAttribute('aria-disabled', stopAsked);
       $('#model-stop').textContent = stopAsked ? 'Stopping…' : 'Stop download';
       $('#model-ask [data-model-size]').textContent = gb(now.total);
       $('#model-download').textContent = `Download ${gb(now.total)}`;
@@ -377,7 +378,10 @@ const form = (() => {
         now = await invoke('model_state').catch(() => now);
       }
       downloading = false;
+      // The card with the focused button is replaced: the focus moves to the next button.
+      const onStop = document.activeElement === $('#model-stop');
       show();
+      if (onStop) $('#model-resume').focus();
     };
     $('#model-download').addEventListener('click', download);
     $('#model-resume').addEventListener('click', download);
