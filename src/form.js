@@ -422,6 +422,7 @@ const form = (() => {
     onlyEmpty = Boolean(app && link);
     element.reset();
     typed.clear();
+    filledNow.clear();
     reading++;
     showStep(app ? 'edit' : 'link');
     model.reset();
@@ -586,6 +587,11 @@ const form = (() => {
 
   return {
     open,
+    /** True when closing the form would lose something typed, read from a posting or added. */
+    holdsText: () => typed.size > 0 || filledNow.size > 0 || formFiles.length > 0
+      || Boolean($('#link-input').value || $('#pasted-text').value),
+    /** True while the form is out of sight, reading a posting. */
+    hidden: () => bar.busy && !dialog.open,
     async setUp(whenSaved) {
       saved = whenSaved;
       Object.assign(rules, await invoke('rules'));

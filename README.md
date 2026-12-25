@@ -36,6 +36,9 @@ that lacks it.
 
 ## How to use it
 
+On first use a short tutorial walks you through these steps. You can skip it, and show it again
+from **Settings**.
+
 1. **Choose a working folder** on first start. The app makes three folders in it:
    `Tracker Data` (records and backups), `Job` (one folder per job) and `Templates`.
 2. **Add your templates** in **Settings**: résumés, cover letters, certificates.

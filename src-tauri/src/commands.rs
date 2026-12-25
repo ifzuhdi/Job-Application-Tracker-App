@@ -108,6 +108,16 @@ pub fn set_theme(state: Shared, window: tauri::WebviewWindow, theme: String) -> 
 }
 
 #[tauri::command]
+pub fn tutorial_due(state: Shared) -> Result<bool, String> {
+    Ok(lock(&state)?.places.tutorial_due())
+}
+
+#[tauri::command]
+pub fn tutorial_done(state: Shared) -> Result<(), String> {
+    lock(&state)?.places.tutorial_done().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub fn sidebar(state: Shared) -> Result<Sidebar, String> {
     Ok(lock(&state)?.places.sidebar())
 }

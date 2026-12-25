@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On first use a short tutorial walks through adding a job. It can be skipped, and Settings has a
+  "Show tutorial" button. It does not appear after an update.
 - Reading a link only fills in the fields. The page is no longer saved as a PDF; PDFs already in
   your job folders stay.
 - The "Per day" chart is gone from the overview. The other sections are as before.

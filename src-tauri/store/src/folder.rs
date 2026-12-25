@@ -70,6 +70,8 @@ struct Settings {
     sidebar: Option<Sidebar>,
     /// The templates ticked last, offered ticked next time.
     ticks: Vec<crate::TemplatePick>,
+    /// The tutorial is still to be skipped or finished.
+    tutorial: bool,
 }
 
 /// Where the window was left, in screen pixels.
@@ -251,6 +253,24 @@ impl Places {
 
     pub fn set_sidebar(&self, sidebar: Sidebar) -> Result<()> {
         self.save(&Settings { sidebar: Some(sidebar.held()), ..self.read_settings()? })
+    }
+
+    /// Called at each start, before anything is remembered: with no settings yet, this is the
+    /// first use, and the tutorial is due. An update finds settings and changes nothing.
+    pub fn mark_first_use(&self) {
+        if matches!(self.settings_file.try_exists(), Ok(false)) {
+            // Not being able to write it only means no tutorial.
+            let _ = self.save(&Settings { tutorial: true, ..Settings::default() });
+        }
+    }
+
+    pub fn tutorial_due(&self) -> bool {
+        self.settings().tutorial
+    }
+
+    /// Skipped or finished: it does not come back by itself.
+    pub fn tutorial_done(&self) -> Result<()> {
+        self.save(&Settings { tutorial: false, ..self.read_settings()? })
     }
 
     /// The templates ticked last time, as they were ticked.

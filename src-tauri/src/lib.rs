@@ -14,6 +14,8 @@ pub fn run() {
         commands::startup,
         commands::theme,
         commands::set_theme,
+        commands::tutorial_due,
+        commands::tutorial_done,
         commands::sidebar,
         commands::set_sidebar,
         commands::preview_folder,
@@ -73,6 +75,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let places = places::find(app)?;
+            // Before anything writes the settings: a PC without them is using the app first.
+            places.mark_first_use();
             if let Some(window) = app.get_webview_window("main") {
                 commands::dress(&window, places.theme());
                 window::open(&window, places.clone());

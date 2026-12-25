@@ -295,7 +295,9 @@ form.setUp(async (app) => {
   // A new application must not be hidden by what was being searched for.
   if (!state.apps.some((a) => a.id === app.id)) showEverything();
   state.selected = app.id;
+  tutorial.jobSaved(app.id);
   await reload();
 })
   .then(() => start(reload))
+  .then(() => tutorial.startIfDue())
   .catch(showUnreadable);
