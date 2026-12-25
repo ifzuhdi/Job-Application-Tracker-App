@@ -13,4 +13,5 @@ vulnerability**. Do not open a public issue. Only the latest release is supporte
   reading model when you ask for it.
 - A posting page that needs scripts is opened in a hidden window that cannot reach the app's
   commands or your files, downloads nothing and keeps no cookies.
+- A link that leads to your own PC or your local network is not opened.
 - The data is not encrypted. Anyone who can open your Windows account can read it.

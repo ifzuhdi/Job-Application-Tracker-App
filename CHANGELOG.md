@@ -5,6 +5,8 @@
 - Reading a link only fills in the fields. The page is no longer saved as a PDF; PDFs already in
   your job folders stay.
 - The "Per day" chart is gone from the overview. The other sections are as before.
+- A posting link that leads to your own PC or network is no longer opened, and the hidden window
+  that reads a page can no longer reach any of the app's commands.
 
 ## 1.0.0
 

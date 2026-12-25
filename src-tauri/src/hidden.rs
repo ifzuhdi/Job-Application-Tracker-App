@@ -1,8 +1,8 @@
 //! What reading needs from outside, for real: the downloader, and a hidden window for pages
 //! that show nothing without their scripts.
 //!
-//! The hidden window loads a remote site, so no capability covers it: it cannot call the app's
-//! commands or reach its files. It follows only web links, opens no new windows, downloads
+//! The hidden window loads a remote site: it gets no command (see `lib.rs`), so it cannot reach
+//! the app's files. It follows only links to the public web, opens no new windows, downloads
 //! nothing, keeps no cookies afterwards, and is closed when done or after the time limit.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -10,6 +10,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{AppHandle, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tracker_reading::address::{leads_public, named_public};
 use tracker_reading::{Failure, Fetched, Outside, Web, MOST_RENDERED};
 
 /// How long a page may take to load in the hidden window.
@@ -79,6 +80,9 @@ fn loaded(app: &AppHandle, url: &str) -> Result<Closing, Failure> {
     if !matches!(address.scheme(), "http" | "https") {
         return Err(Failure::NotALink);
     }
+    if !leads_public(url) {
+        return Err(Failure::Local);
+    }
     let (loaded, has_loaded) = mpsc::channel();
     let label = format!("reader-{}", NEXT.fetch_add(1, Ordering::Relaxed));
     let window = WebviewWindowBuilder::new(app, label, WebviewUrl::External(address))
@@ -87,7 +91,7 @@ fn loaded(app: &AppHandle, url: &str) -> Result<Closing, Failure> {
         .focused(false)
         .skip_taskbar(true)
         .incognito(true)
-        .on_navigation(|to| matches!(to.scheme(), "http" | "https"))
+        .on_navigation(|to| matches!(to.scheme(), "http" | "https") && named_public(to.as_str()))
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_download(|_, _| false)
         .on_page_load(move |_, page| {
@@ -100,5 +104,9 @@ fn loaded(app: &AppHandle, url: &str) -> Result<Closing, Failure> {
     let window = Closing(window);
     has_loaded.recv_timeout(MOST_LOADING).map_err(|_| Failure::TooSlow)?;
     std::thread::sleep(SETTLING);
+    // A page may have moved on by itself; what it shows now is read only if that is public too.
+    if !window.0.url().is_ok_and(|now| leads_public(now.as_str())) {
+        return Err(Failure::Local);
+    }
     Ok(window)
 }

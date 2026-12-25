@@ -2,6 +2,7 @@
 //! pasted text and returns what it found. The outside world (downloading a page) is handed to it,
 //! so tests use saved pages. It never touches the store; the form saves as usual.
 
+pub mod address;
 pub mod model;
 mod page;
 pub mod runner;
@@ -54,6 +55,8 @@ pub struct Question {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub enum Failure {
     NotALink,
+    /// The link leads to this PC or its network.
+    Local,
     Blocked,
     Login,
     Gone,
@@ -68,6 +71,7 @@ impl fmt::Display for Failure {
         const NEXT: &str = "Your link is kept. Paste the posting text, or fill in the fields below yourself.";
         match self {
             Failure::NotALink => write!(f, "Enter the full link, starting with https://"),
+            Failure::Local => write!(f, "This link leads to your own PC or network, so it was not opened. {NEXT}"),
             Failure::Blocked => write!(f, "The site may block apps or need a login. {NEXT}"),
             Failure::Login => write!(f, "The site wants you to log in first. {NEXT}"),
             Failure::Gone => write!(f, "This posting is no longer online. {NEXT}"),
@@ -111,6 +115,9 @@ pub fn read(source: Source, outside: &dyn Outside, news: &mut dyn FnMut(News)) -
     match source {
         Source::Link(typed) => {
             let link = web_link(&typed).ok_or(Failure::NotALink)?;
+            if !address::named_public(&link) {
+                return Err(Failure::Local);
+            }
             news(News::Stage("downloading"));
             let fetched = outside.fetch(&link)?;
             let mut draft = Draft { source: host(&fetched.url).or_else(|| host(&link)).unwrap_or_default(), link, ..Draft::default() };
