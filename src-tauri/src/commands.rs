@@ -258,8 +258,8 @@ pub struct SaveProblem {
     same: Option<SameNamed>,
 }
 
-fn saving(state: &Shared, f: impl FnOnce(&mut Store) -> tracker_store::Result<Application>) -> Result<Application, SaveProblem> {
-    let problem = |kind, message| SaveProblem { kind, message, detail: None, same: None };
+fn saving(state: &Shared, f: impl FnOnce(&mut Store) -> tracker_store::Result<Application>) -> Result<Application, Box<SaveProblem>> {
+    let problem = |kind, message| Box::new(SaveProblem { kind, message, detail: None, same: None });
     let mut session = lock(state).map_err(|message| problem("refused", message))?;
     let Some(store) = session.store.as_mut() else {
         return Err(problem("no_working_folder", tracker_store::Error::NoWorkingFolder.to_string()));
@@ -268,20 +268,20 @@ fn saving(state: &Shared, f: impl FnOnce(&mut Store) -> tracker_store::Result<Ap
         let message = error.to_string();
         match error {
             tracker_store::Error::NoWorkingFolder => problem("no_working_folder", message),
-            tracker_store::Error::SameNamed(same) => SaveProblem { same: Some(*same), ..problem("same_named", message) },
-            tracker_store::Error::FolderNotMade(reason) => SaveProblem { detail: Some(reason), ..problem("folder_not_made", message) },
+            tracker_store::Error::SameNamed(same) => Box::new(SaveProblem { same: Some(*same), ..*problem("same_named", message) }),
+            tracker_store::Error::FolderNotMade(reason) => Box::new(SaveProblem { detail: Some(reason), ..*problem("folder_not_made", message) }),
             _ => problem("refused", message),
         }
     })
 }
 
 #[tauri::command]
-pub fn create(state: Shared, fields: Fields) -> Result<Application, SaveProblem> {
+pub fn create(state: Shared, fields: Fields) -> Result<Application, Box<SaveProblem>> {
     saving(&state, |s| s.create(fields))
 }
 
 #[tauri::command]
-pub fn update(state: Shared, id: String, fields: Fields) -> Result<Application, SaveProblem> {
+pub fn update(state: Shared, id: String, fields: Fields) -> Result<Application, Box<SaveProblem>> {
     saving(&state, |s| s.update(&id, fields))
 }
 
