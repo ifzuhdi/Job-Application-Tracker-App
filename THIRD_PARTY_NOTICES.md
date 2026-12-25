@@ -10,6 +10,7 @@ change that script, not this file.
 | The app | The program built from this repository, with the Rust libraries listed below | No license: all rights reserved |
 | `runner/` | llama.cpp's `llama-server` and its libraries, release b13689, unchanged | MIT |
 | `runner/libomp.dll` | LLVM OpenMP runtime, from the same download | Apache-2.0 with LLVM exceptions; its text is in `runner/LICENSE-LLVM-OpenMP` |
+| `runner/msvcp140.dll`, `runner/vcruntime140*.dll` | Microsoft Visual C++ runtime, unchanged | Microsoft's terms for redistributable files of Visual Studio |
 | WebView2 loader | Microsoft's small library inside the app that finds WebView2 | BSD-3-Clause, below |
 
 Not in the installer:
