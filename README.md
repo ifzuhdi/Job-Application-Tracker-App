@@ -8,8 +8,6 @@ stays on your PC. There is no account and no server.
 
 ![A job: its status, the posting's text and the files in its folder](assets/screenshots/job.png)
 
-![A new application filled in from a job link](assets/screenshots/new-application.png)
-
 *The screenshots show made-up jobs.*
 
 ## Features
