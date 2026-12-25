@@ -362,7 +362,8 @@ input.date-field[aria-expanded="true"] { border-color: var(--accent); box-shadow
 .earlier-text { display: flex; flex-direction: column; }
 .earlier-text b { font-weight: 600; }
 .earlier-text span { color: var(--sub); }
-.folder-card-actions { display: flex; gap: 8px; }
+.folder-card-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.folder-card-actions button { white-space: nowrap; }
 
 /* Filling from a link */
 .form-head { display: flex; flex-direction: column; }
