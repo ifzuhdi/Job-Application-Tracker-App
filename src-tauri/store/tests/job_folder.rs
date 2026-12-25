@@ -153,6 +153,8 @@ fn the_job_folder_lists_its_files_and_says_which_open() {
     let listed = store.job_folder(&app.id).unwrap();
     assert!(listed.there);
     assert_eq!(listed.path, folder);
+    // Shown to the user, so it is written one way throughout.
+    assert!(!listed.path.to_str().unwrap().contains('/'), "{}", listed.path.display());
     let shown = |files: &[FolderFile]| -> Vec<(String, String, bool)> {
         files.iter().map(|f| (f.name.clone(), f.kind.clone(), f.opens)).collect()
     };

@@ -263,7 +263,8 @@ impl Store {
 
     /// What is in a job's folder.
     pub fn job_folder(&self, id: &str) -> Result<JobFolder> {
-        let path = self.folder_path(id)?;
+        // Rebuilt part by part, so it reads with backslashes throughout.
+        let path: PathBuf = self.folder_path(id)?.components().collect();
         let Ok(entries) = fs::read_dir(&path) else {
             return Ok(JobFolder { there: path.is_dir(), path, pdfs: Vec::new(), others: Vec::new() });
         };
