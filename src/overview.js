@@ -170,53 +170,6 @@ const overview = (() => {
       h('span', { class: 'note-line' }, 'No reply: no answer after 60 days. The status stays as it is'));
   }
 
-  /** Applications per day, weekends included, as one horizontal box on one scale for every period. */
-  function boxSection(figures) {
-    const box = figures.per_day;
-    const head = h('div', { class: 'section-head' }, h('h3', {}, 'Per day'), h('span', { class: 'note-line' }, `${periodName()}, as chosen above`));
-    if (!box.days) {
-      return h('section', { class: 'ov-box', 'aria-label': 'Per day' }, head,
-        h('p', { class: 'sub' }, 'No applications yet.'));
-    }
-    const summary = box.days === 1
-      ? `1 day so far: ${plural(box.median, 'application')}`
-      : box.high === 0
-        ? `Most days had no application. Median ${number(box.median)}`
-        : `Half of your days had ${number(box.low)} to ${number(box.high)} applications. Median ${number(box.median)}`;
-    const top = Math.max(box.busiest, 1);
-    const at = (n) => `${((n / top) * 100).toFixed(2)}%`;
-    const step = Math.ceil(top / 8);
-    const ticks = [];
-    for (let n = 0; n <= top; n += step) ticks.push(n);
-    if (ticks.at(-1) !== top) ticks.push(top);
-    const marks = [
-      h('div', { class: 'bp-whisker', style: `left: ${at(box.whisker_low)}; width: ${at(box.whisker_high - box.whisker_low)}` }),
-      h('div', { class: 'bp-cap', style: `left: ${at(box.whisker_low)}` }),
-      h('div', { class: 'bp-cap', style: `left: ${at(box.whisker_high)}` }),
-      h('div', { class: 'bp-box', style: `left: ${at(box.low)}; width: max(2px, ${at(box.high - box.low)})` }),
-      h('div', { class: 'bp-median', style: `left: ${at(box.median)}` }),
-      ...box.outliers.map((o) => h('div', { class: 'bp-dot', style: `left: ${at(o.count)}`, title: `${plural(o.days, 'day')} with ${o.count}` })),
-    ];
-    const tip = h('div', { class: 'bp-tip', role: 'tooltip', hidden: true },
-      h('span', {}, `Median ${number(box.median)}`),
-      h('span', {}, `Middle half ${number(box.low)} to ${number(box.high)}`),
-      h('span', {}, `Whiskers ${box.whisker_low} to ${box.whisker_high}`),
-      box.outliers.map((o) => h('span', {}, `${plural(o.days, 'day')} with ${o.count}`)));
-    return h('section', { class: 'ov-box', 'aria-label': 'Per day' }, head,
-      h('div', {
-        class: 'bp', onmouseenter: () => { tip.hidden = false; }, onmouseleave: () => { tip.hidden = true; },
-      },
-      h('span', { class: 'note-line' }, summary),
-      h('div', { class: 'bp-row' },
-        h('div', { class: 'bp-plot' },
-          h('div', { class: 'bp-marks', role: 'img', 'aria-label': `${periodName()}. ${summary}` }, marks),
-          h('div', { class: 'bp-axis', 'aria-hidden': 'true' }, ticks.map((n) => h('span', { style: `left: ${at(n)}` }, String(n))))),
-        h('div', { class: 'bp-median-label' }, 'Median · ', h('b', {}, number(box.median)))),
-      h('span', { class: 'note-line' },
-        `Applications per day, weekends included · ${plural(box.days, 'day')} · ${box.with_none} with none`),
-      tip));
-  }
-
   /** How long answers take, as medians in calendar days over the chosen period. */
   const ANSWERS = {
     'applied>interview': 'Applied to an interview',
@@ -304,7 +257,7 @@ const overview = (() => {
       return;
     }
     $('#detail').replaceChildren(h('div', { class: 'overview' },
-      header(figures), calendar(figures), flowsSection(figures), pickedList(), answersSection(figures), waitsSection(figures), boxSection(figures)));
+      header(figures), calendar(figures), flowsSection(figures), pickedList(), answersSection(figures), waitsSection(figures)));
   }
 
   return { draw };

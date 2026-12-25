@@ -33,8 +33,6 @@ pub struct Overview {
     pub waits: Vec<Wait>,
     /// Applications without an answer for 60 days or more.
     pub no_reply: Vec<String>,
-    /// How many applications go out on a day, for the box plot.
-    pub per_day: PerDay,
     /// How long answers take: applied to an interview, applied to a rejection without an
     /// interview, and the last interview to a rejection.
     pub answers: Vec<Answer>,
@@ -48,31 +46,6 @@ pub struct Answer {
     /// None when no application has taken this step yet.
     pub median: Option<f64>,
     pub ids: Vec<String>,
-}
-
-/// Applications per day, every calendar day in German time, over the period. A day
-/// without any counts as 0.
-#[derive(Debug, Default, Serialize)]
-pub struct PerDay {
-    pub days: usize,
-    pub with_none: usize,
-    /// The middle half runs from `low` to `high`.
-    pub low: f64,
-    pub median: f64,
-    pub high: f64,
-    /// The furthest days within one and a half box widths of the box.
-    pub whisker_low: usize,
-    pub whisker_high: usize,
-    /// Days beyond the whiskers: how many applications, on how many days. Fewest first.
-    pub outliers: Vec<Outlier>,
-    /// The busiest day of all time, so every period shares one scale.
-    pub busiest: usize,
-}
-
-#[derive(Debug, PartialEq, Serialize)]
-pub struct Outlier {
-    pub count: usize,
-    pub days: usize,
 }
 
 #[derive(Debug, Serialize)]
@@ -111,7 +84,7 @@ impl Store {
         let today = crate::dates::today((self.outside.clock)());
         let day = crate::dates::parse(&today).expect("today is a date");
         let monday = day - Days::new(u64::from(day.weekday().num_days_from_monday()));
-        // Each applied date read once, for the week, the calendar and the box plot.
+        // Each applied date read once, for the week and the calendar.
         let mut by_day: BTreeMap<NaiveDate, Vec<String>> = BTreeMap::new();
         for app in &apps {
             if let Some(date) = applied(app) {
@@ -149,7 +122,6 @@ impl Store {
             flows: flows(&in_period),
             waits: waits.into_iter().take(WAITS).collect(),
             no_reply: no_reply.into_iter().map(|w| w.id).collect(),
-            per_day: per_day(&by_day, since, day),
             answers: answers(&in_period),
         })
     }
@@ -241,44 +213,6 @@ fn answers(apps: &[&Application]) -> Vec<Answer> {
             Answer { from, to, median, ids: taken.into_iter().map(|(id, _)| id).collect() }
         })
         .collect()
-}
-
-/// From the first applied date, or the period's first day if later, to today.
-fn per_day(by_day: &BTreeMap<NaiveDate, Vec<String>>, since: Option<NaiveDate>, today: NaiveDate) -> PerDay {
-    let tally = |from: NaiveDate| -> Vec<usize> {
-        from.iter_days().take_while(|date| *date <= today).map(|date| by_day.get(&date).map_or(0, Vec::len)).collect()
-    };
-    let Some(first) = by_day.keys().next().copied().filter(|first| *first <= today) else {
-        return PerDay::default();
-    };
-    let busiest = tally(first).into_iter().max().unwrap_or(0);
-    let from = since.map_or(first, |since| since.max(first));
-    let mut values = tally(from);
-    values.sort_unstable();
-    if values.is_empty() {
-        return PerDay { busiest, ..PerDay::default() };
-    }
-    let (low, median, high) = (quantile(&values, 0.25), quantile(&values, 0.5), quantile(&values, 0.75));
-    let reach = 1.5 * (high - low);
-    let inside = |value: &&usize| (low - reach..=high + reach).contains(&(**value as f64));
-    let mut outliers: Vec<Outlier> = Vec::new();
-    for value in values.iter().filter(|value| !inside(value)) {
-        match outliers.last_mut() {
-            Some(last) if last.count == *value => last.days += 1,
-            _ => outliers.push(Outlier { count: *value, days: 1 }),
-        }
-    }
-    PerDay {
-        days: values.len(),
-        with_none: values.iter().filter(|value| **value == 0).count(),
-        low,
-        median,
-        high,
-        whisker_low: values.iter().find(inside).copied().unwrap_or(0),
-        whisker_high: values.iter().rev().find(inside).copied().unwrap_or(0),
-        outliers,
-        busiest,
-    }
 }
 
 /// The value a share of the way along sorted values, between neighbours where it falls between.

@@ -105,22 +105,6 @@ button.wait-row { justify-content: flex-start; gap: 0; height: auto; min-height:
 .wait-days { flex: 0 0 104px; padding-left: 8px; font-size: 12px; white-space: nowrap; }
 .wait-days b { font-weight: 600; }
 button.more-waits { align-self: flex-start; margin: 4px 0 0 -8px; font-size: 12px; }
-.ov-box { position: relative; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
-.bp { position: relative; display: flex; flex-direction: column; gap: 8px; }
-.bp-row { display: flex; }
-.bp-plot { flex: 1; min-width: 0; padding: 0 8px; }
-.bp-marks { position: relative; height: 56px; }
-.bp-marks > div { position: absolute; }
-.bp-whisker { top: 27px; height: 2px; background: var(--sub); }
-.bp-cap { top: 18px; width: 2px; height: 20px; transform: translateX(-50%); background: var(--sub); }
-.bp-box { top: 10px; height: 36px; box-sizing: border-box; border: 1px solid var(--sub); border-radius: 4px; background: color-mix(in srgb, var(--text) 10%, var(--bg)); }
-.bp-median { top: 10px; width: 4px; height: 36px; transform: translateX(-50%); border-radius: 2px; background: var(--text); }
-.bp-dot { top: 24px; width: 8px; height: 8px; transform: translateX(-50%); border-radius: 4px; background: var(--sub); }
-.bp-axis { position: relative; height: 20px; border-top: 1px solid var(--line); }
-.bp-axis span { position: absolute; top: 4px; transform: translateX(-50%); font-size: 12px; line-height: 16px; color: var(--sub); }
-.bp-median-label { flex: 0 0 104px; box-sizing: border-box; padding: 19px 0 0 8px; font-size: 12px; line-height: 20px; white-space: nowrap; }
-.bp-median-label b { font-weight: 600; }
-.bp-tip { position: absolute; top: 0; right: 128px; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--raise); box-shadow: 0 4px 16px rgba(0,0,0,0.16); font-size: 12px; white-space: nowrap; }
 .ov-picked { gap: 8px; }
 .picked-rows { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
 button.picked-row { justify-content: space-between; gap: 16px; height: auto; min-height: 40px; padding: 4px 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; text-align: left; }
