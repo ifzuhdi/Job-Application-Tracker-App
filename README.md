@@ -48,7 +48,8 @@ Uninstalling leaves the working folder and its data alone.
 | `src-tauri/store/` | The records, job folders, templates and their rules, with their tests |
 | `src-tauri/reading/` | Reading a posting from a link or pasted text, with its tests |
 | `docs/` | Requirements, decisions, plans and specs; `docs/design/` holds the screen designs, `docs/tickets/` the work tickets |
-| `scripts/` | `check-private.sh`, run by the git hooks to stop private data being committed, and `notices.ps1`, which writes the third-party notices |
+| `scripts/` | `build-release.ps1` builds the installer, `notices.ps1` writes the third-party notices, and `check-private.sh` is run by the git hooks to stop private data being committed |
+| `.github/` | The workflow that builds the installer and publishes releases |
 | `.githooks/` | The git hooks. Turn them on once with `git config core.hooksPath .githooks` |
 | `LICENSE`, `THIRD_PARTY_NOTICES.md` | The app's license (MIT) and those of everything it is built with |
 | `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md` | What changed, how to help, and how to report a problem |
@@ -78,21 +79,14 @@ cargo run                # the app
 
 ### The installer
 
-Once, install the Tauri build tool:
-
 ```
-cargo install tauri-cli --version "^2" --locked
+powershell -ExecutionPolicy Bypass -File scripts\build-release.ps1
 ```
 
-Then, in `src-tauri`:
-
-```
-cargo tauri build
-```
-
-The unsigned installer is written to `src-tauri/target/release/bundle/nsis/`. The first run
-downloads NSIS, the program that makes it. Installing is per user and needs no administrator
-rights.
+It runs the tests and writes the unsigned installer to `src-tauri/target/release/bundle/nsis/`.
+The first run downloads the Tauri build tool and NSIS, the program that makes the installer.
+Installing is per user and needs no administrator rights. Releasing and code signing are
+described in [docs/release/releasing.md](docs/release/releasing.md).
 
 ## License
 
