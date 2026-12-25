@@ -34,6 +34,10 @@ const overview = (() => {
   let picked = null;
   let period = 'all';
   let newest = 0;
+  /** The day Tab goes to in the calendar; today until another one was used. */
+  let atDay = null;
+  /** The calendar runs down a week, then on to the next one. */
+  const STEPS = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 };
 
   const number = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
   const periodName = () => PERIODS.find(([key]) => key === period)[1];
@@ -54,11 +58,26 @@ const overview = (() => {
         h('dt', {}, label)))));
   }
 
+  /** The calendar is one Tab stop: the arrows move through it, a day or a week at a time. */
+  function moveDay(event) {
+    if (!(event.key in STEPS)) return;
+    event.preventDefault();
+    const days = [...event.currentTarget.querySelectorAll('button.day')];
+    const next = days[days.indexOf(event.target) + STEPS[event.key]];
+    // A narrow window hides the oldest weeks.
+    if (!next?.offsetParent) return;
+    event.target.tabIndex = -1;
+    next.tabIndex = 0;
+    atDay = next.dataset.date;
+    next.focus();
+  }
+
   /** Weeks as columns, Monday at the top, darker where more were sent. */
   function calendar(figures) {
     const weeks = [];
     for (let i = 0; i < figures.days.length; i += 7) weeks.push(figures.days.slice(i, i + 7));
     const monthOf = (week) => Number(week[0].date.slice(5, 7)) - 1;
+    const stop = figures.days.some((day) => day.date === atDay) ? atDay : figures.days.at(-1)?.date;
     const columns = weeks.map((week, w) => h('div', { class: w < weeks.length - 30 ? 'week old' : 'week' },
       h('span', { class: 'month', 'aria-hidden': 'true' }, w && monthOf(week) !== monthOf(weeks[w - 1]) ? MONTHS[monthOf(week)] : ''),
       Array.from({ length: 7 }, (_, d) => {
@@ -67,14 +86,14 @@ const overview = (() => {
         const n = day.ids.length;
         const label = `${showDate(day.date)}: ${plural(n, 'application')}`;
         return h('button', {
-          type: 'button', class: 'day', 'aria-label': label, title: label, style: `opacity: ${LEVELS[Math.min(n, 3)]}`,
-          onclick: () => pick(n ? `${plural(n, 'application')} on ${showDate(day.date)}` : `No applications on ${showDate(day.date)}`, day.ids),
+          type: 'button', class: 'day', tabindex: day.date === stop ? '0' : '-1', 'data-date': day.date, 'aria-label': label, title: label, style: `opacity: ${LEVELS[Math.min(n, 3)]}`,
+          onclick: () => { atDay = day.date; pick(n ? `${plural(n, 'application')} on ${showDate(day.date)}` : `No applications on ${showDate(day.date)}`, day.ids); },
         });
       })));
     return h('section', { class: 'ov-days', 'aria-label': 'Days you applied' },
       h('h3', {}, 'Days you applied'),
       h('div', { class: 'cal' },
-        h('div', { class: 'weeks' }, columns),
+        h('div', { class: 'weeks', onkeydown: moveDay }, columns),
         h('div', { class: 'day-names', 'aria-hidden': 'true' }, DAY_NAMES.map((name) => h('span', {}, name)))));
   }
 
@@ -256,8 +275,11 @@ const overview = (() => {
         h('button', { type: 'button', class: 'primary', onclick: () => form.open() }, 'New application')));
       return;
     }
+    const onDay = document.activeElement?.matches('button.day');
     $('#detail').replaceChildren(h('div', { class: 'overview' },
       header(figures), calendar(figures), flowsSection(figures), pickedList(), answersSection(figures), waitsSection(figures)));
+    // Drawing again must not throw a keyboard user out of the calendar.
+    if (onDay) $('button.day[tabindex="0"]')?.focus({ preventScroll: true });
   }
 
   return { draw };
