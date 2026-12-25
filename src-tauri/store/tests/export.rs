@@ -49,14 +49,16 @@ fn the_export_has_one_row_per_job_with_its_folder_in_the_order_they_were_added()
     without_folder(&dir, &second.id);
     let folder = dir.path().join(first.folder.unwrap().replace('/', "\\")).display().to_string();
 
+    let row = format!(
+        "Optics Engineer (m/w/d);\"Northwind; Robotics\";München;Interview 1;2026-03-04;62000.5;EUR;2026-02-01;2026-02-03;https://example.com/a;{};\"Said \"\"soon\"\". Call again\"",
+        cell(&folder)
+    );
+
     assert_eq!(
         export(&dir, &store),
         format!(
             "{HEAD}{}\n{}\n",
-            format!(
-                "Optics Engineer (m/w/d);\"Northwind; Robotics\";München;Interview 1;2026-03-04;62000.5;EUR;2026-02-01;2026-02-03;https://example.com/a;{};\"Said \"\"soon\"\". Call again\"",
-                cell(&folder)
-            ),
+            row,
             "Buyer;Northwind Robotics;;No answer;;;;;2026-01-01;;;",
         )
     );
