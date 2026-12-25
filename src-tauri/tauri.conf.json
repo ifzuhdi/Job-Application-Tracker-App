@@ -26,7 +26,7 @@
     "targets": ["nsis"],
     "publisher": "ifzuhdi",
     "icon": ["icons/icon.ico", "icons/icon.png"],
-    "resources": { "runner/": "runner/", "../LICENSE": "LICENSE", "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md" },
+    "resources": { "runner/": "runner/", "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md" },
     "windows": {
       "nsis": { "installMode": "currentUser", "installerHooks": "windows/hooks.nsh" }
     }
