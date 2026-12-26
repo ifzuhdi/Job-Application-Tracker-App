@@ -54,9 +54,9 @@ from **Settings**.
 
 ## Your data
 
-Your records and job folders are in the working folder you choose; the app suggests
-`Documents\Applications`. Its own settings are in `%APPDATA%`,
-and the reading model, if you download it, in `%LOCALAPPDATA%`.
+Your records and job folders are in the working folder you choose on first start. The app only
+suggests one, `Applications` in your own Documents folder. The app's settings, and the reading model
+if you download it, are in your Windows user profile, under `AppData`.
 
 The app has no account and no server. It uses the internet to read a posting link you give it,
 which that website sees like a visit from a browser, and to download the model from Hugging Face
