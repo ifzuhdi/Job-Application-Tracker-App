@@ -46,7 +46,12 @@ fn copy_runtime() {
 }
 
 fn run(script: &str, failure: &str) {
-    let status = Command::new("powershell").args(["-NoProfile", "-NonInteractive", "-Command", script]).status();
+    // Started from PowerShell 7, Windows PowerShell inherits 7's module folders and no longer
+    // finds its own commands. Without the variable it uses its own.
+    let status = Command::new("powershell")
+        .env_remove("PSModulePath")
+        .args(["-NoProfile", "-NonInteractive", "-Command", script])
+        .status();
     assert!(matches!(status, Ok(status) if status.success()), "{failure}");
 }
 
